@@ -652,7 +652,7 @@ function sendText(send) {
  * and program changes as flags on their rows (`chosen`: { row, index }
  * outlined), and on the third row, pale, what its map sends — drawn only.
  */
-export function drawLane(score, geo, lane, { label = "", colour = "#2563c9", chosen = null, view = null } = {}) {
+export function drawLane(score, geo, lane, { label = "", colour = "#8b2b2c", chosen = null, view = null } = {}) {
   const mine = view ?? soundOf(score, lane);
   const map = mine.map ? mapsOf(score)[mine.map] : null;
   const parts = [`<rect class="cc-bg" x="${geo.left}" y="0" width="${geo.width - geo.left}" height="${LANE_H}"/>`];

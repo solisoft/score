@@ -601,12 +601,12 @@ describe("The playground, in a browser") do
     assert_no_page_errors()
   end
 
-  test("note input shows on the score: a blue band along its top, and the bar under it says so (#419)") do
+  test("note input shows on the score: a band in the accent along its top, and the bar under it says so (#419)") do
     band = "getComputedStyle(document.querySelector('[data-sheet]'), '::before').backgroundColor"
     assert_eq(evaluate(band), "rgba(0, 0, 0, 0)")
     click(".studio-toolbox [data-act=\"mode-input\"]")
     sleep(0.2)
-    assert_eq(evaluate(band), "rgb(37, 99, 201)")
+    assert_eq(evaluate(band), "rgb(139, 43, 44)")
     # The bar under the score, not the menu bar, says what is going on.
     assert_eq(evaluate("document.querySelector('[data-state]').closest('.studio-statusbar') !== null"), true)
     assert_contains(text_of("[data-state]"), "Note input")

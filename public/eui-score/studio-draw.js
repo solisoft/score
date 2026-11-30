@@ -6,7 +6,7 @@
 const V = new URL(import.meta.url).search;
 const { tr } = await import(`./words.js${V}`);
 
-const COLOURS = { selection: "#b4373a", head: "#e0662a", cursor: "#2563c9", playing: "#0f9d47" };
+const COLOURS = { selection: "#b4373a", head: "#e0662a", cursor: "#8b2b2c", playing: "#0f9d47" };
 
 /** Answers the drawing: the score engraved, and what goes over it. */
 export function install(ctx) {
