@@ -75,6 +75,38 @@ describe("HomeController") do
       assert_eq(body.split("<section class=\"feature").length - 1, HOME_FEATURE_IDS.length)
     end
 
+    test("breaks the rhythm: two wide rows, a pair on a band, a grid of three, a wide row (#1069)") do
+      response = get("/")
+      body = res_body(response)
+      groups = assigns()["feature_groups"]
+      assert_eq(groups.map(&{ |group|
+        "#{group["layout"]}:#{group["features"].map(&:id).join(",")}"
+      }), ["wide:editor", "wide:midi", "pair:together,sound", "card:practice,ai,files", "wide:sharing"])
+      # Wide rows alternate sides, counted among the wide ones only.
+      assert_eq(groups.map(&:flip), [
+        false,
+        true,
+        false,
+        false,
+        false
+      ])
+      assert_contains(body, "<section class=\"feature\" id=\"editor\"")
+      assert_contains(body, "<section class=\"feature feature-flip\" id=\"midi\"")
+      assert_contains(body, "<section class=\"feature\" id=\"sharing\"")
+      pair = home_part(
+        body,
+        "<div class=\"feature-group feature-group-pair\">",
+        "<div class=\"feature-group feature-group-card\">"
+      )
+      assert_contains(pair, "<section class=\"feature feature-card\" id=\"together\"")
+      assert_contains(pair, "<section class=\"feature feature-card\" id=\"sound\"")
+      assert_not(pair.contains("id=\"practice\""), "the grid is not in the band")
+      cards = home_part(body, "<div class=\"feature-group feature-group-card\">", "id=\"sharing\"")
+      assert_eq(cards.split("<section class=\"feature feature-card\"").length - 1, 3)
+      # The developers sit on a band of their own.
+      assert_contains(body, "<section class=\"section dev feature-band\" id=\"developers\">")
+    end
+
     test("sends each feature's link where it says: sign-up or the playground, never pricing") do
       get("/")
       links = {}
@@ -115,7 +147,7 @@ describe("HomeController") do
 
     test("keeps the engraver for developers, with the guide, the syntax and embedding") do
       body = res_body(get("/"))
-      developers = home_part(body, "<section class=\"section dev\" id=\"developers\">", "</section>")
+      developers = home_part(body, "<section class=\"section dev feature-band\" id=\"developers\">", "</section>")
       assert_contains(developers, "For developers")
       assert_contains(developers, "href=\"/guide\"")
       assert_contains(developers, "href=\"/syntax\"")

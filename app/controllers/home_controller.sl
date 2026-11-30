@@ -9,6 +9,7 @@ class HomeController < Controller
     @features = HomeFeatures.all.map do |feature|
       feature.merge({"href": @_href(feature["link"], @app_open)})
     end
+    @feature_groups = HomeFeatures.groups(@features)
     @shot_width = HOME_SHOT_WIDTH
     @shot_height = HOME_SHOT_HEIGHT
     @engraved = ScoreSvg.figure(ScoreLibrary.source_named("syntax/home"), 520, 8)
