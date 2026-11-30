@@ -152,7 +152,7 @@ export function installInstruments({ root, st, M, P, edit, say }) {
       )}${owed ? ` ${escape(tr("{name} by {credit} ({license})", { name: owed.name, credit: owed.credit, license: owed.license.replace(/^CC-BY-/, "CC BY ") }))}.` : ""}</p>`;
     }
     const title = kind === "synth" ? tr("Instrument · Synthesizer") : kind === "sf" ? tr("Instrument · SoundFont") : played ? tr("Instrument · {name}", { name: O.instrumentName(played.instrument) }) : tr("Instrument");
-    return `<details class="mixer-fx mixer-inst" data-inst-part="${lane}"${kind === "synth" || kind === "sf" ? " open" : ""}><summary>${escape(title)}</summary>${choose}${body}</details>`;
+    return `<details class="mixer-fx mixer-inst" data-inst-part="${lane}"${kind === "synth" || kind === "sf" ? " open" : ""}><summary title="${escape(title)}">${escape(title)}</summary>${choose}${body}</details>`;
   }
 
   /**
