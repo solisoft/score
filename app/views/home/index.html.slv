@@ -35,11 +35,14 @@
       deeper paper, a grid of three cards (HomeFeatures.groups). %>
   <% for group in feature_groups %>
     <% if group["layout"] == "wide" %>
-      <%- partial("home/feature", {"feature": group["features"][0], "kind": group["flip"] ? " feature-flip" : "", "app_open": app_open, "shot_width": shot_width, "shot_height": shot_height}) %>
+      <% kind = group["flip"] ? " feature-flip" : "" %>
+      <%- partial("home/feature", {"feature": group["features"][0], "kind": kind, "app_open": app_open,
+        "shot_width": shot_width, "shot_height": shot_height}) %>
     <% else %>
       <div class="feature-group feature-group-<%= group["layout"] %>">
         <% for feature in group["features"] %>
-          <%- partial("home/feature", {"feature": feature, "kind": " feature-card", "app_open": app_open, "shot_width": shot_width, "shot_height": shot_height}) %>
+          <%- partial("home/feature", {"feature": feature, "kind": " feature-card", "app_open": app_open,
+            "shot_width": shot_width, "shot_height": shot_height}) %>
         <% end %>
       </div>
     <% end %>
