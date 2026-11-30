@@ -33,6 +33,8 @@
   --shadow: 0 1px 2px rgba(48, 36, 20, .06), 0 8px 24px -12px rgba(48, 36, 20, .18);
   --radius: 14px;
   color-scheme: light;
+  /* Checkboxes, radios and sliders in the accent, not the browser's blue (#1068). */
+  accent-color: var(--accent);
 }
 
 @layer base {
@@ -65,6 +67,8 @@
   code, pre { font-family: var(--font-mono); }
 
   ::selection { background: #f0d6cf; }
+  /* The keyboard focus ring in the accent, not the browser's blue (#1068). */
+  :focus-visible { outline-color: var(--accent); }
 }
 
 @layer components {
@@ -790,7 +794,7 @@
   }
   .studio-state { min-width: 0; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
   .studio-input .studio-state, .studio-playing .studio-state { font-weight: 600; }
-  .studio-input .studio-state { color: #2563c9; }
+  .studio-input .studio-state { color: var(--accent); }
   /* What is selected reads first; what to do with it, beside it (#918). */
   .studio-state { font-size: 14px; font-weight: 600; color: var(--ink); }
   .studio-hint { flex: 1 1 auto; min-width: 0; color: var(--ink-soft); }
@@ -844,7 +848,7 @@
   /* The pen of note input (#398), the same as the pointer over the staves. */
   .pen-icon { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -.2em; flex: none; }
   .tool-dyn { font: italic 700 14px/1 Georgia, serif; min-width: 36px; }
-  .studio-input .tool[data-act="mode-input"] { background: #2563c9; border-color: #2563c9; }
+  .studio-input .tool[data-act="mode-input"] { background: var(--accent); border-color: var(--accent); }
   .tool-hint { font-size: 12px; line-height: 1.4; color: var(--muted); margin: 4px 0 0; }
   /* A row's name inside a section (#421): Accidentals, Ottava, Stems… */
   .tool-sub { margin: 8px 0 4px; font-size: 12px; line-height: 1.2; color: var(--muted); }
@@ -909,7 +913,7 @@
   .studio-grid-cell.beat { border-left: 2px solid var(--ink-soft); }
   .studio-grid-cell[data-value="1"] { background: var(--accent); border-color: var(--accent); opacity: .6; }
   .studio-grid-cell[data-value="2"] { background: var(--accent); border-color: var(--accent-ink); }
-  .studio-grid-cell:focus-visible { outline: 2px solid #2563c9; outline-offset: 1px; }
+  .studio-grid-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .studio-grid-actions { margin-top: 12px; }
   .studio-grid-groove { margin-top: 10px; align-items: end; flex-wrap: wrap; }
   .studio-grid-groove select { max-width: 240px; }
@@ -939,8 +943,8 @@
   .studio-templates [data-templates] { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
   .studio-template { position: relative; display: grid; gap: 2px; border: 1px solid var(--line-strong); border-radius: 9px; padding: 8px 10px; cursor: pointer; font-size: 13.5px; }
   .studio-template small { color: var(--muted); font-size: 11.5px; line-height: 1.3; }
-  .studio-template:has(input:checked) { border-color: #2563c9; box-shadow: inset 0 0 0 1px #2563c9; }
-  .studio-template:has(input:focus-visible) { outline: 2px solid #2563c9; outline-offset: 2px; }
+  .studio-template:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); }
+  .studio-template:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
   .studio-template input { position: absolute; opacity: 0; pointer-events: none; }
   .studio-new-actions { margin-top: 12px; }
   .studio-conflict-actions { display: grid; gap: 8px; margin-top: 14px; }
@@ -948,7 +952,8 @@
   .studio-conflict-actions small { font-size: 12px; opacity: .75; font-weight: 400; }
   .studio-conflict-bars { margin: 10px 0 0; padding-left: 20px; font-size: 13.5px; max-height: 160px; overflow: auto; }
   .studio-conflict-bars li { margin: 2px 0; }
-  .tool-primary { background: #2563c9; border-color: #2563c9; color: #fff; }
+  .tool-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .tool-primary:hover:not(:disabled) { background: var(--accent-ink); border-color: var(--accent-ink); }
 
   .studio-canvas { min-width: 0; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
   /* The first gestures (#922): a card under the score, not over it. */
@@ -991,15 +996,15 @@
     .studio-sheet { touch-action: pan-x pan-y; }
   }
   .studio-sheet:focus-visible { box-shadow: var(--shadow), 0 0 0 2px rgba(139, 43, 44, .3); }
-  .studio-input .studio-sheet { box-shadow: var(--shadow), 0 0 0 2px rgba(37, 99, 201, .35); }
-  /* The mode, where the eyes are: a band along the sheet's top, blue while
-     writing, the accent while playing. */
+  .studio-input .studio-sheet { box-shadow: var(--shadow), 0 0 0 2px rgba(139, 43, 44, .35); }
+  /* The mode, where the eyes are: a band along the sheet's top, the accent
+     while writing, the playback's green while playing (#1068: no blue left). */
   .studio-sheet::before {
     content: ""; position: absolute; z-index: 4; inset: 0 0 auto; height: 3px; border-radius: var(--radius) var(--radius) 0 0;
     background: transparent; pointer-events: none;
   }
-  .studio-input .studio-sheet::before { background: #2563c9; }
-  .studio-playing .studio-sheet::before { background: var(--accent); }
+  .studio-input .studio-sheet::before { background: var(--accent); }
+  .studio-playing .studio-sheet::before { background: #0f9d47; }
   .studio-sheet svg { display: block; max-width: 100%; height: auto; }
   /* The MIDI view: a strip per track, or one keyboard; it scrolls sideways. */
   .studio-roll { background: var(--sheet); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); min-width: 0; display: flex; flex-direction: column; outline: none; }
@@ -1031,18 +1036,18 @@
   .roll-note-chosen { stroke: #b4373a; stroke-width: 2; }
   .roll-note-lit { fill: #0f9d47; }
   .roll-cursor { stroke: #0f9d47; stroke-width: 2; pointer-events: none; }
-  .roll-loop { fill: rgba(37, 99, 201, .28); stroke: #2563c9; stroke-width: 1; pointer-events: none; }
-  .roll-loop-span { fill: rgba(37, 99, 201, .06); pointer-events: none; }
+  .roll-loop { fill: rgba(139, 43, 44, .28); stroke: var(--accent); stroke-width: 1; pointer-events: none; }
+  .roll-loop-span { fill: rgba(139, 43, 44, .06); pointer-events: none; }
   .roll-track-name, .roll-track-range { cursor: zoom-in; }
   .studio-roll-only { font-size: 12.5px; font-weight: 600; color: var(--ink); background: var(--accent-soft); border-radius: 999px; padding: 2px 10px; }
   .studio-sheet.studio-dragging { cursor: ns-resize; }
   /* Note input (#398): over the staves, the pointer is a pen, its nib the hotspot; a pale ghost note shows what a click writes. */
   .studio-sheet.studio-pen, .studio-sheet.studio-pen .studio-svg { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%231d4fa3' stroke-width='1.6' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M15.5 3.5l5 5L9 20l-6.5 1.5L4 15z' fill='%23fff'/%3E%3Cpath d='M13 6l5 5'/%3E%3Cpath d='M4 15l5 5'/%3E%3Cpath d='M2.5 21.5l2-2'/%3E%3C/svg%3E") 2 22, crosshair; }
-  .studio-ghost { position: absolute; z-index: 3; width: 0; height: 0; pointer-events: none; color: #2563c9; opacity: .5; }
+  .studio-ghost { position: absolute; z-index: 3; width: 0; height: 0; pointer-events: none; color: var(--accent); opacity: .5; }
   .studio-ghost svg { position: absolute; max-width: none; transform: translate(-50%, -50%); overflow: visible; }
   .studio-svg { position: relative; z-index: 1; }
   .studio-overlay { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-  .studio-bar-selected { position: absolute; background: rgba(37, 99, 201, .1); box-shadow: inset 0 0 0 1.5px rgba(37, 99, 201, .45); border-radius: 4px; }
+  .studio-bar-selected { position: absolute; background: rgba(139, 43, 44, .1); box-shadow: inset 0 0 0 1.5px rgba(139, 43, 44, .45); border-radius: 4px; }
   /* The rectangle drawn round the notes to select (#1038): over the drawing, the pointer's clicks going through it. */
   .studio-marquee { position: absolute; z-index: 3; pointer-events: none; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 9%, transparent); border-radius: 2px; }
   /* Where another person works (#384): their colour, dashed, their name on it. */
@@ -1051,12 +1056,12 @@
   .studio-peer-name { position: absolute; left: -2px; bottom: 100%; margin-bottom: 1px; font: 600 11px/1.5 var(--font-sans); color: #fff; background: var(--peer); border-radius: 4px; padding: 0 6px; white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
   /* A sign selected to be moved (#1020): its dashed box, a curve's four points
      and a hairpin's two ends to drag, and the way back under it. */
-  .studio-sign-box { position: absolute; border: 1.5px dashed #2563c9; border-radius: 4px; background: rgba(37, 99, 201, .07); box-sizing: border-box; }
+  .studio-sign-box { position: absolute; border: 1.5px dashed var(--accent); border-radius: 4px; background: rgba(139, 43, 44, .07); box-sizing: border-box; }
   .studio-sign-box.studio-sign-held { border-color: var(--muted); background: none; }
-  .studio-sign-handle { position: absolute; pointer-events: auto; touch-action: none; box-sizing: border-box; min-width: 10px; min-height: 10px; border: 2px solid #2563c9; border-radius: 50%; background: #fff; cursor: grab; box-shadow: 0 1px 4px rgb(29 25 20 / .25); }
+  .studio-sign-handle { position: absolute; pointer-events: auto; touch-action: none; box-sizing: border-box; min-width: 10px; min-height: 10px; border: 2px solid var(--accent); border-radius: 50%; background: #fff; cursor: grab; box-shadow: 0 1px 4px rgb(29 25 20 / .25); }
   .studio-sign-handle.studio-sign-end { border-radius: 3px; cursor: ew-resize; }
   .studio-sign-back { position: absolute; pointer-events: none; }
-  .studio-sign-back button { pointer-events: auto; position: absolute; left: 0; top: 6px; font: 600 12px/1 var(--font-sans); color: #fff; background: #2563c9; border: 0; border-radius: 999px; padding: 5px 9px; white-space: nowrap; cursor: pointer; box-shadow: 0 3px 10px rgb(29 25 20 / .2); }
+  .studio-sign-back button { pointer-events: auto; position: absolute; left: 0; top: 6px; font: 600 12px/1 var(--font-sans); color: #fff; background: var(--accent); border: 0; border-radius: 999px; padding: 5px 9px; white-space: nowrap; cursor: pointer; box-shadow: 0 3px 10px rgb(29 25 20 / .2); }
   .studio-sign-back-above button { top: auto; bottom: 6px; }
   .studio-sheet.studio-sign-dragging { cursor: grabbing; }
   /* A finger scrolls the score (#454) — but on the selected sign it drags it. */
@@ -1065,12 +1070,12 @@
   }
   .studio-grip {
     position: absolute; pointer-events: auto; cursor: ew-resize; border-radius: 6px;
-    background: linear-gradient(to right, transparent 40%, rgba(37, 99, 201, .55) 40%, rgba(37, 99, 201, .55) 60%, transparent 60%);
+    background: linear-gradient(to right, transparent 40%, rgba(139, 43, 44, .55) 40%, rgba(139, 43, 44, .55) 60%, transparent 60%);
   }
-  .studio-grip:hover { background: linear-gradient(to right, transparent 30%, #2563c9 30%, #2563c9 70%, transparent 70%); }
+  .studio-grip:hover { background: linear-gradient(to right, transparent 30%, var(--accent) 30%, var(--accent) 70%, transparent 70%); }
   .studio-grip span {
     position: absolute; bottom: -18px; left: 50%; transform: translateX(-50%); white-space: nowrap;
-    font: 700 11px/16px var(--font-sans); color: #fff; background: #2563c9; border-radius: 8px; padding: 0 6px;
+    font: 700 11px/16px var(--font-sans); color: #fff; background: var(--accent); border-radius: 8px; padding: 0 6px;
   }
   .studio-playhead {
     position: absolute; z-index: 0; pointer-events: none; border-radius: 6px;
@@ -1242,7 +1247,7 @@
   .studio-text-only .studio-toolbox { opacity: .55; }
   .studio-words {
     position: absolute; z-index: 5; width: 120px; font: 15px/1.2 var(--font-serif); padding: 4px 6px; border-radius: 6px;
-    border: 2px solid #2563c9; background: #fff; color: var(--ink); box-shadow: 0 4px 14px rgba(0,0,0,.15);
+    border: 2px solid var(--accent); background: #fff; color: var(--ink); box-shadow: 0 4px 14px rgba(0,0,0,.15);
   }
   .studio-words-chord { font-weight: 600; }
   .studio-words-expression { font-style: italic; }
@@ -1252,7 +1257,7 @@
   .studio-fret-grid {
     --fret-cell: 34px;
     position: absolute; z-index: 5; display: grid; grid-template-columns: repeat(6, var(--fret-cell)); grid-auto-rows: var(--fret-cell);
-    padding: 4px 8px 8px; border-radius: 6px; border: 2px solid #2563c9; background: #fff; box-shadow: 0 4px 14px rgba(0,0,0,.15);
+    padding: 4px 8px 8px; border-radius: 6px; border: 2px solid var(--accent); background: #fff; box-shadow: 0 4px 14px rgba(0,0,0,.15);
   }
   .studio-fret-grid button {
     padding: 0; border: 0; border-bottom: 1px solid #222; cursor: pointer; color: #222; font: 13px/1 var(--font-sans);
@@ -1272,10 +1277,10 @@
     align-self: center; z-index: 1; height: 22px; margin: 0 calc(var(--fret-cell) / 2 - 11px); border-radius: 11px;
     background: #222; border: 0;
   }
-  .studio-fret-grid .studio-fret-barre:hover { background: #2563c9; }
+  .studio-fret-grid .studio-fret-barre:hover { background: var(--accent); }
   .studio-fret-grid button.studio-fret-span { background-color: #cfdcf7; }
   .studio-fret-grid button:hover { background-color: #e8eefb; }
-  .studio-fret-grid button:focus-visible { outline: 2px solid #2563c9; outline-offset: -2px; }
+  .studio-fret-grid button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   @media (max-width: 899px) { .studio-fret-grid { --fret-cell: 40px; } }
 
   .studio-source { border-top: 1px solid var(--line); background: var(--sheet); padding: 12px 16px 18px; }
@@ -1460,7 +1465,7 @@
   .comment-empty { font-size: 13.5px; }
   .comment-error { font-size: 13.5px; }
   .comment-thread { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--paper); transition: box-shadow .3s; }
-  .comment-thread.comment-flash { box-shadow: 0 0 0 3px rgba(37, 99, 201, .35); }
+  .comment-thread.comment-flash { box-shadow: 0 0 0 3px rgba(139, 43, 44, .35); }
   .comment-resolved { opacity: .72; background: var(--sheet); }
   .comment-thread-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
   .comment-anchor { font: 600 12.5px/1.3 var(--font-sans); color: #23468a; background: #eaf0fb; border: 0; border-radius: 999px; padding: 3px 10px; cursor: pointer; text-align: left; }
@@ -1503,7 +1508,7 @@
   .studio-note-marker button { pointer-events: auto; display: inline-flex; align-items: center; gap: 1px; font: 600 11px/1 var(--font-sans); color: #5d4a22; background: #fff4cf; border: 1px solid #e3c766; border-radius: 9px 9px 9px 2px; padding: 3px 5px; cursor: pointer; box-shadow: 0 2px 6px rgb(29 25 20 / .15); }
   .studio-note-marker button:hover { background: #ffe9a3; }
   .studio-comment-here { position: absolute; pointer-events: none; }
-  .studio-comment-here button { pointer-events: auto; position: absolute; right: 0; bottom: 4px; font: 600 12px/1 var(--font-sans); color: #fff; background: #2563c9; border: 0; border-radius: 999px; padding: 5px 9px; white-space: nowrap; cursor: pointer; box-shadow: 0 3px 10px rgb(29 25 20 / .2); }
+  .studio-comment-here button { pointer-events: auto; position: absolute; right: 0; bottom: 4px; font: 600 12px/1 var(--font-sans); color: #fff; background: var(--accent); border: 0; border-radius: 999px; padding: 5px 9px; white-space: nowrap; cursor: pointer; box-shadow: 0 3px 10px rgb(29 25 20 / .2); }
   .app-comments-count:not(:empty) { display: inline-block; min-width: 18px; margin-left: 3px; padding: 2px 5px; border-radius: 999px; background: #fff4cf; color: #5d4a22; font-size: 11.5px; text-align: center; }
   .read-takes { margin: 0 0 32px; }
   .read-takes h2 { font: 700 12px/1 var(--font-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }

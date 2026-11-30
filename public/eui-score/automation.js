@@ -487,7 +487,7 @@ export function valueText(id, v) {
  * point (`chosen` outlined), the bars' lines, and what it is (`label`).
  * `muted` says why it is not heard.
  */
-export function drawLane(score, geo, id, points, { label = "", colour = "#2563c9", chosen = -1, muted = "" } = {}) {
+export function drawLane(score, geo, id, points, { label = "", colour = "#8b2b2c", chosen = -1, muted = "" } = {}) {
   const c = controller(id);
   const parts = [`<rect class="cc-bg" x="${geo.left}" y="0" width="${geo.width - geo.left}" height="${LANE_H}"/>`];
   const mid = c.id === "bend" ? 0 : c.id === "10" ? 64 : null;

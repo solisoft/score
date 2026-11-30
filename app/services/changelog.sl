@@ -10,6 +10,18 @@
 class Changelog
   static def days
     [
+      {"date": "2026-11-30", "entries": [{
+        "area": "site",
+        "title": "No browser blue left: the editor in the site's colours",
+        "text": "The last blues that came from the browser or from an old default are gone (#1068). "
+        + "Checkboxes, radio buttons and sliders take the site's oxblood, as does the keyboard's focus "
+        + "ring; the template chosen on Start is framed and tinted in it; the buttons that confirm "
+        + "(Got it, Create the score, Print as PDF, Keep mine) are oxblood rather than blue. In the "
+        + "editor, note input is marked in oxblood too — the band along the score, its halo, the note "
+        + "about to be written, the cursor — and playing now lights that band in the green of the notes "
+        + "being heard. The MIDI view's loop and the handles that move a sign follow.",
+        "link": "playground"
+      }]},
       {"date": "2026-11-25", "entries": [
         {
           "area": "engine",
