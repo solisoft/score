@@ -13,6 +13,13 @@ def home_has_lines(section, lines)
   end
 end
 
+# Each group of the page as "layout:id,id" (#1069).
+def home_group_names(groups)
+  groups.map do |group|
+    "#{group["layout"]}:#{group["features"].map(&:id).join(",")}"
+  end
+end
+
 const HOME_FEATURE_IDS = [
   "editor",
   "midi",
@@ -79,9 +86,13 @@ describe("HomeController") do
       response = get("/")
       body = res_body(response)
       groups = assigns()["feature_groups"]
-      assert_eq(groups.map(&{ |group|
-        "#{group["layout"]}:#{group["features"].map(&:id).join(",")}"
-      }), ["wide:editor", "wide:midi", "pair:together,sound", "card:practice,ai,files", "wide:sharing"])
+      assert_eq(home_group_names(groups), [
+        "wide:editor",
+        "wide:midi",
+        "pair:together,sound",
+        "card:practice,ai,files",
+        "wide:sharing"
+      ])
       # Wide rows alternate sides, counted among the wide ones only.
       assert_eq(groups.map(&:flip), [
         false,
