@@ -13,6 +13,19 @@ class Changelog
       {"date": "2026-11-30", "entries": [
         {
           "area": "site",
+          "title": "Quieter header, clearer MIDI view and mixer",
+          "text": "Three details of the editor (#1070). In a score, Your scores no longer lights up in the "
+          + "header as if it were the page you are on: it is a way back, as quiet as the other links. In "
+          + "the MIDI view, Fixed velocity, Soften, Accent the beats, As the dynamics and Clear the curve "
+          + "look like buttons now — they read as words of the hint — and the MIDI button stays dark while "
+          + "the MIDI view is shown. The mixer's strips are wider: a long staff name goes on two lines "
+          + "instead of being cut, the instrument stays on one line, and labels and values are in the "
+          + "text's ink rather than pale grey.",
+          "link": "app",
+          "app": true
+        },
+        {
+          "area": "site",
           "title": "The home page breaks its rhythm",
           "text": "The home page showed its eight features the same way, one after another: words on one "
           + "side, a screenshot on the other (#1069). The editor and the MIDI view keep that large row; "
