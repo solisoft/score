@@ -233,6 +233,23 @@
   .feature-lines li { position: relative; padding-left: 20px; color: var(--ink-soft); }
   .feature-lines li::before { content: ""; position: absolute; left: 2px; top: .7em; width: 8px; height: 1px; background: var(--accent); }
   .feature-link { font-weight: 600; font-size: 15px; }
+  /* The page's rhythm (#1069): wide rows, then a pair on a band of deeper
+     paper running edge to edge, then a grid of three cards. The band is a
+     shadow clipped to the sides: it widens nothing, so no sideways scroll. */
+  .feature-band, .feature-group-pair { background: var(--paper-deep); box-shadow: 0 0 0 100vmax var(--paper-deep); clip-path: inset(0 -100vmax); }
+  .feature-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px 32px; margin-top: 88px; }
+  .feature-group-pair { padding: 64px 0; }
+  .feature-card { display: flex; flex-direction: column; align-items: stretch; gap: 22px; padding: 0; }
+  .feature-card .app-shot { order: -1; }
+  .feature-card h2 { font-size: clamp(22px, 2.4vw, 28px); margin: 10px 0 12px; }
+  .feature-card .feature-lines { gap: 8px; font-size: 15.5px; }
+  .feature-group-card .feature-card { background: var(--sheet); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 10px 22px; box-shadow: var(--shadow); }
+  .feature-group-card .feature-card .feature-copy { flex: 1; display: flex; flex-direction: column; align-items: flex-start; padding: 0 12px; }
+  .feature-group-card .feature-link { margin-top: auto; }
+  .feature-group-card .app-shot { box-shadow: none; border-color: var(--line); border-radius: 9px; }
+  .feature-group-card + .feature { padding-top: 88px; }
+  .dev.feature-band { margin-top: 88px; padding: 64px 0; }
+  .dev.feature-band .code-block { background: var(--sheet); }
   .dev { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px 48px; align-items: center; }
   .dev h2 { font-size: clamp(28px, 3.6vw, 40px); margin: 12px 0 10px; }
   .dev .code-block { margin-top: 20px; }
@@ -253,6 +270,11 @@
     .feature-flip { grid-template-columns: minmax(0, 8fr) minmax(0, 5fr); }
     .feature-flip .feature-copy { order: 2; }
     .dev { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .feature-group-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px; }
+    .feature-group-card { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+  }
+  @media (min-width: 640px) and (max-width: 899px) {
+    .feature-group-card { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 
   .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin: 24px 0 8px; }

@@ -1,4 +1,5 @@
-<%# The home page (#397): the app first, feature by feature, each with a
+<%# The home page (#397): the app first, feature by feature (in three
+    rhythms, #1069: home/_feature, HomeFeatures.groups), each with a
     screenshot of the real app (public/images/home/, HomeFeatures); then
     the engraver for developers, and that it is free (#699: no plan is
     sold, Plan.free?). No script of its own. %>
@@ -30,28 +31,21 @@
     <a href="#developers"><%= t("home.developers") %></a>
   </nav>
 
-  <% for feature, index in features %>
-    <section class="feature<%= index % 2 == 1 ? " feature-flip" : "" %>" id="<%= feature["id"] %>" data-feature="<%= feature["id"] %>">
-      <div class="feature-copy">
-        <span class="eyebrow"><%= feature["eyebrow"] %></span>
-        <h2><%= feature["title"] %></h2>
-        <ul class="feature-lines">
-          <% for line in feature["lines"] %>
-            <li><%= line %></li>
-          <% end %>
-        </ul>
-        <% label = feature["label"] %>
-        <% label = t("home.try_playground") if feature["link"] == "signup" && !app_open %>
-        <a class="feature-link" href="<%= feature["href"] %>"><%= label %> →</a>
+  <%# The features in three rhythms (#1069): wide rows, a pair on a band of
+      deeper paper, a grid of three cards (HomeFeatures.groups). %>
+  <% for group in feature_groups %>
+    <% if group["layout"] == "wide" %>
+      <%- partial("home/feature", {"feature": group["features"][0], "kind": group["flip"] ? " feature-flip" : "", "app_open": app_open, "shot_width": shot_width, "shot_height": shot_height}) %>
+    <% else %>
+      <div class="feature-group feature-group-<%= group["layout"] %>">
+        <% for feature in group["features"] %>
+          <%- partial("home/feature", {"feature": feature, "kind": " feature-card", "app_open": app_open, "shot_width": shot_width, "shot_height": shot_height}) %>
+        <% end %>
       </div>
-      <figure class="app-shot">
-        <img src="<%= public_path("images/home/" + feature["image"]) %>" width="<%= shot_width %>" height="<%= shot_height %>"
-          alt="<%= feature["alt"] %>" loading="lazy" decoding="async">
-      </figure>
-    </section>
+    <% end %>
   <% end %>
 
-  <section class="section dev" id="developers">
+  <section class="section dev feature-band" id="developers">
     <div class="dev-copy">
       <span class="eyebrow"><%= t("home.developers") %></span>
       <h2><%= t("home.dev_title") %></h2>

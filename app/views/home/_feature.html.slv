@@ -1,0 +1,22 @@
+<%# One feature of the home page (#397): its copy, then its screenshot.
+    `kind` is "" for a wide row, " feature-flip" for one flipped, or
+    " feature-card" inside a pair or a grid (#1069), where the
+    screenshot goes above the copy. %>
+<section class="feature<%= kind %>" id="<%= feature["id"] %>" data-feature="<%= feature["id"] %>">
+  <div class="feature-copy">
+    <span class="eyebrow"><%= feature["eyebrow"] %></span>
+    <h2><%= feature["title"] %></h2>
+    <ul class="feature-lines">
+      <% for line in feature["lines"] %>
+        <li><%= line %></li>
+      <% end %>
+    </ul>
+    <% label = feature["label"] %>
+    <% label = t("home.try_playground") if feature["link"] == "signup" && !app_open %>
+    <a class="feature-link" href="<%= feature["href"] %>"><%= label %> →</a>
+  </div>
+  <figure class="app-shot">
+    <img src="<%= public_path("images/home/" + feature["image"]) %>" width="<%= shot_width %>" height="<%= shot_height %>"
+      alt="<%= feature["alt"] %>" loading="lazy" decoding="async">
+  </figure>
+</section>
