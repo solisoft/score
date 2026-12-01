@@ -1,0 +1,11 @@
+<%# The browser modules a page starts with, named at once so the browser
+    fetches them together instead of one round trip per import (#418,
+    #1101). `preloads`: ScoreAssets.preloads — the modules at the set's
+    version, and the engraver's binding and WebAssembly at its own. %>
+<% for module_href in preloads["modules"] %>
+<link rel="modulepreload" href="<%= module_href %>">
+<% end %>
+<% unless preloads["engine"].nil? %>
+<link rel="modulepreload" href="<%= preloads["engine"] %>">
+<link rel="preload" href="<%= preloads["wasm"] %>" as="fetch" type="application/wasm" crossorigin>
+<% end %>

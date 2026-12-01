@@ -45,8 +45,10 @@ export const PARTS = ["guitar", "piano", "bass", "drums"];
 export const PART_NAMES = { guitar: "Guitar", piano: "Piano", bass: "Bass", drums: "Drums" };
 
 /**
- * The styles: { id, name, group, time, bpm, swing, sounds, piano (its
- * voicing: "open" or "shell"), guitar, piano: { lh, rh }, bass, groove } —
+ * The styles: { id, name, group, time, bpm, swing, sounds, voicing (the
+ * piano's: "open", or "shell" — its own key: a second `piano` in the same
+ * object took its place, and no style played a shell, #1100), guitar,
+ * piano: { lh, rh }, bass, groove } —
  * `groove` the drums', from drums.js: its basic bar, and its break every
  * fourth bar.
  * `time` is the metre the patterns are written in; `sounds` the General
@@ -99,12 +101,12 @@ export const STYLES = [
     bass: "R-----R-F---R---", groove: "one-drop",
   },
   {
-    id: "swing", name: english.tr("Swing"), group: english.tr("Jazz"), time: "4/4", bpm: 140, swing: 66, piano: "shell", sounds: { guitar: "electric guitar (jazz)", bass: "acoustic bass" },
+    id: "swing", name: english.tr("Swing"), group: english.tr("Jazz"), time: "4/4", bpm: 140, swing: 66, voicing: "shell", sounds: { guitar: "electric guitar (jazz)", bass: "acoustic bass" },
     guitar: "D---D---D---D---", piano: { lh: "L---------------", rh: "----C-----C-----" },
     bass: "R---T---F---A---", groove: "swing",
   },
   {
-    id: "jazz-ballad", name: english.tr("Jazz ballad"), group: english.tr("Jazz"), time: "4/4", bpm: 64, swing: 66, piano: "shell", sounds: { guitar: "electric guitar (jazz)", bass: "acoustic bass" },
+    id: "jazz-ballad", name: english.tr("Jazz ballad"), group: english.tr("Jazz"), time: "4/4", bpm: 64, swing: 66, voicing: "shell", sounds: { guitar: "electric guitar (jazz)", bass: "acoustic bass" },
     guitar: "D---------------", piano: { lh: "L---------------", rh: "C-------C-------" },
     bass: "R-------F---A---", groove: "brushes",
   },
@@ -398,7 +400,7 @@ export function arrange(score, styleId, { a = 0, b = null, parts = PARTS, diagra
       } else {
         const voiced = (chord) => {
           if (chord !== pianoChord) {
-            pianoVoicing = Voice.pianoVoicing(chord, pianoVoicing, { style: style.piano === "shell" ? "shell" : "open" });
+            pianoVoicing = Voice.pianoVoicing(chord, pianoVoicing, { style: style.voicing === "shell" ? "shell" : "open" });
             pianoChord = chord;
           }
           return pianoVoicing;

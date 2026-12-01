@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import init, { midi, score_json, source_spans } from "../../public/eui-score/eui_score_web.js";
-import * as M from "../../public/eui-score/score-model.js";
+const M = await import("../../public/eui-score/score-model.js");
 import * as F from "../../public/eui-score/feel.js";
 import * as Ch from "../../public/eui-score/channels.js";
 import * as Sb from "../../public/eui-score/soundbank.js";

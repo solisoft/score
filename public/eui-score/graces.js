@@ -23,7 +23,7 @@
 //   const played = applyGraces(score, bytes, { passes });
 
 const V = new URL(import.meta.url).search;
-const M = await import(`./score-model.js${V}`);
+const M = /** @type {typeof import("./score-model-lite.js")} */ (await import(`./score-model-lite.js${V}`));
 const F = await import(`./feel.js${V}`);
 
 /** The kinds played short, before the beat. */

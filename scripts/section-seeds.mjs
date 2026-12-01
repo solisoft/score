@@ -8,12 +8,14 @@
 //   node scripts/section-seeds.mjs
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import init, { score_json } from "../public/eui-score/eui_score_web.js";
-import * as M from "../public/eui-score/score-model.js";
 import * as A from "../public/eui-score/accompaniments.js";
 import * as D from "../public/eui-score/drums.js";
 import * as G from "../public/eui-score/patterns.js";
 import * as R from "../public/eui-score/riffs.js";
 import { shareable } from "../public/eui-score/section-library.js";
+// The model imported as the modules import it, not statically beside them:
+// node could hand them its gathered names before they are set (#1101).
+const M = await import("../public/eui-score/score-model.js");
 
 await init({ module_or_path: readFileSync(new URL("../public/eui-score/eui_score_web_bg.wasm", import.meta.url)) });
 

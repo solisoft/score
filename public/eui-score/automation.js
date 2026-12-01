@@ -33,7 +33,7 @@
 // No DOM here (the strip's events are automation-ui.js's): tests/js/automation.test.mjs.
 
 const SEARCH = new URL(import.meta.url).search;
-const M = await import(`./score-model.js${SEARCH}`);
+const M = /** @type {typeof import("./score-model-lite.js")} */ (await import(`./score-model-lite.js${SEARCH}`));
 const F = await import(`./feel.js${SEARCH}`);
 // The lane's words in the page's language (#508).
 const { tr } = await import(`./words.js${SEARCH}`);

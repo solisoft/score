@@ -8,7 +8,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import init, { editor_view, midi, score_json } from "../../public/eui-score/eui_score_web.js";
-import * as M from "../../public/eui-score/score-model.js";
+const M = await import("../../public/eui-score/score-model.js");
 import * as A from "../../public/eui-score/accompaniments.js";
 import * as V from "../../public/eui-score/voicings.js";
 import * as D from "../../public/eui-score/drums.js";
@@ -146,4 +146,29 @@ test("the jazz styles swing as jazz does: their off-beat eighths played a triple
     assert.ok(offs.length > 0, `${id}: off-beats heard`);
     assert.ok(offs.every((f) => f >= 0.64), `${id}: off-beats at ${[...new Set(offs.map((f) => f.toFixed(2)))]}, not halfway`);
   }
+});
+
+test("the jazz styles' piano plays shells: the left hand a seventh chord's root and seventh, no fifth (#1100)", () => {
+  // The style said "shell" under `piano`, which its { lh, rh } patterns then
+  // replaced: every style played open voicings until the key had its own name.
+  const leftHand = (id) => {
+    const score = song("4/4");
+    A.arrange(score, id, { parts: ["piano"], breaks: false });
+    const lh = score.staves.findLastIndex((staff) => staff.clef === "bass");
+    const g7 = M.barStart(score, 3);
+    const keys = new Set();
+    let t = 0;
+    for (const ev of score.staves[lh].events) {
+      if (t >= g7 && !ev.rest) for (const p of ev.pitches) keys.add(mod12(M.midiKey(p.d, p.alter)));
+      t += M.ticksOf(ev);
+    }
+    return [...keys].sort((a, b) => a - b);
+  };
+  for (const id of ["swing", "jazz-ballad"]) {
+    assert.equal(A.STYLES.find((style) => style.id === id).voicing, "shell", id);
+    assert.deepEqual(leftHand(id), [5, 7], `${id}: G and F under G7`);
+  }
+  // No seventh in a left hand that is not a shell.
+  assert.deepEqual(leftHand("pop"), [7]);
+  assert.ok(A.STYLES.filter((style) => style.voicing).every((style) => style.voicing === "shell"));
 });

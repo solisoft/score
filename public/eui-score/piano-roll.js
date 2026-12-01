@@ -10,7 +10,7 @@
 
 // Served immutable: this module's version goes to the model it loads.
 const V = new URL(import.meta.url).search;
-const M = await import(`./score-model.js${V}`);
+const M = /** @type {typeof import("./score-model-lite.js")} */ (await import(`./score-model-lite.js${V}`));
 const { tr } = await import(`./words.js${V}`);
 
 /** The lanes' colours, told apart without colour too: each track is named. */

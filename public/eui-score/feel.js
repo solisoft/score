@@ -18,7 +18,7 @@
 //   const played = feel(bytes, { score, passes, swing, humanize });
 
 const V = new URL(import.meta.url).search;
-const M = await import(`./score-model.js${V}`);
+const M = /** @type {typeof import("./score-model-lite.js")} */ (await import(`./score-model-lite.js${V}`));
 
 // ---- Standard MIDI Files, read and written ---------------------------------------------
 

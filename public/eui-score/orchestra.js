@@ -40,7 +40,7 @@
 
 const V = new URL(import.meta.url).search;
 const { tr } = await import(`./words.js${V}`);
-const M = await import(`./score-model.js${V}`);
+const M = /** @type {typeof import("./score-model-lite.js")} */ (await import(`./score-model-lite.js${V}`));
 const F = await import(`./feel.js${V}`);
 const Ch = await import(`./channels.js${V}`);
 const Sb = await import(`./soundbank.js${V}`);

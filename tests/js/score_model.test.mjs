@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import init, { editor_view, midi, pdf, score_json } from "../../public/eui-score/eui_score_web.js";
-import * as M from "../../public/eui-score/score-model.js";
+const M = await import("../../public/eui-score/score-model.js");
 import { onsetSeconds } from "./midi_onsets.mjs";
 import * as F from "../../public/eui-score/feel.js";
 

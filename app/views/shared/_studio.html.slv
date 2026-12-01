@@ -6,10 +6,7 @@
     `@studio_preloads` (ScoreAssets.studio_preloads, #418) names every module
     the editor loads as it starts, and the engraver, so the browser fetches
     them together instead of one after another. %>
-<% for module_href in studio_preloads["modules"] %>
-<link rel="modulepreload" href="<%= module_href %>">
-<% end %>
-<link rel="modulepreload" href="<%= studio_preloads["engine"] %>">
+<%- partial("shared/module_preloads", {"preloads": studio_preloads}) %>
 <%# The editor's words in the app's language (#508): public/eui-score/words.js
     looks its modules' English sentences up in them; none in English. %>
 <%# They come in a JSON block, read by a script whose text never changes:
@@ -21,7 +18,6 @@
 <%- page_data("eui-words", {"words": nil, "locale": "en"}) %>
 <% end %>
 <script>({ words: window.EUI_WORDS, locale: window.EUI_WORDS_LOCALE } = JSON.parse(document.getElementById("eui-words").textContent));</script>
-<link rel="preload" href="<%= studio_preloads["wasm"] %>" as="fetch" type="application/wasm" crossorigin>
 <div class="studio" id="studio" data-no-nav>
   <%# The menu bar: menus as an application has them (File, Edit, View,
       Insert, Play — each item its shortcut), and the few commands used all

@@ -1138,6 +1138,7 @@ const xml = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").
 const ARTICULATIONS_OUT = { staccato: "staccato", accent: "accent", tenuto: "tenuto", marcato: "strong-accent", staccatissimo: "staccatissimo", portato: "detached-legato" };
 // Every clef the model knows, as <clef> writes it: sign, line, octaves.
 const CLEFS_OUT = Object.fromEntries(M.CLEFS.map((clef) => [clef, M.clefShape(clef)]));
+/** @type {[RegExp, string][]} */
 const KIND_OF_CHORD = [
   [/^maj7|^Δ7?/, "major-seventh"], [/^m7b5|^ø/, "half-diminished"], [/^(m|min|-)7/, "minor-seventh"], [/^(dim|°)7/, "diminished-seventh"], [/^(m|min|-)/, "minor"],
   [/^(dim|°)/, "diminished"], [/^(aug|\+)/, "augmented"], [/^7/, "dominant"], [/^sus4/, "suspended-fourth"], [/^sus2/, "suspended-second"], [/^6/, "major-sixth"], [/^9/, "dominant-ninth"],
@@ -1209,7 +1210,6 @@ export function toMusicXML(score) {
   }
   parts.forEach((p, k) => {
     p.id = `P${k + 1}`;
-    const staff = score.staves[p.staves[0]];
     // A staff with no name: one for the other programs' lists, not printed.
     p.hidden = !p.name;
     if (!p.name) p.name = `Staff ${k + 1}`;

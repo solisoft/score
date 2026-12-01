@@ -232,7 +232,8 @@ function Score({ source }) {
         <ul>
           <li><a href="/eui-score/eui-score.js?v=<%= eui_version %>" download>eui-score.js</a> — l'élément et l'API ;</li>
           <li><a href="/eui-score/eui-score-editor.js?v=<%= eui_version %>" download>eui-score-editor.js</a> — la partition modifiable, facultatif ;</li>
-          <li><a href="/eui-score/score-model.js?v=<%= eui_version %>" download>score-model.js</a> — déplie les reprises dans le MIDI, chargé seulement pour une pièce qui en a ; facultatif ;</li>
+          <li><a href="/eui-score/words.js?v=<%= eui_version %>" download>words.js</a> — les quelques mots que montrent la partition modifiable et le modèle, en anglais sauf si la page en donne d'autres ;</li>
+          <li><a href="/eui-score/model-play.js?v=<%= eui_version %>" download>model-play.js</a>, <a href="/eui-score/model-read.js?v=<%= eui_version %>" download>model-read.js</a>, <a href="/eui-score/model-parts.js?v=<%= eui_version %>" download>model-parts.js</a>, <a href="/eui-score/model-write.js?v=<%= eui_version %>" download>model-write.js</a>, <a href="/eui-score/model-score.js?v=<%= eui_version %>" download>model-score.js</a>, <a href="/eui-score/model-music.js?v=<%= eui_version %>" download>model-music.js</a> — la part du modèle de l'éditeur qui déplie les reprises dans le MIDI, chargée seulement pour une pièce qui en a ; facultatif ;</li>
           <li><a href="/eui-score/eui_score_web.js?v=<%= eui_version %>" download>eui_score_web.js</a> — la liaison générée par wasm-bindgen ;</li>
           <li><a href="/eui-score/eui_score_web_bg.wasm?v=<%= eui_version %>" download>eui_score_web_bg.wasm</a> — le graveur.</li>
         </ul>
@@ -265,6 +266,7 @@ function Score({ source }) {
 
 <%# The version beside the script, not in it: its text never changes (#544). %>
 <%- page_data("embed-data", {"v": eui_version}) %>
+<%- partial("shared/module_preloads", {"preloads": embed_preloads}) %>
 <script type="module">
   const { v } = JSON.parse(document.getElementById("embed-data").textContent);
   const { toPdf, toMidi, download } = await import(`/eui-score/eui-score.js?v=${v}`);

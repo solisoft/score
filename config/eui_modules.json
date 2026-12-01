@@ -1,0 +1,411 @@
+{
+ "accompaniments.js": [
+  "score-model.js",
+  "voicings.js",
+  "drums.js",
+  "patterns.js",
+  "riffs.js",
+  "words.js"
+ ],
+ "audio-export.js": [
+  "words.js"
+ ],
+ "audio-ui.js": [
+  "score-model.js",
+  "player.js",
+  "piano-roll.js",
+  "mixer.js",
+  "velocity.js",
+  "pitch.js",
+  "takes.js",
+  "follow.js",
+  "mic.js",
+  "words.js"
+ ],
+ "automation-ui.js": [
+  "score-model.js",
+  "piano-roll.js",
+  "automation.js",
+  "player.js",
+  "sound-ui.js",
+  "words.js"
+ ],
+ "automation.js": [
+  "score-model-lite.js",
+  "feel.js",
+  "words.js"
+ ],
+ "channels.js": [
+  "score-model-lite.js",
+  "feel.js"
+ ],
+ "comments.js": [
+  "words.js"
+ ],
+ "cues.js": [
+  "words.js",
+  "score-model.js"
+ ],
+ "drums.js": [],
+ "eui-score-editor.js": [
+  "words.js",
+  "eui-score.js"
+ ],
+ "eui-score.js": [],
+ "feel-tools.js": [
+  "words.js"
+ ],
+ "feel.js": [
+  "score-model-lite.js"
+ ],
+ "follow.js": [],
+ "ghost.js": [],
+ "graces.js": [
+  "score-model-lite.js",
+  "feel.js"
+ ],
+ "heard.js": [
+  "score-model-lite.js",
+  "feel.js",
+  "velocity.js",
+  "automation.js",
+  "graces.js",
+  "channels.js",
+  "mixer.js"
+ ],
+ "instruments-ui.js": [
+  "words.js",
+  "synth.js",
+  "soundbank.js",
+  "orchestra.js",
+  "feel.js",
+  "mpe.js"
+ ],
+ "merge.js": [
+  "score-model.js",
+  "words.js"
+ ],
+ "mic.js": [
+  "pitch.js",
+  "words.js"
+ ],
+ "midi-import.js": [
+  "score-model.js",
+  "words.js",
+  "automation.js",
+  "sound.js"
+ ],
+ "midi-sync.js": [
+  "words.js"
+ ],
+ "mixer-ui.js": [
+  "mixer.js",
+  "words.js"
+ ],
+ "mixer.js": [],
+ "model-edit.js": [
+  "words.js",
+  "model-music.js",
+  "model-score.js",
+  "model-write.js",
+  "model-parts.js",
+  "model-read.js",
+  "model-play.js",
+  "model-layout.js",
+  "model-staves.js"
+ ],
+ "model-layout.js": [
+  "words.js",
+  "model-music.js",
+  "model-score.js",
+  "model-write.js",
+  "model-parts.js",
+  "model-read.js",
+  "model-play.js"
+ ],
+ "model-music.js": [
+  "words.js"
+ ],
+ "model-parts.js": [
+  "words.js",
+  "model-music.js",
+  "model-score.js",
+  "model-write.js"
+ ],
+ "model-perform.js": [
+  "words.js",
+  "model-music.js",
+  "model-score.js",
+  "model-write.js",
+  "model-read.js",
+  "model-play.js",
+  "model-layout.js",
+  "model-staves.js",
+  "model-edit.js"
+ ],
+ "model-play.js": [
+  "model-music.js",
+  "model-score.js",
+  "model-write.js",
+  "model-read.js"
+ ],
+ "model-read.js": [
+  "model-music.js",
+  "model-score.js",
+  "model-write.js",
+  "model-parts.js"
+ ],
+ "model-score.js": [
+  "words.js",
+  "model-music.js"
+ ],
+ "model-staves.js": [
+  "words.js",
+  "model-music.js",
+  "model-score.js",
+  "model-write.js",
+  "model-parts.js",
+  "model-read.js",
+  "model-play.js",
+  "model-layout.js"
+ ],
+ "model-write.js": [
+  "words.js",
+  "model-music.js",
+  "model-score.js"
+ ],
+ "mpe.js": [],
+ "musicxml.js": [
+  "score-model.js",
+  "words.js"
+ ],
+ "orchestra.js": [
+  "words.js",
+  "score-model-lite.js",
+  "feel.js",
+  "channels.js",
+  "soundbank.js",
+  "sound.js"
+ ],
+ "pattern-tools.js": [
+  "patterns.js",
+  "drums.js",
+  "accompaniments.js",
+  "riffs.js",
+  "words.js"
+ ],
+ "patterns.js": [
+  "score-model.js",
+  "voicings.js",
+  "drums.js",
+  "words.js"
+ ],
+ "piano-roll.js": [
+  "score-model-lite.js",
+  "words.js"
+ ],
+ "pitch.js": [],
+ "player.js": [
+  "words.js"
+ ],
+ "practice.js": [
+  "feel.js",
+  "words.js"
+ ],
+ "review.js": [
+  "words.js",
+  "score-model.js",
+  "cues.js"
+ ],
+ "riffs.js": [
+  "score-model.js",
+  "voicings.js"
+ ],
+ "score-model-lite.js": [
+  "model-music.js",
+  "model-score.js",
+  "model-write.js",
+  "model-parts.js",
+  "model-read.js",
+  "model-play.js"
+ ],
+ "score-model.js": [
+  "model-music.js",
+  "model-score.js",
+  "model-write.js",
+  "model-parts.js",
+  "model-read.js",
+  "model-play.js",
+  "model-layout.js",
+  "model-staves.js",
+  "model-edit.js",
+  "model-perform.js"
+ ],
+ "score-tools.js": [
+  "score-model.js",
+  "words.js"
+ ],
+ "section-library.js": [
+  "score-model.js",
+  "feel.js",
+  "velocity.js",
+  "words.js"
+ ],
+ "shortcuts.js": [
+  "words.js"
+ ],
+ "sound-ui.js": [
+  "score-model.js",
+  "automation.js",
+  "sound.js",
+  "words.js"
+ ],
+ "sound.js": [
+  "score-model.js",
+  "feel.js",
+  "automation.js",
+  "piano-roll.js",
+  "words.js"
+ ],
+ "soundbank.js": [
+  "feel.js",
+  "channels.js",
+  "words.js"
+ ],
+ "studio-clipboard.js": [
+  "words.js",
+  "score-tools.js"
+ ],
+ "studio-commands.js": [
+  "words.js",
+  "score-tools.js"
+ ],
+ "studio-draw.js": [
+  "words.js"
+ ],
+ "studio-files.js": [
+  "words.js"
+ ],
+ "studio-ghost.js": [
+  "ghost.js"
+ ],
+ "studio-history.js": [
+  "words.js"
+ ],
+ "studio-input.js": [
+  "words.js"
+ ],
+ "studio-instrument-change.js": [
+  "words.js"
+ ],
+ "studio-mix.js": [
+  "words.js"
+ ],
+ "studio-peers.js": [
+  "words.js"
+ ],
+ "studio-playback.js": [
+  "words.js",
+  "orchestra.js"
+ ],
+ "studio-pointer.js": [
+  "score-tools.js"
+ ],
+ "studio-recording.js": [
+  "words.js"
+ ],
+ "studio-review.js": [
+  "words.js",
+  "review.js",
+  "cues.js"
+ ],
+ "studio-roll.js": [
+  "words.js"
+ ],
+ "studio-selection.js": [
+  "words.js",
+  "score-tools.js"
+ ],
+ "studio-signs.js": [
+  "words.js"
+ ],
+ "studio-source.js": [],
+ "studio-text.js": [
+  "words.js"
+ ],
+ "studio-toolbox.js": [
+  "words.js"
+ ],
+ "studio-velocity.js": [
+  "words.js"
+ ],
+ "studio-words.js": [
+  "voicings.js",
+  "words.js"
+ ],
+ "studio.js": [
+  "words.js",
+  "eui-score.js",
+  "score-model.js",
+  "player.js",
+  "piano-roll.js",
+  "shortcuts.js",
+  "midi-sync.js",
+  "mixer.js",
+  "velocity.js",
+  "mixer-ui.js",
+  "practice.js",
+  "synth.js",
+  "instruments-ui.js",
+  "feel.js",
+  "automation.js",
+  "sound.js",
+  "channels.js",
+  "graces.js",
+  "automation-ui.js",
+  "audio-ui.js",
+  "undo-history.js",
+  "merge.js",
+  "studio-toolbox.js",
+  "studio-files.js",
+  "studio-text.js",
+  "studio-selection.js",
+  "studio-history.js",
+  "studio-source.js",
+  "studio-input.js",
+  "studio-commands.js",
+  "studio-clipboard.js",
+  "studio-words.js",
+  "studio-draw.js",
+  "studio-peers.js",
+  "studio-roll.js",
+  "studio-velocity.js",
+  "studio-pointer.js",
+  "studio-ghost.js",
+  "studio-playback.js",
+  "studio-mix.js",
+  "studio-recording.js",
+  "studio-review.js",
+  "studio-signs.js",
+  "studio-instrument-change.js"
+ ],
+ "synth.js": [
+  "feel.js",
+  "channels.js",
+  "words.js"
+ ],
+ "takes.js": [
+  "words.js"
+ ],
+ "undo-history.js": [],
+ "velocity.js": [
+  "score-model-lite.js",
+  "piano-roll.js",
+  "words.js"
+ ],
+ "voicings.js": [
+  "score-model.js",
+  "words.js"
+ ],
+ "words.js": []
+}
