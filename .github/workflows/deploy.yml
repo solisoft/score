@@ -40,7 +40,7 @@ permissions:
 env:
   # Pinned, so CI tests what the server runs. The eui_score_* builtins the
   # site engraves with are in every release since 2.26.0.
-  SOLI_VERSION: "2.43.9"
+  SOLI_VERSION: "2.44.0"
   # `soli test` resets its test databases on SoliDB before it starts.
   SOLIDB_VERSION: "2.3.1"
   # SoliDB's releases publish no checksum: the tarball's SHA-256 is pinned
@@ -77,16 +77,20 @@ jobs:
           fetch solidb solisoft/solidb    "$SOLIDB_VERSION" "$SOLIDB_SHA256"
 
       # The server engraves what the browser's wasm engraves (library cards,
-      # shared pages, PDFs): both must pin the same eui revision, or a score
-      # the editor draws is refused everywhere else.
+      # shared pages, PDFs): both are built by wasm/build.sh from the one eui
+      # pin in wasm/Cargo.toml, the server's into engraver/, which soli.toml
+      # names ([eui] score_wasm, Soli 2.44+) — no Soli release to move it
+      # (#1090). engraver/REVISION says the pin it was built at.
       - name: One engraver, in the browser and on the server
         run: |
           set -euo pipefail
-          browser="$(grep -oE 'eui-score = \{ git = "[^"]+", rev = "[0-9a-f]+"' wasm/Cargo.toml | grep -oE '[0-9a-f]{7,}"$' | tr -d '"')"
-          server="$(curl -fsSL "https://raw.githubusercontent.com/solisoft/soli_lang/v$SOLI_VERSION/Cargo.toml" \
-            | grep -oE '^eui-score = \{ git = "[^"]+", rev = "[0-9a-f]+"' | grep -oE '[0-9a-f]{7,}"$' | tr -d '"')"
-          echo "browser: $browser — soli $SOLI_VERSION: $server"
-          [ -n "$browser" ] && [ "$browser" = "$server" ] || { echo "eui-score differs: pin wasm/Cargo.toml and soli to the same revision" >&2; exit 1; }
+          pin="$(grep -oE '^eui-score = \{ git = "[^"]+", rev = "[0-9a-f]+"' wasm/Cargo.toml | grep -oE '[0-9a-f]{7,}"$' | tr -d '"')"
+          server="$(grep -oE '^eui-score-server = \{ git = "[^"]+", rev = "[0-9a-f]+"' wasm/Cargo.toml | grep -oE '[0-9a-f]{7,}"$' | tr -d '"')"
+          built="$(cat engraver/REVISION 2>/dev/null || true)"
+          echo "eui-score $pin, eui-score-server $server, engraver built at $built"
+          [ -n "$pin" ] && [ "$pin" = "$server" ] || { echo "pin eui-score and eui-score-server at the same revision in wasm/Cargo.toml" >&2; exit 1; }
+          [ "$built" = "$pin" ] && [ -s engraver/eui_score_server.wasm ] || { echo "engraver/ is not built at $pin — run wasm/build.sh" >&2; exit 1; }
+          grep -qE '^score_wasm = "engraver/eui_score_server.wasm"' soli.toml || { echo "soli.toml names no engraver ([eui] score_wasm)" >&2; exit 1; }
 
       - name: Format
         run: soli fmt --check

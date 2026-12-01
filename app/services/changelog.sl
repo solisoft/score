@@ -12,6 +12,16 @@ class Changelog
     [
       {"date": "2026-12-01", "entries": [
         {
+          "area": "engine",
+          "title": "Two voices' slurs keep apart, and a third voice shares a unison",
+          "text": "Where a score does not say on which side a slur goes, a short slur that crossed the long "
+          + "slur of another voice now goes to the other side of its notes, as an engraver keeps them apart "
+          + "(#1071): in Träumerei the inner voice's slurs cut through the melody's. A slur from one staff "
+          + "to the other no longer arches high over the whole system to go round its notes. And a third "
+          + "voice playing the same note as the second, with no first voice beside it, shares its head, "
+          + "one stem up and one down, where it stood a head to the right."
+        },
+        {
           "area": "site",
           "title": "Sign up, not “start for free”",
           "text": "The buttons that led to the sign-up page said “Start for free”, as if a paid plan came after "
