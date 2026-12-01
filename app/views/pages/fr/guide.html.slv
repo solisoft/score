@@ -39,7 +39,9 @@
           <strong>Emmentaler</strong>, la police musicale de LilyPond. Les titres et les indications de tempo sont
           dessinés de la même façon, à partir des lettres de <strong>TeX Gyre Schola</strong>. Aucune police ne
           voyage et aucun nœud texte n'intervient : chaque glyphe tombe à la taille et à l'endroit que veut la
-          gravure, au centième de pixel près.
+          gravure, au centième de pixel près. Les contours des deux polices voyagent dans le graveur, sous leur
+          propre licence : celle d'<a href="/eui-score/LICENSE-Emmentaler.txt">Emmentaler</a> (SIL Open Font
+          License 1.1) et celle de <a href="/eui-score/LICENSE-TeX-Gyre.txt">TeX Gyre</a> (GUST Font License).
         </p>
         <p>
           La crate Rust <code>eui-score</code> est un portage, fonction par fonction, du graveur écrit en Soli

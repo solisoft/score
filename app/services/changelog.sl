@@ -13,6 +13,14 @@ class Changelog
       {"date": "2026-12-01", "entries": [
         {
           "area": "site",
+          "title": "The engraver's fonts come with their licences",
+          "text": "The music glyphs (Emmentaler, by the LilyPond authors) and the letters of titles (TeX Gyre "
+          + "Schola) travel inside the engraver, in the browser and on the server. Their licences now travel "
+          + "with them, served beside the engraver and linked from the footer and the guide (#1108): the SIL "
+          + "Open Font License, under which the glyph table stays, and the GUST Font License."
+        },
+        {
+          "area": "site",
           "title": "A grace note tied into its note no longer locks the editor",
           "text": "A piece whose grace note is tied into the note it leads to, as Träumerei's bass writes "
           + "\\grace { bes,16 f~ } f2., opened read only: \"the score editor does not edit those yet\" "

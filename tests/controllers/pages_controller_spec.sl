@@ -1,4 +1,21 @@
 describe("PagesController") do
+  describe("the engraver's fonts (#1108)") do
+    test("their licences are served beside the engraver, and the guide and the footer link them") do
+      emmentaler = get("/eui-score/LICENSE-Emmentaler.txt")
+      assert_eq(res_status(emmentaler), 200)
+      assert_contains(res_body(emmentaler), "Copyright (c) 1996--2022, The LilyPond authors")
+      assert_contains(res_body(emmentaler), "SIL OPEN FONT LICENSE")
+      gyre = get("/eui-score/LICENSE-TeX-Gyre.txt")
+      assert_eq(res_status(gyre), 200)
+      assert_contains(res_body(gyre), "GUST Font License")
+      # The server's engraver carries the same fonts: the same licences beside it.
+      assert_eq(File.read("engraver/LICENSE-Emmentaler.txt"), File.read("public/eui-score/LICENSE-Emmentaler.txt"))
+      body = res_body(get("/guide"))
+      assert_contains(body, "href=\"/eui-score/LICENSE-Emmentaler.txt\"")
+      assert_contains(body, "href=\"/eui-score/LICENSE-TeX-Gyre.txt\"")
+    end
+  end
+
   describe("GET /guide") do
     test("engraves its examples, the marked one in its colours") do
       response = get("/guide")

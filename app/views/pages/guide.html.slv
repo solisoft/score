@@ -38,7 +38,9 @@
           the middle — is an outline cut from <strong>Emmentaler</strong>, LilyPond's music font. Titles and tempo
           marks are drawn the same way, from the letters of <strong>TeX Gyre Schola</strong>. No font travels and
           no text node is involved: every glyph lands at the size and the place the engraving wants, to the
-          hundredth of a pixel.
+          hundredth of a pixel. Both fonts' outlines travel inside the engraver, under their own licences:
+          <a href="/eui-score/LICENSE-Emmentaler.txt">Emmentaler's</a> (SIL Open Font License 1.1) and
+          <a href="/eui-score/LICENSE-TeX-Gyre.txt">TeX Gyre's</a> (GUST Font License).
         </p>
         <p>
           The Rust crate <code>eui-score</code> is a function-for-function port of the engraver written in Soli

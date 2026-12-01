@@ -222,6 +222,9 @@ describe("HomeController") do
       body = res_body(get("/"))
       assert_contains(body, "data-player=\"/eui-score/player.js?v=")
       assert_contains(body, "href=\"/soundfonts/MuseScore_General_License.txt\"")
+      # The engraver's fonts, with their licences (#1108).
+      assert_contains(body, "href=\"/eui-score/LICENSE-Emmentaler.txt\"")
+      assert_contains(body, "href=\"/eui-score/LICENSE-TeX-Gyre.txt\"")
       assert_not(body.contains("html-midi-player"))
     end
 
