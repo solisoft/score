@@ -4,7 +4,7 @@
 # (events, #435) and ask after it until the reading is done. Behind sign-in; a reading is only its owner's.
 class AppScoreReadingsController < AppBaseController
   # POST /app/readings — JSON {picture: base64}: 202 {id}, or an {error}
-  # (with the `link` that lifts it when it is the key or the plan)
+  # (with the `link` that lifts it when it is the key)
   def create
     user = current_user()
     allowed = AiClient.refusal(user)
@@ -128,7 +128,7 @@ class AppScoreReadingsController < AppBaseController
   end
 
   # The answer refusing one more photo now (`refusal`, ScoreReading.refusal):
-  # the day's used up (429), or the key or the plan (403, with its link).
+  # the day's used up (429), or the key (403, with its link).
   def _refusal_json(refusal)
     return render_json({"error": SiteText.t("app.readings.used_up")}, 429) if refusal == "used_up"
     return render_json({"error": SiteText.t("security_684.too_many_photos")}, 429) if refusal == "too_fast"

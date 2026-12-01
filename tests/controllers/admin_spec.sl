@@ -1,10 +1,9 @@
 # The admin section (#399): only an admin reaches it — a guest is sent to
 # sign in, a member is answered 404 and changes nothing. An admin sees the
-# figures, finds a customer by address, name or plan, opens one, offers
-# Pro and takes it back, unlocks signing in, confirms an address; a paying
-# account's Pro is left to Stripe. Stripe's invoices are read through a
-# stand-in, never the network. An admin signs in in two steps, or is sent to
-# turn it on (#544); every change an admin makes is kept as an AdminAction.
+# figures, finds a customer by address, name or filter, opens one, unlocks
+# signing in, confirms an address. The paid plan's pages (payments, Pro
+# offered) are gone (#1097): 404. An admin signs in in two steps, or is sent
+# to turn it on (#544); every change an admin makes is kept as an AdminAction.
 
 const ADMIN_SPEC_PASSWORD = "correct horse battery"
 const ADMIN_SPEC_DAY = 86400
@@ -76,26 +75,6 @@ def admin_spec_mark_at(user, marked_at)
   assert_eq(marks, [marked_at], "the session's mark")
 end
 
-def admin_spec_paying(user, interval = "monthly")
-  user.plan = "pro"
-  user.plan_status = "active"
-  user.plan_interval = interval
-  user.current_period_end = DateTime.utc.to_unix + 30 * ADMIN_SPEC_DAY
-  user.stripe_customer_id = "cus_#{user._key}"
-  user.stripe_subscription_id = "sub_#{user._key}"
-  user.update()
-  User.find(user._key)
-end
-
-# A transport answering every request with `answer`, noting each path.
-def admin_spec_transport(answer, paths)
-  transport = fn(method, path, body) {
-    paths.push("#{method} #{path}")
-    answer
-  }
-  transport
-end
-
 describe("The admin section") do
   before_each() do
     as_guest()
@@ -113,45 +92,36 @@ describe("The admin section") do
     test("a member is answered 404 everywhere, and the nav has no Admin link") do
       member = admin_spec_user()
       admin_spec_sign_in(member)
-      ["/admin", "/admin/customers", "/admin/customers/#{member._key}", "/admin/payments"].each do |path|
+      ["/admin", "/admin/customers", "/admin/customers/#{member._key}"].each do |path|
         assert_eq(res_status(get(path)), 404)
       end
       assert_not(res_body(get("/app/account")).contains("data-admin-link"))
     end
 
-    test("a member's POST offers nothing and unlocks nothing") do
+    test("a member's POST unlocks nothing") do
       member = admin_spec_user()
       target = admin_spec_user()
       target.locked_at = DateTime.utc.to_unix
       target.failed_attempts = 10
       target.update()
       admin_spec_sign_in(member)
-      assert_eq(res_status(post("/admin/customers/#{target._key}/gift", {"days": "365"})), 404)
       assert_eq(res_status(post("/admin/customers/#{target._key}/unlock", {})), 404)
-      again = User.find(target._key)
-      assert_not(again.pro?)
-      assert_not(again.locked_at.nil?)
+      assert_not(User.find(target._key).locked_at.nil?)
+      assert_eq(AdminAction.about(target._key).length, 0)
     end
 
     test("an admin without two-step is sent to turn it on, and changes nothing") do
       admin = admin_spec_user("admin", nil, false)
       target = admin_spec_user()
       admin_spec_sign_in(admin)
-      [
-        "/admin",
-        "/admin/customers",
-        "/admin/customers/#{target._key}",
-        "/admin/payments",
-        "/admin/reports",
-        "/admin/actions"
-      ].each do |path|
+      pages = ["/admin", "/admin/customers", "/admin/customers/#{target._key}", "/admin/reports", "/admin/actions"]
+      pages.each do |path|
         response = get(path)
         assert_eq(res_status(response), 302, path)
         assert_eq(res_location(response), "/admin/two-step", path)
       end
-      gift = post("/admin/customers/#{target._key}/gift", {"days": "365"})
-      assert_eq(res_location(gift), "/admin/two-step")
-      assert_not(User.find(target._key).pro?)
+      unlock = post("/admin/customers/#{target._key}/unlock", {})
+      assert_eq(res_location(unlock), "/admin/two-step")
       assert_eq(AdminAction.about(target._key).length, 0)
 
       page = get("/admin/two-step")
@@ -203,9 +173,8 @@ describe("The admin section") do
         assert_eq(res_status(response), 302, path)
         assert_eq(res_location(response), "/admin/two-step", path)
       end
-      gift = post("/admin/customers/#{target._key}/gift", {"days": "365"})
-      assert_eq(res_location(gift), "/admin/two-step")
-      assert_not(User.find(target._key).pro?)
+      unlock = post("/admin/customers/#{target._key}/unlock", {})
+      assert_eq(res_location(unlock), "/admin/two-step")
       assert_eq(AdminAction.about(target._key).length, 0)
       page = get("/admin/two-step")
       assert_eq(res_status(page), 200)
@@ -268,9 +237,8 @@ describe("The admin section") do
       # The code given 12 hours and a second ago.
       admin_spec_mark_at(admin, DateTime.utc.to_unix - SECOND_STEP_SECONDS - 1)
       assert_eq(res_location(get("/admin")), "/admin/two-step")
-      gift = post("/admin/customers/#{target._key}/gift", {"days": "365"})
-      assert_eq(res_location(gift), "/admin/two-step")
-      assert_not(User.find(target._key).pro?)
+      unlock = post("/admin/customers/#{target._key}/unlock", {})
+      assert_eq(res_location(unlock), "/admin/two-step")
       assert_eq(AdminAction.about(target._key).length, 0)
       page = get("/admin/two-step")
       assert_eq(res_status(page), 200)
@@ -345,30 +313,44 @@ describe("The admin section") do
       assert_contains(page, "data-admin=\"dashboard\"")
       assert_contains(page, "data-admin-link")
       assert_contains(page, "data-figure=\"accounts\"")
-      # The site is free (#699): the overview says so, not that Stripe is missing.
-      assert_contains(page, "data-site-free")
-      assert_not(page.includes?("Payments are not open"), "no closed-payments note")
+      # No paid plan left (#1097): no revenue, no Pro, no payments, no Stripe.
+      gone_words = [
+        "data-site-free",
+        "data-figure=\"pro\"",
+        "data-figure=\"mrr\"",
+        "Stripe",
+        "Payments",
+        "/admin/payments"
+      ]
+      gone_words.each do |gone|
+        assert_not(page.includes?(gone), gone)
+      end
     end
   end
 
   describe("the overview") do
-    test("counts the accounts, Pro, the offers, and the paying accounts' monthly revenue") do
+    test("counts the accounts, the confirmed ones, the new ones and the scores; nothing of a plan") do
       admin = admin_spec_user("admin")
-      admin_spec_paying(admin_spec_user(), "monthly")
-      admin_spec_paying(admin_spec_user(), "annual")
-      offered = admin_spec_user()
-      offered.gift_pro(30, DateTime.utc.to_unix)
+      admin_spec_user()
+      unconfirmed = admin_spec_user()
+      unconfirmed.confirmed_at = nil
+      unconfirmed.update()
+      Score.start(admin, Score.blank_source("Counted"))
       now = DateTime.utc.to_unix
       figures = AdminReport.figures(now)
-      assert(figures["accounts"] >= 4)
-      assert(figures["pro"] >= 3)
-      assert(figures["gifts"] >= 1)
-      # The offer brings nothing: 6 € a month, and 60 € a year over twelve.
-      assert_eq(AdminReport.monthly_revenue(now) - figures["mrr_cents"], 0)
-      assert(figures["mrr_cents"] >= 600 + 500)
-      assert_eq(AdminReport.monthly_cents("annual"), 500)
-      assert_eq(AdminReport.monthly_cents("monthly"), 600)
-      assert(AdminReport.signed_up_since(now - 60).count >= 4)
+      assert(figures["accounts"] >= 3)
+      assert_eq(figures["accounts"] - figures["confirmed"], User.where("doc.confirmed_at == null").count)
+      assert(figures["new_week"] >= 3)
+      assert(figures["new_month"] >= figures["new_week"])
+      assert(figures["scores"] >= 1)
+      assert_eq(figures.keys().sort(), [
+        "accounts",
+        "confirmed",
+        "new_month",
+        "new_week",
+        "scores"
+      ])
+      assert(AdminReport.signed_up_since(now - 60).count >= 3)
       assert_eq(AdminReport.signed_up_since(now + 60).count, 0)
       admin_spec_sign_in(admin)
       assert_eq(res_status(get("/admin")), 200)
@@ -381,8 +363,8 @@ describe("The admin section") do
       assert_eq(res_status(response), 200)
       assert_eq(assigns()["figures"]["accounts"], User.count)
       assert_eq(assigns()["figures"]["scores"], Score.where("doc.trashed_at == null").count)
-      # The nine counts in one round-trip, then the revenue, the weeks, the newest and the events.
-      assert_max_queries(response, 7)
+      # The five counts in one round-trip, then the weeks and the newest.
+      assert_max_queries(response, 5)
     end
 
     test("puts each sign-up in its week, the oldest first") do
@@ -402,22 +384,28 @@ describe("The admin section") do
   end
 
   describe("GET /admin/customers") do
-    test("finds an account by address or name, and filters by plan") do
+    test("finds an account by address or name, and filters the admins and the unconfirmed") do
       admin = admin_spec_user("admin")
       named = admin_spec_user("member", "Clara Wieck-#{uuid_v4}")
-      paying = admin_spec_paying(admin_spec_user())
+      other = admin_spec_user()
+      other.confirmed_at = nil
+      other.update()
       admin_spec_sign_in(admin)
 
       by_name = res_body(get("/admin/customers?q=#{url_encode(named.name.downcase)}"))
       assert_contains(by_name, "data-customer=\"#{named._key}\"")
-      assert_not(by_name.contains("data-customer=\"#{paying._key}\""))
+      assert_not(by_name.contains("data-customer=\"#{other._key}\""))
 
-      by_address = res_body(get("/admin/customers?q=#{url_encode(paying.email)}"))
-      assert_contains(by_address, "data-customer=\"#{paying._key}\"")
+      by_address = res_body(get("/admin/customers?q=#{url_encode(other.email)}"))
+      assert_contains(by_address, "data-customer=\"#{other._key}\"")
 
-      on_pro = res_body(get("/admin/customers?filter=pro"))
-      assert_contains(on_pro, "data-customer=\"#{paying._key}\"")
-      assert_not(on_pro.contains("data-customer=\"#{named._key}\""))
+      admins = res_body(get("/admin/customers?filter=admins"))
+      assert_contains(admins, "data-customer=\"#{admin._key}\"")
+      assert_not(admins.contains("data-customer=\"#{named._key}\""))
+
+      unconfirmed = res_body(get("/admin/customers?filter=unconfirmed&q=#{url_encode(other.email)}"))
+      assert_contains(unconfirmed, "data-customer=\"#{other._key}\"")
+      assert_not(res_body(get("/admin/customers?filter=unconfirmed")).contains("data-customer=\"#{named._key}\""))
 
       nobody = res_body(get("/admin/customers?q=no-such-account-#{uuid_v4}"))
       assert_contains(nobody, "data-no-customer")
@@ -442,27 +430,37 @@ describe("The admin section") do
       assert_no_n_plus_one(response)
     end
 
-    test("an unknown filter shows everyone") do
+    test("an unknown filter shows everyone, the paid plan's old ones too (#1097)") do
       admin = admin_spec_user("admin")
       admin_spec_sign_in(admin)
-      get("/admin/customers?filter=nonsense")
-      assert_eq(assigns()["filter"], "")
+      ["nonsense", "pro", "gift", "past_due", "cancelling"].each do |filter|
+        page = res_body(get("/admin/customers?filter=#{filter}"))
+        assert_eq(assigns()["filter"], "", filter)
+        assert_contains(page, "data-customer=\"#{admin._key}\"")
+      end
+      assert_eq(assigns()["filters"].map(&{ |choice|
+        choice[0]
+      }), ["unconfirmed", "admins"])
     end
   end
 
   describe("GET /admin/customers/:id") do
-    test("shows the account, its plan and its Stripe customer") do
+    test("shows the account, with no plan, no Stripe customer and no invoices (#1097)") do
       admin = admin_spec_user("admin")
-      paying = admin_spec_paying(admin_spec_user())
+      customer = admin_spec_user()
+      # An account that had a plan once keeps its fields, read by nothing.
+      customer.plan = "pro"
+      customer.stripe_customer_id = "cus_#{customer._key}"
+      customer.update()
       admin_spec_sign_in(admin)
-      page = res_body(get("/admin/customers/#{paying._key}"))
-      assert_contains(page, paying.email)
-      assert_contains(page, "data-plan-badge=\"pro\"")
-      assert_contains(page, "dashboard.stripe.com/test/customers/cus_#{paying._key}")
-      # A paying account's Pro is Stripe's: nothing to offer.
-      assert_not(page.contains("data-gift"))
-      # Stripe is not set up where the specs run: the invoices say so.
-      assert_contains(page, "Stripe is not set up")
+      response = get("/admin/customers/#{customer._key}")
+      assert_eq(res_status(response), 200)
+      page = res_body(response)
+      assert_contains(page, customer.email)
+      ["data-plan-badge", "data-gift", "Stripe", "Invoices", "cus_#{customer._key}", "Offer Pro"].each do |gone|
+        assert_not(page.contains(gone), gone)
+      end
+      assert_null(assigns()["invoices"])
     end
 
     test("answers 404 for an account that does not exist") do
@@ -473,52 +471,28 @@ describe("The admin section") do
   end
 
   describe("what an admin changes") do
-    test("offers Pro, lengthens the offer, then ends it") do
+    test("offers no Pro any more: the old routes answer 404 and keep nothing (#1097)") do
       admin = admin_spec_user("admin")
       customer = admin_spec_user()
       admin_spec_sign_in(admin)
-      response = post("/admin/customers/#{customer._key}/gift", {"days": "30"})
-      assert_eq(res_location(response), "/admin/customers/#{customer._key}")
-      offered = User.find(customer._key)
-      assert(offered.pro?)
-      assert_eq(offered.plan_gift, true)
-      first_end = offered.current_period_end
-      assert_contains(offered.plan_summary, "Offered until")
-
-      post("/admin/customers/#{customer._key}/gift", {"days": "30"})
-      assert_eq(User.find(customer._key).current_period_end, first_end + 30 * ADMIN_SPEC_DAY)
-
-      post("/admin/customers/#{customer._key}/gift/stop", {})
-      ended = User.find(customer._key)
-      assert_not(ended.pro?)
-      assert_eq(ended.plan_gift, false)
-
-      # Each change kept, the latest first: by whom, what, how long.
-      kept = AdminAction.about(customer._key)
-      assert_eq(kept.map(&:action), [
-        "stop_gift",
-        "gift",
-        "gift"
-      ])
-      assert_eq(kept.map(&:admin_id).uniq, [admin._key])
-      assert_eq(kept[0].admin_email, admin.email)
-      assert_eq(kept[1].details["days"], 30)
-      assert_eq(kept[1].target_type, "user")
-      assert(kept[0].created_at > 0)
-      assert_eq(kept[1].summary, "Offered 30 days of Pro")
-      assert_eq(kept[0].summary, "Ended the offer of Pro")
+      assert_eq(res_status(post("/admin/customers/#{customer._key}/gift", {"days": "30"})), 404)
+      assert_eq(res_status(post("/admin/customers/#{customer._key}/gift/stop", {})), 404)
+      assert_eq(res_status(get("/admin/payments")), 404)
+      stored = User.find(customer._key)
+      assert_null(stored.plan)
+      assert_null(stored.plan_gift)
+      assert_eq(AdminAction.about(customer._key).length, 0)
+      # The lines kept from when Pro was offered still read.
+      offered = AdminAction.record(admin, "gift", "user", customer._key, {"days": 30})
+      assert_eq(offered.summary, "Offered 30 days of Pro")
+      assert_eq(AdminAction.record(admin, "stop_gift", "user", customer._key, {}).summary, "Ended the offer of Pro")
     end
 
     test("a refused change is not kept as done") do
-      paying = admin_spec_paying(admin_spec_user())
-      free = admin_spec_user()
+      customer = admin_spec_user()
       admin_spec_sign_in(admin_spec_user("admin"))
-      post("/admin/customers/#{paying._key}/gift", {"days": "30"})
-      post("/admin/customers/#{free._key}/gift", {"days": "0"})
-      post("/admin/customers/#{free._key}/gift/stop", {})
-      post("/admin/customers/#{free._key}/confirm", {})
-      assert_eq(AdminAction.about(paying._key).length, 0)
-      assert_eq(AdminAction.about(free._key).length, 0, "already confirmed, no offer to end")
+      post("/admin/customers/#{customer._key}/confirm", {})
+      assert_eq(AdminAction.about(customer._key).length, 0, "already confirmed")
     end
 
     test("the account's page and the Activity tab show what the admins did") do
@@ -551,49 +525,6 @@ describe("The admin section") do
       kept = AdminAction.record(admin, "unlock", "user", admin._key)
       assert_null(kept._errors)
       assert_eq(AdminAction.about(admin._key).length, 1)
-    end
-
-    test("refuses an offer to a paying account, a length out of range, and an end with no offer") do
-      paying = admin_spec_paying(admin_spec_user())
-      assert_contains(paying.gift_pro(30, DateTime.utc.to_unix), "pays for Pro")
-      assert_eq(User.find(paying._key).plan_gift, nil)
-      free = admin_spec_user()
-      assert_contains(free.gift_pro(0, DateTime.utc.to_unix), "from 1 to 3660")
-      assert_contains(free.gift_pro(5000, DateTime.utc.to_unix), "from 1 to 3660")
-      assert_not(User.find(free._key).pro?)
-      assert_contains(free.stop_gift, "no offer")
-
-      admin = admin_spec_user("admin")
-      admin_spec_sign_in(admin)
-      post("/admin/customers/#{paying._key}/gift", {"days": "30"})
-      assert_eq(User.find(paying._key).plan_gift, nil)
-      assert_eq(User.find(paying._key).stripe_subscription_id, "sub_#{paying._key}")
-    end
-
-    test("a Stripe subscription's end leaves an offer alone; a new subscription replaces it") do
-      customer = admin_spec_user()
-      customer.gift_pro(30, DateTime.utc.to_unix)
-      offered = User.find(customer._key)
-      assert_eq(Billing.ended({"id": "sub_old"}, offered), "ignored")
-      assert(User.find(customer._key).pro?)
-      subscription = {
-        "id": "sub_new",
-        "status": "active",
-        "customer": "cus_x",
-        "current_period_end": DateTime.utc.to_unix + 365 * ADMIN_SPEC_DAY,
-        "metadata": {"plan": "pro"},
-        "items": {"data": [{"price": {
-          "id": "price_y",
-          "recurring": {"interval": "year"}
-        }}]}
-      }
-      assert_eq(Billing.subscribed(subscription, User.find(customer._key)), "processed")
-      now_paying = User.find(customer._key)
-      assert_eq(now_paying.plan_gift, false)
-      assert_eq(now_paying.plan_interval, "annual")
-      assert(now_paying.paying?)
-      assert_eq(Billing.interval_of({"items": {"data": [{"price": "price_z"}]}}), "monthly")
-      assert_eq(Billing.interval_of({}), "monthly")
     end
 
     test("unlocks signing in and confirms an address") do
@@ -647,82 +578,11 @@ describe("The admin section") do
     end
   end
 
-  describe("the payments") do
-    test("without Stripe, the page says so and lists the events") do
-      admin = admin_spec_user("admin")
-      customer = admin_spec_user()
-      event = StripeEvent.claim("evt_#{uuid_v4}", "customer.subscription.updated")
-      event.finish("processed", customer._key)
-      admin_spec_sign_in(admin)
-      page = res_body(get("/admin/payments"))
-      assert_contains(page, "data-invoices-error")
-      assert_contains(page, "customer.subscription.updated")
-      assert_contains(page, "/admin/customers/#{customer._key}")
-    end
-
-    test("reads Stripe's invoices, each linked to its account") do
-      customer = admin_spec_paying(admin_spec_user())
-      paths = []
-      answer = {"status": 200, "body": {
-        "has_more": true,
-        "data": [
-          {
-            "id": "in_1",
-            "number": "A-0001",
-            "status": "paid",
-            "amount_paid": 600,
-            "amount_due": 600,
-            "currency": "eur",
-            "created": 1767225600,
-            "customer": "cus_#{customer._key}",
-            "customer_email": customer.email,
-            "hosted_invoice_url": "https://invoice.stripe.com/i/1"
-          },
-          {
-            "id": "in_2",
-            "status": "open",
-            "amount_paid": 0,
-            "amount_due": 6000,
-            "currency": "usd",
-            "customer": {"id": "cus_unknown"}
-          }
-        ]
-      }.to_json}
-      found = AdminReport.invoices("cus_#{customer._key}", "in_0", admin_spec_transport(answer, paths))
-      assert_eq(paths[0], "GET invoices?limit=25&customer=cus_#{customer._key}&starting_after=in_0")
-      assert_eq(found["more"], true)
-      assert_eq(found["invoices"][0]["amount"], 600)
-      assert_eq(found["invoices"][1]["amount"], 6000)
-      assert_eq(found["invoices"][1]["customer"], "cus_unknown")
-      accounts = AdminReport.accounts_of(found["invoices"])
-      assert_eq(accounts["cus_#{customer._key}"], customer._key)
-      assert(accounts["cus_unknown"].nil?)
-      assert_eq(AdminReport.invoices_path(nil, nil), "invoices?limit=25")
-    end
-
-    test("says when Stripe cannot be read") do
-      failed = AdminReport.invoices(nil, nil, admin_spec_transport(
-        {"status": 401, "body": "{\"error\":{\"message\":\"Invalid API Key\"}}"},
-        []
-      ))
-      assert_contains(failed["error"], "Invalid API Key")
-      assert_eq(AdminReport.accounts_of([]), {})
-    end
-  end
-
   describe("the words") do
-    test("money, dates and Stripe's dashboard") do
-      assert_eq(admin_money(600), "€6.00")
-      assert_eq(admin_money(1205, "usd"), "12.05 USD")
-      assert_eq(admin_money(nil), "€0.00")
+    test("dates") do
       assert_eq(admin_day(nil), "")
       assert_eq(admin_day(1767225600), "Jan 1, 2026")
       assert_eq(admin_day("2026-01-01T10:00:00+00:00"), "Jan 1, 2026")
-      assert_eq(Stripe.dashboard_in("customers/cus_1", "sk_live_x"), "https://dashboard.stripe.com/customers/cus_1")
-      assert_eq(
-        Stripe.dashboard_in("customers/cus_1", "sk_test_x"),
-        "https://dashboard.stripe.com/test/customers/cus_1"
-      )
     end
   end
 end

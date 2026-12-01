@@ -383,7 +383,7 @@ describe("An AI key of one's own, on the account page") do
     assert_contains(page, "The AI runs on your own key: the site has no AI of its own.")
     assert_contains(page, "that provider bills you for them.")
     assert_contains(page, "Without one, there is no AI.")
-    # Payments not open: no plan stands in the way.
+    # No plan stands in the way (#1097).
     assert_not(page.contains("data-ai-plan"))
     providers = ["Anthropic (Claude)", "OpenAI (GPT)", "Google (Gemini)", "Mistral", "DeepSeek", "Moonshot (Kimi)"]
     (providers + ["OpenRouter"]).each do |name|
@@ -410,21 +410,13 @@ describe("An AI key of one's own, on the account page") do
     assert_contains(start, "<span data-photos-left>#{SCORE_READINGS_OWN_PER_DAY}</span> left today")
   end
 
-  test("once payments open, Free is told AI with one's own key is Pro's; the key stays, unused") do
-    free = reading_user()
-    assert_eq(
-      free.ai_plan_note(true),
-      "AI with your own key is part of Pro. Your key stays kept, unused, until then; you can remove it."
-    )
-    assert_null(free.ai_plan_note(false))
-    keyless = reading_user(true)
-    assert_eq(keyless.ai_plan_note(true), "AI with your own key is part of Pro.")
-    pro = reading_user()
-    pro.plan = "pro"
-    pro.plan_status = "active"
-    pro.current_period_end = DateTime.utc.to_unix + 86400
-    pro.update()
-    assert_null(User.find(pro._key).ai_plan_note(true))
+  test("the AI section says nothing of a plan: a key is all it takes (#1097)") do
+    user = reading_user()
+    page = res_body(get("/app/account"))
+    assert_not(page.includes?("data-ai-plan"))
+    assert_not(page.includes?("part of Pro"))
+    assert_null(AiClient.refusal(User.find(user._key)))
+    assert_eq(AiClient.refusal(reading_user(true)), "no_key")
   end
 
   test("refuses an unknown provider or a missing key, and keeps nothing") do

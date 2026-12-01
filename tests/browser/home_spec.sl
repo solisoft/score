@@ -26,7 +26,7 @@ describe("The home page, in a browser") do
     click("a.brand")
     wait_for(".hero-app")
     assert_eq(evaluate("document.querySelectorAll('section.feature').length"), 8)
-    # The site is free (#699): an old link to Pricing lands on the home page.
+    # The site is free (#699, #1097): an old link to Pricing lands on the home page.
     visit("/pricing")
     wait_for(".hero-app")
     assert_page_path("/")

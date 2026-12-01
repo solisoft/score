@@ -78,9 +78,6 @@
             <label class="btn btn-ghost start-file"><%= t("app.home.choose_photo") %>
               <input type="file" accept="image/*" data-photo hidden<%= photos["left"] == 0 ? " disabled" : "" %>>
             </label>
-          <% elsif photos["refusal"] == "plan" %>
-            <p class="muted" data-photos-refused><%= t("app.home.photo_plan") %> <%= photos["text"] %></p>
-            <a class="btn btn-ghost start-file" href="<%= photos["link"]["href"] %>"><%= photos["link"]["text"] %></a>
           <% else %>
             <p class="muted" data-photos-refused><%= t("app.home.photo_no_key") %></p>
             <a class="btn btn-ghost start-file" href="<%= photos["link"]["href"] %>"><%= t("app.home.add_ai_key") %></a>
@@ -153,7 +150,6 @@
   <script>({ words: window.EUI_WORDS, locale: window.EUI_WORDS_LOCALE } = JSON.parse(document.getElementById("eui-words").textContent));</script>
   <% script_words = {"untitled": t("app.home.untitled"), "left_out": t("app.home.left_out")} %>
   <% script_words["sending"] = t("app.home.sending_photo") %>
-  <% script_words["see_plans"] = t("app.home.see_plans") %>
   <% script_words["done"] = t("app.home.reading_done") %>
   <% script_words["templates"] = template_words %>
   <%- page_data("home-data", {
@@ -266,7 +262,7 @@
       // `link`: the page that lifts the refusal (the account, for a key: #396).
       const fail = (message, link, linkText) => {
         error.textContent = message;
-        if (link) error.append(" ", Object.assign(document.createElement("a"), { href: link, textContent: linkText || words.see_plans }));
+        if (link) error.append(" ", Object.assign(document.createElement("a"), { href: link, textContent: linkText }));
         error.hidden = false;
         status.textContent = "";
         draft.hidden = true;

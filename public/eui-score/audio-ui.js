@@ -82,10 +82,8 @@ export function audioTracks({ root, st, studio, options = {} }) {
   let trackCount = T.TRACKS;
   let maxBytes = T.MAX_BYTES;
   let writable = Boolean(url);
-  // The tracks this score's plan records on (#393), and the Pricing page.
+  // The tracks this score records on (Limits, on the server).
   let tracksAllowed = T.TRACKS;
-  let pricing = null;
-  const plans = (href) => (href ? { href, text: tr("See the plans") } : null);
   let sources = [];
   let anchor = null;
   const strips = new Map();
@@ -180,7 +178,7 @@ export function audioTracks({ root, st, studio, options = {} }) {
     if (options.csrf && init.method && init.method !== "GET") headers["X-CSRF-Token"] = options.csrf;
     const response = await fetch(`${url}${path}`, { credentials: "same-origin", ...init, headers });
     const json = (response.headers.get("Content-Type") || "").includes("application/json") ? await response.json() : null;
-    if (!response.ok) throw Object.assign(new Error(json?.error ?? (response.status === 403 ? tr("You may not change this score's audio.") : response.status === 413 ? tr("That take is too big to send.") : tr("The server answered {status}.", { status: response.status }))), { upgrade: json?.upgrade });
+    if (!response.ok) throw new Error(json?.error ?? (response.status === 403 ? tr("You may not change this score's audio.") : response.status === 413 ? tr("That take is too big to send.") : tr("The server answered {status}.", { status: response.status })));
     return json;
   }
 
@@ -196,7 +194,6 @@ export function audioTracks({ root, st, studio, options = {} }) {
     trackCount = listed.tracks ?? T.TRACKS;
     maxBytes = listed.max_bytes ?? T.MAX_BYTES;
     tracksAllowed = listed.tracks_allowed ?? trackCount;
-    pricing = listed.pricing ?? null;
     writable = Boolean(listed.writable);
     await Promise.all(listed.takes.map(async (take) => {
       try {
@@ -246,7 +243,7 @@ export function audioTracks({ root, st, studio, options = {} }) {
     if (st.taking) return studio.stop();
     if (!url) return say(tr("Audio tracks are kept with the score in the app: sign up to record them."), true);
     if (!writable) return say(tr("This score is shared with you to read: its audio tracks are its editors'."), true);
-    if (track > tracksAllowed) return say(tracksAllowed === 1 ? tr("This score records on {n} audio track.", { n: tracksAllowed }) : tr("This score records on {n} audio tracks.", { n: tracksAllowed }), true, plans(pricing));
+    if (track > tracksAllowed) return say(tracksAllowed === 1 ? tr("This score records on {n} audio track.", { n: tracksAllowed }) : tr("This score records on {n} audio tracks.", { n: tracksAllowed }), true);
     if (!st.score) return say(tr("Recording needs the score tools: this piece is edited in its text."), true);
     if (st.recording) return say(tr("A MIDI recording is under way: stop it first."), true);
     if (practising || tuning) stopListening();
@@ -377,7 +374,7 @@ export function audioTracks({ root, st, studio, options = {} }) {
     } catch (error) {
       t.unsaved = error.message;
       render();
-      say(tr("The take was not saved: {why} It is kept in this window: Audio tracks… › Save again.", { why: error.message }), true, plans(error.upgrade));
+      say(tr("The take was not saved: {why} It is kept in this window: Audio tracks… › Save again.", { why: error.message }), true);
       return false;
     }
   }

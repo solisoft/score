@@ -4,8 +4,7 @@
     <a class="btn btn-ghost" href="<%= app_score_path(score) %>"><%= t("app.scores.share.back") %></a>
   </header>
   <% if error.present? %>
-    <p class="form-error" role="alert"><%= error %>
-      <% if locals["upgrade"].present? %><a href="<%= locals["upgrade"] %>" data-upgrade><%= t("app.scores.share.see_plans") %></a><% end %></p>
+    <p class="form-error" role="alert"><%= error %></p>
   <% end %>
 
   <div class="start-card">

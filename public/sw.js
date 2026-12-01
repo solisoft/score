@@ -9,7 +9,7 @@
 //   too (SOUNDS, public/eui-score/player.js), under the same address.
 // - The app's pages: from the network when there is one, kept as they come;
 //   without one, the copy kept, or a page that says so. Not the account's
-//   page (its tokens, its plan): never kept, it needs the network.
+//   page (its tokens): never kept, it needs the network.
 // - The sign-in page, opened from the network: the session it asks for is
 //   gone (signed out on another device, run out, or someone else about to
 //   sign in), so the app's pages kept here go — someone's scores (#688).

@@ -960,7 +960,7 @@ class User < Model
   # (#685): the rest of the stored account stays as the database has it.
   # `save` and `update` write the whole copy, every field it read included,
   # and so put back whatever another request changed since — a password, the
-  # sessions' version, the lockout counts, a plan. With `new_sessions`, the
+  # sessions' version, the lockout counts. With `new_sessions`, the
   # stored sessions' version moves on by one in the same statement, from
   # what is stored: from this copy's, two changes at once could leave it
   # where one of them had already put it. No validation runs: the writes
@@ -1255,23 +1255,6 @@ class User < Model
     }
   end
 
-  # Why the AI cannot run for them now (AiClient.refusal), or nil: for the
-  # pages, which cannot reach AiClient.
-  def ai_refusal(open = nil)
-    AiClient.refusal(this, open)
-  end
-
-  # What the account's AI section says when the plan stands in the way
-  # (payments open, not on Pro), or nil: a kept key stays kept, unused.
-  def ai_plan_note(open = nil)
-    return nil unless @ai_refusal(open) == "plan"
-
-    pro_only = SiteText.t("app.account.ai_pro_only")
-    return pro_only unless @own_ai?
-
-    "#{pro_only} #{SiteText.t("app.account.ai_key_kept")}"
-  end
-
   # --- Notification e-mails (#385) ---------------------------------------------
 
   # Whether `kind` (NOTIFICATION_KINDS) is e-mailed to them: each is, until
@@ -1315,60 +1298,7 @@ class User < Model
     @save_changes
   end
 
-  # --- The plan (#393) --------------------------------------------------------
-  #
-  # Set by Stripe's webhook only (Billing): `plan`, `plan_status`,
-  # `current_period_end`, `cancel_at_period_end`, `stripe_customer_id`,
-  # `stripe_subscription_id`. What each plan allows is Plan's.
-
-  # Whether the account is on Pro now: a Pro subscription active or on
-  # trial, whose period paid for has not ended.
-  def pro?
-    @pro_at?(DateTime.utc.to_unix)
-  end
-
-  def pro_at?(now)
-    return false unless @plan == "pro"
-    return false unless ["active", "trialing"].includes?(@plan_status.to_s)
-    return false if @current_period_end.nil?
-
-    @current_period_end.to_s.to_i > now
-  end
-
   # --- What an admin may change (#399, /admin) ----------------------------------
-
-  # Whether Pro is paid for through Stripe: a subscription the webhook set.
-  def paying?
-    @pro? && @plan_gift != true && @stripe_subscription_id.present?
-  end
-
-  # Pro offered for `days` from `now`: nil, or why not. An offer already
-  # running is lengthened from its end; a paying account is left alone.
-  def gift_pro(days, now)
-    return "This account pays for Pro already: Stripe manages it." if @paying?
-    return "An offer lasts from 1 to 3660 days." if days < 1 || days > 3660
-
-    starts = @plan_gift == true && @pro_at?(now) ? @current_period_end.to_s.to_i : now
-    @plan = "pro"
-    @plan_status = "active"
-    @plan_gift = true
-    @cancel_at_period_end = false
-    @current_period_end = starts + days * 86400
-    @save_changes
-    nil
-  end
-
-  # The offer of Pro ended now: back on Free. nil, or why not.
-  def stop_gift
-    return "This account has no offer of Pro." unless @plan_gift == true
-
-    @plan = "free"
-    @plan_status = "canceled"
-    @plan_gift = false
-    @current_period_end = nil
-    @save_changes
-    nil
-  end
 
   # Signing in allowed again after too many wrong passwords, from every
   # address, and the code step's pause lifted too (#538): an admin lifts
@@ -1383,73 +1313,9 @@ class User < Model
     @save_changes
   end
 
-  # The plan's name, as the account page shows it.
-  def plan_name
-    SiteText.t(@pro? ? "app.account.plan_pro" : "app.account.plan_free")
-  end
-
-  # What the account page says of the subscription at `now`, or nil on Free
-  # with nothing to say.
-  def plan_summary(now = nil)
-    at = now ?? DateTime.utc.to_unix
-    ends = @current_period_end.nil? ? "" : User.plan_date(@current_period_end.to_s.to_i)
-    when_ends = {"date": ends}
-    if @pro_at?(at)
-      return SiteText.t("app.account.plan_offered", when_ends) if @plan_gift == true
-      return SiteText.t("app.account.plan_ends", when_ends) if @cancel_at_period_end == true
-      return SiteText.t("app.account.plan_trial", when_ends) if @plan_status == "trialing"
-
-      return SiteText.t("app.account.plan_renews", when_ends)
-    end
-
-    return SiteText.t("app.account.plan_failed") if ["past_due", "unpaid"].includes?(@plan_status.to_s)
-    return SiteText.t("app.account.plan_ended", when_ends) if @plan == "pro" && !ends.blank?
-
-    nil
-  end
-
-  # `unix` as the account page writes a date, in the request's language:
-  # "November 1, 2026", "1er novembre 2026".
-  static def plan_date(unix)
-    day = DateTime.from_unix(unix)
-    number = day.format("%-d")
-    number = SiteText.t("app.account.plan_first_day") if number == "1"
-    SiteText.t(
-      "app.account.plan_date",
-      {
-        "month": SiteText.t("date.months.m#{day.format("%m").to_i}"),
-        "d": number,
-        "year": day.format("%Y")
-      }
-    )
-  end
-
-  # Whether there is a Stripe customer to manage (Manage billing).
-  def billed?
-    @stripe_customer_id.present?
-  end
-
-  # Whether the account page speaks of plans at all: not while the site is
-  # free (#699, Plan.free?), when no plan is sold.
-  def plans_shown?
-    !Plan.free?
-  end
-
-  # What the account page offers (Plan, Stripe): the prices, and whether
-  # payments are open. A page cannot reach those classes; it asks here.
-  def plan_offer
-    {
-      "monthly": Plan.price("monthly"),
-      "annual": Plan.price("annual"),
-      "open": Stripe.configured?
-    }
-  end
-
   # The account gone, and all it left, its writing on other people's
-  # scores and in the library included (AccountErasure, #686). A
-  # subscription is cancelled first; if Stripe cannot be reached, that is
-  # logged and the account goes all the same. `batch`: how many rows are
-  # read at a time.
+  # scores and in the library included (AccountErasure, #686). `batch`:
+  # how many rows are read at a time.
   def erase_account(batch = ERASE_BATCH)
     AccountErasure.erase(this, batch)
   end

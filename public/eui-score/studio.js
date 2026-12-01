@@ -305,7 +305,7 @@ export function startStudio(root, options = {}) {
     status.dataset.fresh = "1";
     queueMicrotask(() => delete status.dataset.fresh);
     status.textContent = message;
-    // `link`: { href, text }, a way on after the message (the Pricing page, #393).
+    // `link`: { href, text }, a way on after the message (the account's AI section, #396).
     if (link?.href) status.append(" ", Object.assign(document.createElement("a"), { href: link.href, textContent: link.text }));
     status.classList.toggle("studio-error", error);
     // What was said steps aside after a while (#925): what is selected and

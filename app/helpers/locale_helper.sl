@@ -14,7 +14,6 @@ def _localized_path?(path)
     "/limits",
     "/claude",
     "/changelog",
-    "/pricing",
     "/examples",
     "/login",
     "/signup",

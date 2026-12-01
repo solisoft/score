@@ -17,7 +17,7 @@
   <% else %>
     <div class="table-scroll">
       <table class="ref-table admin-table" data-customers>
-        <thead><tr><th>Account</th><th>Plan</th><th>Until</th><th class="num">Scores</th><th>Signed up</th><th>Address</th></tr></thead>
+        <thead><tr><th>Account</th><th>Role</th><th class="num">Scores</th><th>Signed up</th><th>Address</th></tr></thead>
         <tbody>
           <% for customer in users %>
             <tr data-customer="<%= customer._key %>">
@@ -27,8 +27,7 @@
                   <% if customer.name.present? %><small><%= customer.email %></small><% end %>
                 </div>
               </td>
-              <td><%- partial("admin/badge", {"customer": customer}) %><% if customer.admin?() %> <span class="admin-badge">Admin</span><% end %></td>
-              <td><%= customer.pro?() ? admin_day(customer.current_period_end) : "" %></td>
+              <td><% if customer.admin?() %><span class="admin-badge">Admin</span><% end %></td>
               <td class="num"><%= scores[customer._key] ?? 0 %></td>
               <td><%= admin_day(customer._created_at) %></td>
               <td><%= customer.confirmed?() ? "Confirmed" : "Not confirmed" %></td>

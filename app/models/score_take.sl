@@ -84,7 +84,7 @@ class ScoreTake < Model
     end
 
     track = fields["track"].to_s.to_i
-    refused = ScoreTake.plan_refusal(score, user, track, file["size"].to_s.to_i)
+    refused = ScoreTake.limit_refusal(score, user, track, file["size"].to_s.to_i)
     return refused unless refused.nil?
 
     take = ScoreTake.create({
@@ -117,36 +117,20 @@ class ScoreTake < Model
     {"take": take}
   end
 
-  # What the plans (#393, Plan) refuse of a take of `bytes` by `user` onto
-  # `score`'s `track`: {"error", "upgrade"} or nil. The tracks a score has
-  # are its owner's plan's; the room the takes take, the recorder's own,
-  # counting all they recorded on any score, less the take this one
-  # replaces. Takes kept past a limit (on Pro once) still play. `open`:
-  # whether payments are open (Plan.limits); nil asks Stripe's settings.
-  static def plan_refusal(score, user, track, bytes, open = nil)
-    owner = score.user_id == user._key ? user : User.find_by("_key", score.user_id)
-    tracks = Plan.limits(owner, open)["take_tracks"]
-    if track > tracks
-      fewer = "On the Free plan a score has #{tracks} audio track: Pro records on #{SCORE_TAKE_TRACKS}."
-      return {"error": fewer, "upgrade": true}
-    end
-
-    limits = Plan.limits(user, open)
+  # What the limits (Limits) refuse of a take of `bytes` by `user` onto
+  # `score`'s `track`: {"error"} or nil. The room the takes take is the
+  # recorder's own, counting all they recorded on any score, less the take
+  # this one replaces. Takes kept past a limit still play.
+  static def limit_refusal(score, user, track, bytes)
+    limits = Limits.today
+    tracks = limits["take_tracks"]
+    return {"error": "Choose an audio track from 1 to #{tracks}."} if track > tracks
     return nil if limits["take_bytes"].nil?
 
     total = ScoreTake.bytes_of(user) - ScoreTake.replaced_bytes(score, user, track) + bytes
     return nil if total <= limits["take_bytes"]
 
-    room = Plan.size_text(limits["take_bytes"])
-    unless limits["upgrade"]
-      return {"error": SiteText.t("security_543.take_room_full", {"room": room})}
-    end
-
-    {
-      "error": "Your takes would pass the #{room} the Free plan keeps: delete some, "
-      + "or move to Pro for #{Plan.size_text(Plan.pro_limits["take_bytes"])}.",
-      "upgrade": true
-    }
+    {"error": SiteText.t("security_543.take_room_full", {"room": Limits.size_text(limits["take_bytes"])})}
   end
 
   # The bytes of every take `user` recorded.

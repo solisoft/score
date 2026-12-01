@@ -195,12 +195,10 @@ describe("Photo imports and the consent page in French (#505)") do
     reading.error = "Mistral is busy. Try again in a moment."
     assert_eq(reading.shown_error, "Mistral is busy. Try again in a moment.")
     assert_eq(ScoreReading.refusal_words("used_up"), "Vous avez lu toutes les photos du jour : réessayez demain.")
-    assert_eq(ScoreReading.refusal_words("plan"), "L'IA avec votre propre clé fait partie de Pro.")
     I18n.set_locale("en")
     reading.error = "No music was found in the picture."
     assert_eq(reading.shown_error, "No music was found in the picture.")
     assert_eq(ScoreReading.refusal_words("no_key"), AI_NO_KEY)
-    assert_eq(ScoreReading.refusal_words("plan"), AI_PRO_ONLY)
   end
 
   test("refusals in French: no photo sent, reading again without a key; nothing started") do

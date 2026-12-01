@@ -42,11 +42,9 @@
 #   An audit trail kept for the site's legitimate interest (who changed
 #   what), as the record of a decision; it holds their key and, in a
 #   report's details, maybe a title — no message, no score.
-# - stripe_events: the payments' log (event id, kind, their key). Billing
-#   records are kept for the accounts, as the law asks. Stripe is not
-#   asked to delete its customer: the customer, its address and invoices
-#   stay at Stripe, under its own retention; a subscription is cancelled
-#   first (Billing.cancel_on_leaving).
+# - stripe_events: the log of the paid plan the site once had (#393),
+#   gone from the code (#1097): nothing writes it any more, and what it
+#   holds (event id, kind, their key) is left as billing records are.
 # - engravings: drawings kept a few days under a digest of their source,
 #   no owner; they go with the nightly cleanup (ENGRAVING_DAYS).
 # - oauth_clients: applications that registered themselves, nobody's; one
@@ -69,7 +67,6 @@ class AccountErasure
   # many rows are read at a time.
   static def erase(user, batch = ERASE_BATCH)
     AccountErasure.mark(user)
-    Billing.cancel_on_leaving(user)
     AccountErasure.their_scores(user, batch)
     AccountErasure.their_takes(user, batch)
     AccountErasure.their_messages(user, batch)

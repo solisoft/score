@@ -109,17 +109,16 @@ class ScoreShare < Model
   # Share `score` as `invite` does, on `user`'s say: refused, with nothing
   # written or mailed, once they have sent the day's invitations. Each
   # invitation sent (a new share, or a role changed, which mails again)
-  # counts for 24 hours, even once the share is gone. `open`: whether
-  # payments are open (Plan.limits); nil asks Stripe's settings.
+  # counts for 24 hours, even once the share is gone.
   #
   # The invitation's place in the day is taken in the account as it is
   # stored (`take_invitation`, #685), and given back when the invitation is
   # refused: counted from the copy each request had read, invitations sent
   # together all passed the count, and each wrote its list over the others'.
-  static def invite_by(user, score, email, role, open = nil)
+  static def invite_by(user, score, email, role)
     return ScoreShare.used_up(user) if ScoreShare.invitations_left(user) <= 0
 
-    full = ScoreShare.plan_refusal(score, email, open)
+    full = ScoreShare.limit_refusal(score, email)
     return full unless full.nil?
 
     now = DateTime.utc.to_unix
@@ -176,13 +175,12 @@ class ScoreShare < Model
     true
   end
 
-  # Why `email` may not be one more person `score` is shared with, under its
-  # owner's plan (#393, Plan: three people on Free), or nil. Only a new
+  # Why `email` may not be one more person `score` is shared with, under
+  # the limits (Limits "people_per_score": none today), or nil. Only a new
   # person counts: a role changed is not refused, and the shares made
   # before a limit applied keep working.
-  static def plan_refusal(score, email, open = nil)
-    owner = User.find_by("_key", score.user_id)
-    most = Plan.limits(owner, open)["people_per_score"]
+  static def limit_refusal(score, email)
+    most = Limits.today["people_per_score"]
     return nil if most.nil?
 
     address = email.to_s.trim.downcase
@@ -192,8 +190,7 @@ class ScoreShare < Model
 
     return nil if ScoreShare.where({"score_id": score._key}).count < most
 
-    full = SiteText.t("app.scores.invite.plan_full", {"n": most})
-    {"error": full, "upgrade": true}
+    {"error": SiteText.t("app.scores.invite.people_full", {"n": most})}
   end
 
   # How many more invitations `user` may send now.

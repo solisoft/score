@@ -6,7 +6,7 @@
 # only its owner's.
 class AppScoreSuggestionsController < AppBaseController
   # POST /app/scores/:id/suggestions — JSON {action, request, source}: 202 {id},
-  # or an {error} (with the `link` that lifts it when it is the key or the plan)
+  # or an {error} (with the `link` that lifts it when it is the key)
   def create
     score = authorize(Score.find(params["id"]), "update")
     user = current_user()
@@ -69,8 +69,8 @@ class AppScoreSuggestionsController < AppBaseController
   private
 
   # The answer refusing one more question now (`refusal`,
-  # ScoreSuggestion.refusal): the day's used up (429), or the key or the
-  # plan (403, with its link).
+  # ScoreSuggestion.refusal): the day's used up (429), or the key (403,
+  # with its link).
   def _refusal_json(refusal)
     if refusal == "used_up"
       return render_json({"error": "You have asked all of today's questions: try again tomorrow."}, 429)

@@ -49,9 +49,8 @@ export function readingSays(news) {
 // Sends `file`, calls `started(id)` once the server took it (the reading's id, #465), tells `progress`
 // how the reading goes ({phase: "waiting" | "thinking" | "writing", draft:
 // the LilyPond so far, seconds}), and resolves to {source, svg}; rejects with
-// an Error whose message the page can show (and, when it is the AI key or the
-// plan, its `link` and `linkText`: the account's AI section or the Pricing
-// page, #396). A model may think for many minutes: the page waits as long as
+// an Error whose message the page can show (and, when it is the AI key, its
+// `link` and `linkText`: the account's AI section, #396). A model may think for many minutes: the page waits as long as
 // the server says the reading goes on (#435), followed live (events) and
 // asked after every few seconds.
 export async function readPhoto(file, { readings = "/app/readings", started = () => {}, progress = () => {} } = {}) {

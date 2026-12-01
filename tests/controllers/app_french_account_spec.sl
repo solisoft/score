@@ -37,7 +37,7 @@ describe("The account in French") do
     assert_contains(page, "<h1>Votre compte</h1>")
     assert_contains(page, "Se déconnecter")
     assert_contains(page, "Connexion et sécurité")
-    # The site is free (#699): no plan, and nothing to buy.
+    # The site is free (#699, #1097): no plan, and nothing to buy.
     assert_not(page.includes?("Vous êtes sur l'offre"), "no plan named")
     assert_not(page.includes?("Passer à Pro"), "no upgrade")
     assert_contains(page, "Activer la connexion en deux étapes")
@@ -112,22 +112,5 @@ describe("The account in French") do
     assert_contains(res_body(get("/app/account")), "Vos réglages de notifications push sont enregistrés.")
     assert(User.find(user._key).pushes?("reply"))
     assert_not(User.find(user._key).pushes?("shared"))
-  end
-end
-
-describe("User.plan_date") do
-  after_each() do
-    I18n.set_locale("en")
-  end
-
-  test("writes the date as each language does, the 1st included") do
-    first = DateTime.parse("2026-11-01T12:00:00Z").to_unix
-    later = DateTime.parse("2026-11-12T12:00:00Z").to_unix
-    I18n.set_locale("en")
-    assert_eq(User.plan_date(first), "November 1, 2026")
-    assert_eq(User.plan_date(later), "November 12, 2026")
-    I18n.set_locale("fr")
-    assert_eq(User.plan_date(first), "1er novembre 2026")
-    assert_eq(User.plan_date(later), "12 novembre 2026")
   end
 end

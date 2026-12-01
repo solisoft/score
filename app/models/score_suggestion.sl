@@ -2,7 +2,7 @@
 # (ScoreSuggestionJob): "working", then "done" with the new `source` and
 # its `explanation`, or "failed" with its `error`. The score itself does
 # not change: the editor applies the suggestion when the person says so.
-# Asked only with a person's own AI key, when their plan allows it
+# Asked only with a person's own AI key
 # (AiClient.refusal, #396). SCORE_SUGGESTIONS_OWN_PER_DAY in any 24 hours (as
 # many as photos, ScoreReading): their provider bills them, so this only
 # stops a runaway loop.
@@ -29,9 +29,8 @@ class ScoreSuggestion < Model
   # handed to the job; or, when it may not be, why (`refusal`), with
   # nothing kept and nothing queued. Counted once written: of two asked at
   # once for the last one, neither passes unseen by the other.
-  # `open`: whether payments are open (Plan.open? when nil).
-  static def start(user, score, action, request, source, open = nil)
-    refusal = AiClient.refusal(user, open)
+  static def start(user, score, action, request, source)
+    refusal = AiClient.refusal(user)
     return refusal unless refusal.nil?
 
     suggestion = ScoreSuggestion.create({
@@ -43,7 +42,7 @@ class ScoreSuggestion < Model
       "state": "working",
       "created_at": DateTime.utc.to_unix
     })
-    refusal = ScoreSuggestion.refusal(user, 1, open)
+    refusal = ScoreSuggestion.refusal(user, 1)
     unless refusal.nil?
       suggestion.delete
       return refusal
@@ -53,11 +52,11 @@ class ScoreSuggestion < Model
     suggestion
   end
 
-  # Why `user` may not ask one more now, or nil: AiClient.refusal ("plan",
-  # "no_key"), or "used_up" (the day's SCORE_SUGGESTIONS_OWN_PER_DAY).
+  # Why `user` may not ask one more now, or nil: AiClient.refusal
+  # ("no_key"), or "used_up" (the day's SCORE_SUGGESTIONS_OWN_PER_DAY).
   # `counted`: 1 once the suggestion is written, as it then counts itself.
-  static def refusal(user, counted = 0, open = nil)
-    ai = AiClient.refusal(user, open)
+  static def refusal(user, counted = 0)
+    ai = AiClient.refusal(user)
     return ai unless ai.nil?
     return "used_up" if ScoreSuggestion.used_today(user) - counted >= SCORE_SUGGESTIONS_OWN_PER_DAY
 
@@ -141,7 +140,7 @@ class ScoreSuggestion < Model
   end
 
   # What the AI answered, or why there is no answer: asked again here, as
-  # the key or the plan may have gone since the suggestion was queued.
+  # the key may have gone since the suggestion was queued.
   def _outcome
     user = User.find(@user_id)
     settings = AiClient.settings_for(user)

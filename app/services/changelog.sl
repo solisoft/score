@@ -13,6 +13,15 @@ class Changelog
       {"date": "2026-12-01", "entries": [
         {
           "area": "site",
+          "title": "No paid plan left, even switched off",
+          "text": "Score has been free since #699, all of it, and the paid plan stayed in the code, switched "
+          + "off: the Pro plan, its prices, Stripe's checkout and webhook, the payments' pages of the admin "
+          + "section. All of it is gone now (#1097). Nothing changes for anyone: every account keeps what it "
+          + "has today, every audio track and 2 GB of takes, a score shared with as many people as you "
+          + "like, 10,000 scores, and the AI on your own key. The old Pricing address leads to the home page."
+        },
+        {
+          "area": "site",
           "title": "Fonts and the MP3 encoder served by the site itself",
           "text": "The site's faces (Fraunces, Inter, JetBrains Mono, Noto Music) came from Google Fonts, which "
           + "told Google every visitor's address; the MP3 export's encoder (lamejs) came from a CDN. Both are "

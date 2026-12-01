@@ -41,8 +41,7 @@
     <link rel="stylesheet" href="<%= public_path("css/fonts.css") %>">
 </head>
 <body>
-    <%# The header leads with the app (#397): App, Sections, Guide, Changelog (no
-        Pricing while the site is free, #699);
+    <%# The header leads with the app (#397): App, Sections, Guide, Changelog;
         the engraver's own pages (Syntax, Examples, Embed, Limits) are under
         Guide and in the footer. An item is [label, path, the paths it covers]. %>
     <% app_path = app_open?() ? app_home_path() : playground_path() %>

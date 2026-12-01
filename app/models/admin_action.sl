@@ -1,7 +1,7 @@
 # What an admin did from the admin section (#544): each change it makes —
-# Pro offered or taken back, signing in unlocked, an address confirmed, a
-# report acted on — kept with who made it, on what, and when, so a change
-# to an account can always be traced to the admin who made it. Written by
+# signing in unlocked, an address confirmed, a report acted on — kept
+# with who made it, on what, and when, so a change to an account can
+# always be traced to the admin who made it. Written by
 # the actions themselves, never edited, read back on a customer's page and
 # in the admin section's list (/admin/actions).
 #
@@ -16,6 +16,9 @@
 # Kept or not done (#687): `kept` stops the request (503) when the line
 # could not be written, before the action it keeps goes on.
 const ADMIN_ACTIONS_SHOWN = 100
+# "gift" and "stop_gift" (Pro offered, then ended) are from when the site
+# had a paid plan (#393, gone with #1097): no admin makes them any more,
+# and the lines kept still read.
 const ADMIN_ACTION_KINDS = [
   "gift",
   "stop_gift",

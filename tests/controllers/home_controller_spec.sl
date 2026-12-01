@@ -187,7 +187,7 @@ describe("HomeController") do
       )
       assert_not(body.contains("id=\"plans\""), "no plans section")
       assert_not(body.contains("data-home-pricing"), "no Compare the plans")
-      assert_not(body.contains(Plan.price("monthly")["label"]), "no price")
+      assert_not(body.contains("€"), "no price")
       assert_not(body.contains("/pricing"), "no link to Pricing anywhere")
       band = home_part(body, "<section class=\"cta-band\">", "</section>")
       assert_contains(band, "href=\"/signup\">Create your account</a>")

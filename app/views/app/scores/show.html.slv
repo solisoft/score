@@ -731,7 +731,7 @@
       await openAsNew(answer.source);
     } catch (problem) {
       show(say("photo_not_read"), "conflict");
-      // The key or the plan (#396): the page that lifts it, if they want it.
+      // The key (#396): the page that lifts it, if they want it.
       if (problem.link && confirm(`${problem.message}
 
 ${problem.linkText}?`)) location.href = problem.link;
@@ -815,7 +815,7 @@ ${problem.linkText}?`)) location.href = problem.link;
     aiPart("status").hidden = true;
     aiPart("draft").hidden = true;
     aiPart("error").textContent = message;
-    if (link) aiPart("error").append(" ", Object.assign(document.createElement("a"), { href: link, textContent: linkText || say("see_plans") }));
+    if (link) aiPart("error").append(" ", Object.assign(document.createElement("a"), { href: link, textContent: linkText }));
     aiPart("error").hidden = false;
     // Failed: Ask again comes back, to send it once more (#976).
     aiPart("send").hidden = false;

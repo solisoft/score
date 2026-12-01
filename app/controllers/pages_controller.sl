@@ -51,34 +51,24 @@ class PagesController < Controller
     @_in_language("limits")
   end
 
-  # GET /pricing — the plans, Free and Pro (#393), each limit read from Plan;
-  # while the site is free (#699), 301 to the home page in the same language
+  # GET /pricing — the paid plan's page is gone (#699, #1097): a 301 to the
+  # home page in the same language, so links to it keep working
   def pricing
-    if Plan.free?
-      return {
-        "status": 301,
-        "headers": {"Location": SiteLocale.path(root_path())},
-        "body": ""
-      }
-    end
-
-    @monthly = Plan.price("monthly")
-    @_page_texts("pricing")
-    @description = @description.replace("{price}", @monthly["label"])
-    @plans = Plan.catalog
-    @annual = Plan.price("annual")
-    @payments_open = Plan.open?
-    @ai_note = Plan.ai_note(@payments_open)
-    @_in_language("pricing")
+    {
+      "status": 301,
+      "headers": {"Location": SiteLocale.path(root_path())},
+      "body": ""
+    }
   end
 
   # GET /changelog — what changed lately, on the site and in the engraver
   def changelog
     @_page_texts("changelog")
+    # The Pricing page is gone (#1097): the entries that linked it lead home.
     pages = {
       "playground": playground_path(),
       "limits": SiteLocale.path(limits_path()),
-      "pricing": SiteLocale.path(Plan.free? ? root_path() : pricing_path()),
+      "pricing": SiteLocale.path(root_path()),
       "claude": SiteLocale.path(claude_path()),
       "embed": SiteLocale.path(embed_path()),
       "home": SiteLocale.path(root_path()),

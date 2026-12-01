@@ -6,8 +6,7 @@
 # The site has no AI of its own any more: reading one photo with Claude Opus
 # cost it $0.20–0.40. Whatever the server's environment holds
 # (ANTHROPIC_API_KEY included), a request is sent only with the person's own
-# key, and their provider bills them. Once payments are open, that is part
-# of Pro (Plan, "own_key_ai").
+# key, and their provider bills them.
 #
 # A conversation is a list of turns, {"role": "user" | "assistant", "text",
 # "image"?}: the image a base64 JPEG, sent before the text.
@@ -23,7 +22,6 @@ const AI_PROGRESS_EVERY = 2
 # reasoning on and on, or a provider that only keeps the line alive, does
 # not hold a reading for ever.
 const AI_ANSWER_MAX = 600
-const AI_PRO_ONLY = "AI with your own key is part of Pro."
 
 # The providers a person may bring a key for. "anthropic" speaks Anthropic's
 # Messages API; "openai" the chat-completions API the others share. `models`
@@ -75,12 +73,9 @@ const AI_PROVIDERS = {
 }
 
 class AiClient
-  # Why `user` may not use the AI now, or nil: "plan" (payments are open and
-  # AI with one's own key is part of Pro: a key kept on Free stays kept,
-  # unused), "no_key" (no key of their own: the site's is never used).
-  # `open`: whether payments are open, Plan.open? when nil.
-  static def refusal(user, open = nil)
-    return "plan" unless Plan.limits(user, open)["own_key_ai"]
+  # Why `user` may not use the AI now, or nil: "no_key" (no key of their
+  # own: the site's is never used).
+  static def refusal(user)
     return "no_key" unless user.own_ai?
 
     nil
@@ -88,45 +83,37 @@ class AiClient
 
   # What `user`'s request is sent with: their own provider, model and key;
   # nil when they may not ask (AiClient.refusal).
-  static def settings_for(user, open = nil)
-    return nil unless AiClient.refusal(user, open).nil?
+  static def settings_for(user)
+    return nil unless AiClient.refusal(user).nil?
 
     user.ai_settings
   end
 
   # What a refusal says, and the page that lifts it: the account's AI
-  # section for a key (`account`), Pricing for Pro (`pricing`). The paths
-  # come from the controllers (AppBaseController#_ai_link), where the
-  # route helpers are.
-  static def refusal_text(refusal)
-    refusal == "plan" ? AI_PRO_ONLY : AI_NO_KEY
+  # section (`account`). The path comes from the controllers
+  # (AppBaseController#_ai_link), where the route helpers are.
+  static def refusal_text(_refusal)
+    AI_NO_KEY
   end
 
   # `refusal_text` in the page's language (#505), for the app's pages: what
   # is stored or told to MCP keeps the English of refusal_text.
-  static def refusal_words(refusal)
-    SiteText.t(refusal == "plan" ? "app.ai.pro_only" : "app.ai.no_key")
+  static def refusal_words(_refusal)
+    SiteText.t("app.ai.no_key")
   end
 
-  static def refusal_link(refusal, account, pricing)
-    if refusal == "plan"
-      return {"href": pricing, "text": SiteText.t("app.ai.see_plans")}
-    end
-
+  static def refusal_link(_refusal, account)
     {"href": account, "text": SiteText.t("app.ai.add_key")}
   end
 
-  # The JSON body refusing an AI request: the sentence, its `link`
-  # (refusal_link), and on "plan" the `upgrade` the plan's other limits
-  # answer with (#393).
+  # The JSON body refusing an AI request: the sentence and its `link`
+  # (refusal_link).
   static def refusal_answer(refusal, link)
-    answer = {
+    {
       "error": AiClient.refusal_words(refusal),
       "link": link["href"],
       "link_text": link["text"]
     }
-    answer["upgrade"] = link["href"] if refusal == "plan"
-    answer
   end
 
   # The provider's name as a page says it.

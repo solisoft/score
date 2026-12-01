@@ -59,9 +59,11 @@ describe("The site in two languages") do
     assert_eq(SiteLocale.of_path("/fr"), "fr")
     assert_eq(SiteLocale.of_path("/fr/guide"), "fr")
     assert_eq(SiteLocale.of_path("/french"), "en")
-    assert_eq(SiteLocale.localize("/pricing", "fr"), "/fr/pricing")
+    assert_eq(SiteLocale.localize("/guide", "fr"), "/fr/guide")
     assert_eq(SiteLocale.localize("/", "fr"), "/fr")
-    assert_eq(SiteLocale.localize("/fr/pricing", "en"), "/pricing")
+    assert_eq(SiteLocale.localize("/fr/guide", "en"), "/guide")
+    # Pricing is gone (#1097): it has no French twin to link to.
+    assert_eq(SiteLocale.localize("/pricing", "fr"), "/pricing")
     assert_eq(SiteLocale.localize("/app/scores", "fr"), "/app/scores", "no twin: unchanged")
     assert_eq(SiteLocale.english("/fr/"), "/")
     assert(SiteLocale.localized?("/examples/piano/waltz"))
@@ -102,7 +104,7 @@ describe("The site in two languages") do
     changelog = res_body(get("/fr/changelog"))
     assert_contains(changelog, "Quoi de neuf")
     assert_contains(changelog, "octobre 2026")
-    # Tarifs is gone while the site is free (#699): its address leads home.
+    # Tarifs is gone with the paid plan (#699, #1097): its address leads home.
     assert_eq(res_location(get("/fr/pricing")), "/fr")
     home = res_body(get("/fr"))
     assert_contains(home, "Micro et pratique")

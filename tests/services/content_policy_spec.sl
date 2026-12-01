@@ -79,12 +79,13 @@ describe("The Content-Security-Policy") do
       assert_contains(ContentPolicy.policy([], "not a url"), "connect-src 'self' blob:;")
     end
 
-    test("sends a form to the site, or to Stripe's two pages a payment goes to, nowhere else (#688)") do
+    test("sends a form to the site, nowhere else: no Stripe since #1097 (#688)") do
       policy = ContentPolicy.policy([], "")
       form_action = policy.split("; ").filter do |directive|
         directive.starts_with("form-action")
       end
-      assert_eq(form_action, ["form-action 'self' https://checkout.stripe.com https://billing.stripe.com"])
+      assert_eq(form_action, ["form-action 'self'"])
+      assert_not(policy.contains("stripe"))
     end
 
     test("the MP3 encoder the audio export loads is served here, with its licence (#1112)") do

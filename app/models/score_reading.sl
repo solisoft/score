@@ -1,7 +1,7 @@
 # A photo of a score being read into LilyPond by an AI model (ScoreReader),
 # in a job (ScoreReadingJob): "reading", then "done" with its `source` or
 # "failed" with its `error`. The picture is kept only while it is read.
-# Read only with a person's own AI key, when their plan allows it
+# Read only with a person's own AI key
 # (AiClient.refusal, #396). SCORE_READINGS_OWN_PER_DAY in any 24 hours: their
 # provider bills them, so this only stops a runaway loop.
 const SCORE_READINGS_OWN_PER_DAY = 200
@@ -30,8 +30,7 @@ const SCORE_READING_ERROR_KEYS = [
   "app.readings.went_wrong",
   "app.readings.unreadable",
   "app.readings.no_music",
-  "app.readings.no_key",
-  "app.readings.pro_only"
+  "app.readings.no_key"
 ]
 
 class ScoreReading < Model
@@ -46,9 +45,8 @@ class ScoreReading < Model
   # when it may not be, why (`refusal`), with nothing kept and nothing
   # queued. Counted once written: of two asked at once for the last one,
   # neither passes unseen by the other.
-  # `open`: whether payments are open (Plan.open? when nil).
-  static def start(user, picture, open = nil)
-    refusal = AiClient.refusal(user, open)
+  static def start(user, picture)
+    refusal = AiClient.refusal(user)
     return refusal unless refusal.nil?
 
     reading = ScoreReading.create({
@@ -57,7 +55,7 @@ class ScoreReading < Model
       "picture": picture,
       "created_at": DateTime.utc.to_unix
     })
-    refusal = ScoreReading.refusal(user, 1, open)
+    refusal = ScoreReading.refusal(user, 1)
     unless refusal.nil?
       reading.delete
       return refusal
@@ -68,10 +66,10 @@ class ScoreReading < Model
   end
 
   # Why `user` may not start one more reading now, or nil: AiClient.refusal
-  # ("plan", "no_key"), or "used_up" (the day's SCORE_READINGS_OWN_PER_DAY).
+  # ("no_key"), or "used_up" (the day's SCORE_READINGS_OWN_PER_DAY).
   # `counted`: 1 once the reading is written, as it then counts itself.
-  static def refusal(user, counted = 0, open = nil)
-    ai = AiClient.refusal(user, open)
+  static def refusal(user, counted = 0)
+    ai = AiClient.refusal(user)
     return ai unless ai.nil?
     return "used_up" if ScoreReading.used_today(user) - counted >= SCORE_READINGS_OWN_PER_DAY
 
@@ -182,7 +180,7 @@ class ScoreReading < Model
   static def refusal_words(refusal)
     return SiteText.t("app.readings.used_up") if refusal == "used_up"
 
-    SiteText.t(refusal == "plan" ? "app.readings.pro_only" : "app.readings.no_key")
+    SiteText.t("app.readings.no_key")
   end
 
   # The readings still "reading" after SCORE_AI_STUCK_SECONDS: failed, their
@@ -225,7 +223,7 @@ class ScoreReading < Model
   end
 
   # What the AI answered, or why there is no answer: asked again here, as
-  # the key or the plan may have gone since the reading was queued.
+  # the key may have gone since the reading was queued.
   def _outcome
     user = User.find(@user_id)
     settings = AiClient.settings_for(user)

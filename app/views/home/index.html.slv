@@ -1,8 +1,8 @@
 <%# The home page (#397): the app first, feature by feature (in three
     rhythms, #1069: home/_feature, HomeFeatures.groups), each with a
     screenshot of the real app (public/images/home/, HomeFeatures); then
-    the engraver for developers, and that it is free (#699: no plan is
-    sold, Plan.free?). No script of its own. %>
+    the engraver for developers, and that it is free (#699). No script of
+    its own. %>
 <% start_href = app_open ? lp(signup_path()) : playground_path() %>
 <div class="wrap">
   <section class="hero hero-app">

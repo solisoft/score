@@ -15,7 +15,6 @@ const SITE_LOCALIZED = [
   "/limits",
   "/claude",
   "/changelog",
-  "/pricing",
   "/examples",
   "/login",
   "/signup",

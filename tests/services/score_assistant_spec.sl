@@ -76,7 +76,7 @@ describe("ScoreSuggestion") do
     user = assistant_user()
     score = Score.start(user, MELODY)
     assert_eq(ScoreSuggestion.left_today(user), SCORE_SUGGESTIONS_OWN_PER_DAY)
-    suggestion = ScoreSuggestion.start(user, score, "chords", "  jazz ", MELODY, false)
+    suggestion = ScoreSuggestion.start(user, score, "chords", "  jazz ", MELODY)
     stored = ScoreSuggestion.find(suggestion._key)
     assert_eq(stored.state, "working")
     assert_eq(stored.request, "jazz")
@@ -89,26 +89,16 @@ describe("ScoreSuggestion") do
     assert_eq(Score.find(score._key).source, MELODY, "the score itself unchanged")
   end
 
-  test("payments open: Pro's own key asks, Free's is refused for the plan, nothing kept or queued") do
-    pro = assistant_user()
-    pro.plan = "pro"
-    pro.plan_status = "active"
-    pro.current_period_end = DateTime.utc.to_unix + 86400
-    pro.update()
-    pro = User.find(pro._key)
-    score = Score.start(pro, MELODY)
-    assert_not_null(ScoreSuggestion.start(pro, score, "chords", "", MELODY, true)._key)
-    free = assistant_user()
-    theirs = Score.start(free, MELODY)
+  test("one's own key asks, on any account; without one, refused, nothing kept or queued") do
+    user = assistant_user()
+    score = Score.start(user, MELODY)
     jobs_before = Job.list().length
-    assert_eq(ScoreSuggestion.start(free, theirs, "chords", "", MELODY, true), "plan")
-    assert_eq(ScoreSuggestion.where({"user_id": free._key}).count, 0)
-    assert_eq(Job.list().length, jobs_before)
+    assert_not_null(ScoreSuggestion.start(user, score, "chords", "", MELODY)._key)
     keyless = assistant_user(true)
     mine = Score.start(keyless, MELODY)
-    assert_eq(ScoreSuggestion.start(keyless, mine, "chords", "", MELODY, false), "no_key")
+    assert_eq(ScoreSuggestion.start(keyless, mine, "chords", "", MELODY), "no_key")
     assert_eq(ScoreSuggestion.where({"user_id": keyless._key}).count, 0)
-    assert_eq(Job.list().length, jobs_before)
+    assert_eq(Job.list().length, jobs_before + 1)
   end
 
   test("a suggestion queued for someone whose key is gone fails, with no one asked") do
@@ -156,7 +146,7 @@ describe("ScoreSuggestion") do
       }
     end
     ScoreSuggestion.create_many(rows)
-    assert_null(ScoreSuggestion.refusal(user, 0, false), "the check passes: one left")
+    assert_null(ScoreSuggestion.refusal(user), "the check passes: one left")
     # The other request writes its suggestion in between.
     ScoreSuggestion.create({
       "user_id": user._key,
@@ -165,9 +155,9 @@ describe("ScoreSuggestion") do
       "state": "working",
       "created_at": DateTime.utc.to_unix
     })
-    assert_eq(ScoreSuggestion.start(user, score, "chords", "", MELODY, false), "used_up")
+    assert_eq(ScoreSuggestion.start(user, score, "chords", "", MELODY), "used_up")
     assert_eq(ScoreSuggestion.where({"user_id": user._key}).count, SCORE_SUGGESTIONS_OWN_PER_DAY)
-    assert_eq(ScoreSuggestion.refusal(user, 0, false), "used_up")
+    assert_eq(ScoreSuggestion.refusal(user), "used_up")
   end
 
   test("a suggestion already finished is not asked again") do

@@ -308,10 +308,10 @@ describe("What an account may fill and ask for (#684)") do
   end
 
   describe("the scores an account keeps") do
-    test("past its plan's, a new score is refused with why, and none is created; the trash counts") do
+    test("past its limit, a new score is refused with why, and none is created; the trash counts") do
       owner = resource_user()
-      most = Plan.limits(owner)["scores"]
-      assert_eq(most, 10000, "Pro's, while Pro is not on sale")
+      most = Limits.today["scores"]
+      assert_eq(most, 10000)
       resource_fill(owner, most - 1)
       Score.start(owner, Score.blank_source("Trashed")).move_to_trash
       assert_eq(resource_scores(owner), most)
@@ -337,12 +337,6 @@ describe("What an account may fill and ask for (#684)") do
       Score.where({"user_id": owner._key, "title": "Filler"}).limit(1).all[0].erase
       assert_eq(res_status(post("/app/scores", {"source": resource_fresh()})), 302, "room again once one goes")
       assert_eq(resource_scores(owner), most)
-    end
-
-    test("the Free plan keeps 1,000, Pro 10,000") do
-      assert_eq(Plan.free_limits["scores"], 1000)
-      assert_eq(Plan.pro_limits["scores"], 10000)
-      assert_eq(Plan.today_limits["scores"], 10000)
     end
   end
 

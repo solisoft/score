@@ -53,7 +53,7 @@ class Score < Model
     "source",
     {"custom": fn(value) { Score.limit_refusal(value) }, "on": "create"}
   )
-  # How many scores an account keeps (#684, Plan.limits "scores"): on
+  # How many scores an account keeps (#684, Limits "scores"): on
   # create only, so one past it still renames, trashes or restores.
   validates(
     "user_id",
@@ -434,15 +434,12 @@ class Score < Model
 
   # The validation of an account's room for one more score (#684): true,
   # or why not, when the scores of the user whose key is `user_id` — those
-  # in the trash too, which the database keeps until they go — reach their
-  # plan's "scores". Counted before the write: two created at the same
-  # instant may both pass, one past the bound.
+  # in the trash too, which the database keeps until they go — reach the
+  # limit (Limits "scores"). Counted before the write: two created at the
+  # same instant may both pass, one past the bound.
   static def room_refusal(user_id)
-    owner = User.find_by("_key", user_id.to_s)
-    return true if owner.nil?
-
-    most = Plan.limits(owner)["scores"]
-    return true if most.nil? || Score.where({"user_id": owner._key}).count < most
+    most = Limits.today["scores"]
+    return true if most.nil? || Score.where({"user_id": user_id.to_s}).count < most
 
     SiteText.t("security_684.too_many_scores", {"n": most})
   end

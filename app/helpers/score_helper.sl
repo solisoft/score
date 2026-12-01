@@ -291,7 +291,6 @@ def editor_page_words
     "not_kept",
     "sending_photo",
     "photo_not_read",
-    "see_plans",
     "ai_working",
     "ai_waiting",
     "ai_last",

@@ -27,7 +27,7 @@ class AppBaseController < Controller
 
   # The page that lifts `refusal`: {"href", "text"}.
   def _ai_link(refusal)
-    AiClient.refusal_link(refusal, app_account_path() + "#ai", pricing_path())
+    AiClient.refusal_link(refusal, app_account_path() + "#ai")
   end
 
   # The 403 refusing an AI request for `refusal`, with its link.

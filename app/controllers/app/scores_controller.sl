@@ -47,7 +47,7 @@ class AppScoresController < AppBaseController
   # POST /app/scores — a score from `source` (a template, an imported file,
   # the playground's draft), titled `title` when it has none; blank without
   # one. Opened in the editor. 429 past the account's engravings of the
-  # minute (#684); 422 and why past its scores (Plan.limits).
+  # minute (#684); 422 and why past its scores (Limits).
   def create
     source = params["source"].to_s
     title = params["title"].to_s
@@ -312,7 +312,6 @@ class AppScoresController < AppBaseController
     if type(share) == "hash"
       @_share_page(@score)
       @error = share["error"]
-      @upgrade = share["upgrade"] ? pricing_path() : nil
       return render("app/scores/share", {}, {"status": share["limit"] ? 429 : 422})
     end
 

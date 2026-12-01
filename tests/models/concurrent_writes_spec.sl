@@ -144,39 +144,6 @@ describe("Two changes of an account at once") do
     assert(stored.mails?("reply"))
   end
 
-  test("Stripe's webhook, from a copy read before a new password, keeps it") do
-    user = race_user()
-    stale = User.find(user._key)
-    changed = race_password_changed(user)
-    outcome = Billing.subscribed(
-      {
-        "id": "sub_race",
-        "customer": "cus_race",
-        "status": "active",
-        "current_period_end": DateTime.utc.to_unix + 86400,
-        "cancel_at_period_end": false,
-        "metadata": {"plan": "pro"}
-      },
-      stale
-    )
-    assert_eq(outcome, "processed")
-    stored = User.find(user._key)
-    assert_eq(stored.plan, "pro")
-    assert_eq(stored.stripe_subscription_id, "sub_race")
-    assert_eq(stored.session_version, changed.session_version)
-    assert_eq(stored.password_digest, changed.password_digest)
-  end
-
-  test("an admin's offer of Pro, from an older copy, keeps a new password") do
-    user = race_user()
-    stale = User.find(user._key)
-    changed = race_password_changed(user)
-    assert_null(stale.gift_pro(30, DateTime.utc.to_unix))
-    stored = User.find(user._key)
-    assert(stored.pro?)
-    assert_eq(stored.password_digest, changed.password_digest)
-  end
-
   test("a name given from an older copy keeps a new password") do
     user = race_user()
     stale = User.find(user._key)
@@ -202,9 +169,9 @@ describe("Invitations sent at once") do
     first = User.find(owner._key)
     second = User.find(owner._key)
     assert_eq(ScoreShare.invitations_left(second), 1)
-    sent = ScoreShare.invite_by(first, score, "first-#{uuid_v4}@example.com", "read", false)
+    sent = ScoreShare.invite_by(first, score, "first-#{uuid_v4}@example.com", "read")
     assert_not_null(sent._key)
-    refused = ScoreShare.invite_by(second, score, "second-#{uuid_v4}@example.com", "read", false)
+    refused = ScoreShare.invite_by(second, score, "second-#{uuid_v4}@example.com", "read")
     assert(refused["limit"], "the second is refused: the day's are sent")
     assert_eq(User.find(owner._key).invitations_sent.length, most)
     assert_eq(ScoreShare.where({"score_id": score._key}).count, 1)
@@ -215,7 +182,7 @@ describe("Invitations sent at once") do
     score = race_score(owner)
     stale = User.find(owner._key)
     changed = race_password_changed(owner)
-    refused = ScoreShare.invite_by(stale, score, owner.email, "read", false)
+    refused = ScoreShare.invite_by(stale, score, owner.email, "read")
     assert_not_null(refused["error"])
     stored = User.find(owner._key)
     assert_eq((stored.invitations_sent ?? []).length, 0)

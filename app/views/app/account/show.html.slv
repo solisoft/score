@@ -1,5 +1,5 @@
 <%# The account (#503): a summary of who you are, then each theme in a panel
-    of its own — sign-in and security, notifications, plan, AI, Claude and
+    of its own — sign-in and security, notifications, AI, Claude and
     apps, your data — reached from a side menu (tabs on a phone). Settings
     read as rows: what it is, how it stands, Change to open its form. %>
 <% two_step_on = user.two_step?() %>
@@ -23,9 +23,6 @@
       </div>
     </div>
     <ul class="account-glance" aria-label="<%- t("app.account.at_a_glance") %>">
-      <% if user.plans_shown?() %>
-        <li><span><%- t("app.account.plan") %></span><strong><%= user.plan_name() %></strong></li>
-      <% end %>
       <li><span><%- t("app.account.two_step") %></span><strong class="<%= two_step_on ? "is-on" : "is-off" %>"><%= two_step_on ? t("app.account.state_on") : t("app.account.state_off") %></strong></li>
       <li><span><%- t("app.account.ai_key") %></span><strong class="<%= user.own_ai?() ? "is-on" : "is-off" %>"><%= user.own_ai?() ? user.ai_provider_name() : t("app.account.none") %></strong></li>
       <li><span><%- t("app.account.apps_connected") %></span><strong><%= connections %></strong></li>
@@ -39,9 +36,6 @@
     <nav class="account-nav" aria-label="<%- t("app.account.sections") %>">
       <a href="#security"><%= t("app.account.security") %></a>
       <a href="#notifications"><%- t("app.account.notifications") %></a>
-      <% if user.plans_shown?() %>
-        <a href="#plan"><%- t("app.account.plan") %></a>
-      <% end %>
       <a href="#ai"><%- t("app.account.ai_key") %></a>
       <a href="#tokens"><%= t("app.account.claude_apps") %></a>
       <a href="#data"><%- t("app.account.your_data") %></a>
@@ -204,7 +198,7 @@
                 <p data-push-state><%- t("app.account.push_lead") %></p>
                 <% devices_key = push["devices"] == 0 ? "none" : (push["devices"] == 1 ? "one" : "other") %>
                 <p class="muted" data-push-devices><%= t("app.account.push_devices_" + devices_key, {"n": push["devices"]}) %></p>
-                <div class="account-plan-actions">
+                <div class="account-actions">
                   <button type="button" class="btn btn-primary" data-push-on hidden><%- t("app.account.push_on") %></button>
                   <button type="button" class="btn btn-ghost" data-push-off hidden><%- t("app.account.push_off") %></button>
                   <button type="button" class="btn btn-ghost" data-push-test<%= push["devices"] == 0 ? " hidden" : "" %>><%- t("app.account.push_test") %></button>
@@ -338,51 +332,10 @@
         </div>
       </section>
 
-      <%# ---- Plan (#393): set by Stripe's webhook only; Upgrade and Manage
-          billing go to Stripe's own pages. None of it while the site is
-          free (#699, User#plans_shown?). ------------------------------------ %>
-      <% if user.plans_shown?() %>
-      <section class="account-panel" id="plan" aria-labelledby="plan-title">
-        <h2 id="plan-title"><%- t("app.account.plan") %></h2>
-        <% offer = user.plan_offer() %>
-        <% summary = user.plan_summary() %>
-        <p data-plan-name><%- t("app.account.plan_on", {"plan": h(user.plan_name())}) %><% unless summary.nil? %> <%= summary %><% end %></p>
-        <% unless user.pro?() %>
-          <p class="muted"><%= t("app.account.pro_pitch", {"monthly": offer["monthly"]["label"], "annual": offer["annual"]["label"]}) %>
-            <a href="<%= lp(pricing_path()) %>"><%- t("app.account.compare_plans") %></a></p>
-          <div class="account-plan-actions">
-            <form action="<%= app_billing_checkout_path() %>" method="POST">
-              <%- csrf_field() %>
-              <input type="hidden" name="interval" value="monthly">
-              <button type="submit" class="btn btn-primary"><%= t("app.account.upgrade_monthly", {"price": offer["monthly"]["label"]}) %></button>
-            </form>
-            <form action="<%= app_billing_checkout_path() %>" method="POST">
-              <%- csrf_field() %>
-              <input type="hidden" name="interval" value="annual">
-              <button type="submit" class="btn btn-ghost"><%= t("app.account.upgrade_annual", {"price": offer["annual"]["label"]}) %></button>
-            </form>
-          </div>
-          <% unless offer["open"] %>
-            <p class="muted" data-payments-closed><%- t("app.account.payments_closed") %></p>
-          <% end %>
-        <% end %>
-        <% if user.billed?() %>
-          <form action="<%= app_billing_portal_path() %>" method="POST" class="account-plan-actions">
-            <%- csrf_field() %>
-            <button type="submit" class="btn btn-ghost"><%- t("app.account.manage_billing") %></button>
-          </form>
-        <% end %>
-      </section>
-      <% end %>
-
       <%# ---- AI key (#396) ------------------------------------------------ %>
       <section class="account-panel" id="ai" aria-labelledby="ai-title">
         <h2 id="ai-title"><%- t("app.account.ai_title") %></h2>
         <p class="muted" data-ai-own-key><%- t("app.account.ai_own_key") %></p>
-        <% ai_plan_note = user.ai_plan_note() %>
-        <% unless ai_plan_note.nil? %>
-          <p class="form-error" data-ai-plan><%= ai_plan_note %> <a href="<%= lp(pricing_path()) %>"><%- t("app.account.see_plans") %></a></p>
-        <% end %>
         <% if user.own_ai?() %>
           <div class="setting-row">
             <% ai_in_use = {"provider": h(user.ai_provider_name()), "model": h(user.ai_model), "hint": h(user.ai_key_hint)} %>

@@ -114,7 +114,7 @@ describe("ScoreReading") do
     user.keep_ai_key("mistral", "pixtral-large-latest", "sk-mistral-8888")
     user = User.find(user._key)
     assert_eq(ScoreReading.left_today(user), SCORE_READINGS_OWN_PER_DAY)
-    reading = ScoreReading.start(user, "abc", false)
+    reading = ScoreReading.start(user, "abc")
     stored = ScoreReading.find(reading._key)
     assert_eq(stored.state, "reading")
     assert_eq(stored.picture, "abc")
@@ -125,27 +125,14 @@ describe("ScoreReading") do
     assert_eq(ScoreReading.left_today(user), SCORE_READINGS_OWN_PER_DAY - 1)
   end
 
-  test("payments open: Pro's own key reads, Free's is refused for the plan, nothing kept or queued") do
-    pro = reader_user()
-    pro.plan = "pro"
-    pro.plan_status = "active"
-    pro.current_period_end = DateTime.utc.to_unix + 86400
-    pro.update()
-    pro.keep_ai_key("mistral", "pixtral-large-latest", "sk-mistral-pro-1")
-    pro = User.find(pro._key)
-    assert_not_null(ScoreReading.start(pro, "abc", true)._key)
-    free = reader_user()
-    free.keep_ai_key("mistral", "pixtral-large-latest", "sk-mistral-free-1")
-    free = User.find(free._key)
+  test("one's own key reads, on any account; without one, refused, nothing kept or queued") do
+    user = reader_user()
+    user.keep_ai_key("mistral", "pixtral-large-latest", "sk-mistral-free-1")
+    user = User.find(user._key)
     jobs_before = Job.list().length
-    assert_eq(ScoreReading.start(free, "abc", true), "plan")
-    assert_eq(ScoreReading.where({"user_id": free._key}).count, 0)
-    assert_eq(Job.list().length, jobs_before)
-    # Payments closed: the same key reads.
-    assert_not_null(ScoreReading.start(free, "abc", false)._key)
-    # No key at all: refused, open or not.
+    assert_not_null(ScoreReading.start(user, "abc")._key)
     keyless = reader_user()
-    assert_eq(ScoreReading.start(keyless, "abc", false), "no_key")
+    assert_eq(ScoreReading.start(keyless, "abc"), "no_key")
     assert_eq(ScoreReading.where({"user_id": keyless._key}).count, 0)
     assert_eq(Job.list().length, jobs_before + 1)
   end

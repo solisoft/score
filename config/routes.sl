@@ -43,8 +43,8 @@ def site_routes(named)
   site_page("/limits", "pages#limits", "limits", named)
   site_page("/claude", "pages#claude", "claude", named)
   site_page("/changelog", "pages#changelog", "changelog", named)
-  # The plans, Free and Pro (#393): what each allows, read from Plan; a 301
-  # to the home page while the site is free (#699).
+  # The Pricing page is gone with the paid plan (#699, #1097): its address
+  # answers a 301 to the home page, so the links out there keep working.
   site_page("/pricing", "pages#pricing", "pricing", named)
   site_page("/examples", "examples#index", "examples", named)
   site_page("/examples/:category", "examples#category", "example_category", named)
@@ -91,10 +91,6 @@ post("/csp-report", "csp_reports#create", name: "csp_report")
 get("/app/setup", "app_setup#show", name: "app_setup")
 middleware("require_app_database", fn() {
   get("/app", "app/home#index", name: "app_home")
-
-  # Stripe's events (#393): public, proven by their signature, not by CSRF
-  # (config/application.sl). They alone set the plan.
-  post("/webhooks/stripe", "webhooks#stripe", name: "stripe_webhook")
 
   # A score's read page, by its link (SharedScoresController).
   get("/s/:token", "shared_scores#show", name: "shared_score")
@@ -152,11 +148,6 @@ middleware("require_app_database", fn() {
     post("/app/account/email", "app/account#change_email", name: "app_account_email")
     post("/app/account/email/cancel", "app/account#cancel_email_change", name: "app_account_email_cancel")
     delete("/app/account", "app/account#destroy")
-    # Paying for Pro (#393): to Stripe's Checkout and customer portal; 404
-    # while the site is free (#699).
-    post("/app/billing/checkout", "app/billing#checkout", name: "app_billing_checkout")
-    post("/app/billing/portal", "app/billing#portal", name: "app_billing_portal")
-    get("/app/billing/done", "app/billing#done", name: "app_billing_done")
 
     # What the app tells each person (#385): the bell, the list, read.
     get("/app/notifications", "app/notifications#index", name: "app_notifications")
@@ -240,14 +231,12 @@ middleware("require_app_database", fn() {
     # Its code asked again there, when the session's ran out (#687).
     post("/admin/two-step", "admin/two_step#create", name: "admin_two_step_code")
 
-    # The admin section (#399): the accounts, the plans, the payments.
+    # The admin section (#399): the accounts, the library's reports.
     # Admins only (User#admin?), with two-step on: anyone else is answered 404.
     middleware("require_admin", fn() {
       get("/admin", "admin/dashboard#index", name: "admin")
       get("/admin/customers", "admin/customers#index", name: "admin_customers")
       get("/admin/customers/:id", "admin/customers#show", name: "admin_customer")
-      post("/admin/customers/:id/gift", "admin/customers#gift", name: "admin_customer_gift")
-      post("/admin/customers/:id/gift/stop", "admin/customers#stop_gift", name: "admin_customer_stop_gift")
       post("/admin/customers/:id/unlock", "admin/customers#unlock", name: "admin_customer_unlock")
       post("/admin/customers/:id/confirm", "admin/customers#confirm", name: "admin_customer_confirm")
       # A customer's score, read only (#626): each read kept as an AdminAction.
@@ -257,7 +246,6 @@ middleware("require_app_database", fn() {
         "admin/customer_scores#version",
         name: "admin_customer_score_version"
       )
-      get("/admin/payments", "admin/payments#index", name: "admin_payments")
       # The shared library's reports (#444).
       get("/admin/reports", "admin/reports#index", name: "admin_reports")
       post("/admin/reports/:id/hide", "admin/reports#hide", name: "admin_report_hide")

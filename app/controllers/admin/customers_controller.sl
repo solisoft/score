@@ -1,27 +1,19 @@
 # The customers, for an admin (#399): every account, searched and filtered,
-# and one account's whole picture — its plan, its Stripe customer and
-# invoices, its scores — with what an admin may change: Pro offered or
-# taken back, signing in unlocked, the address confirmed. Each change made
+# and one account's whole picture — its scores, what it shares — with what
+# an admin may change: signing in unlocked, the address confirmed. Each change made
 # is kept as an AdminAction (#544), shown on the account's page.
 class AdminCustomersController < AdminBaseController
-  # GET /admin/customers — `q` (address or name), `filter` (pro, gift,
-  # past_due, cancelling, unconfirmed, admins), `page`
+  # GET /admin/customers — `q` (address or name), `filter` (unconfirmed,
+  # admins), `page`
   def index
     @query = params["q"].to_s.trim
     @filter = ADMIN_FILTERS[params["filter"].to_s].nil? ? "" : params["filter"].to_s
     @page = Score.page_number(params["page"])
-    found = AdminReport.customers(@query, @filter, @page, @_now)
+    found = AdminReport.customers(@query, @filter, @page)
     @users = found["users"]
     @more = found["more"]
     @scores = AdminReport.score_counts(@users)
-    @filters = [
-      ["pro", "On Pro"],
-      ["gift", "Pro offered"],
-      ["past_due", "Payment failed"],
-      ["cancelling", "Cancelling"],
-      ["unconfirmed", "Not confirmed"],
-      ["admins", "Admins"]
-    ]
+    @filters = [["unconfirmed", "Not confirmed"], ["admins", "Admins"]]
     @title = "Customers · Admin"
     @description = "Every account of the site."
   end
@@ -34,40 +26,9 @@ class AdminCustomersController < AdminBaseController
     @scores = AdminReport.customer_scores(@customer, @scores_page)
     # The scores others share with them, each read through its owner's page.
     @shared_with = ScoreShare.shared_with(@customer)
-    stripe_id = @customer.stripe_customer_id
-    @invoices = stripe_id.blank? ? {
-      "invoices": [],
-      "more": false
-    } : AdminReport.invoices(stripe_id, nil)
-    @stripe_customer = stripe_id.blank? ? nil : Stripe.dashboard_url("customers/#{stripe_id}")
     @admin_actions = AdminAction.about(@customer._key)
     @title = "#{this.customer.display_name} · Admin"
     @description = "One account of the site."
-  end
-
-  # POST /admin/customers/:id/gift — `days` of Pro offered
-  def gift
-    customer = User.find(params["id"])
-    days = params["days"].to_s.to_i
-    refusal = customer.gift_pro(days, @_now)
-    if refusal.nil?
-      @_record("gift", customer, {
-        "days": days,
-        "until": customer.current_period_end
-      })
-    end
-    @_back(
-      customer,
-      refusal ?? "Pro offered until #{DateTime.from_unix(customer.current_period_end).format("%b %-d, %Y")}."
-    )
-  end
-
-  # POST /admin/customers/:id/gift/stop — the offer of Pro ended now
-  def stop_gift
-    customer = User.find(params["id"])
-    refusal = customer.stop_gift
-    @_record("stop_gift", customer, {}) if refusal.nil?
-    @_back(customer, refusal ?? "The offer of Pro ended: the account is on Free.")
   end
 
   # POST /admin/customers/:id/unlock — signing in allowed again

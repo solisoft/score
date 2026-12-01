@@ -27,24 +27,15 @@ def take_sign_in(user)
   )
 end
 
-# `user` on Pro, whose limits do not depend on payments being open.
-def take_pro(user)
-  user.plan = "pro"
-  user.plan_status = "active"
-  user.current_period_end = DateTime.utc.to_unix + 30 * 86400
-  user.save
-  User.find(user._key)
-end
-
 # A take of `owner`'s on `score`'s track 2 leaving `room_left` bytes of
-# Pro's room for takes.
+# the room for takes an account keeps (Limits).
 def take_fill(score, owner, room_left)
   ScoreTake.create({
     "score_id": score._key,
     "user_id": owner._key,
     "track": 2,
     "name": "Long",
-    "size": Plan.pro_limits["take_bytes"] - room_left,
+    "size": Limits.today["take_bytes"] - room_left,
     "created_at": DateTime.utc.to_unix
   })
 end
@@ -187,7 +178,7 @@ describe("AppTakesController") do
     test("refuses a take past the room an account keeps, and stores nothing (#543)") do
       room = take_room()
       score = room["score"]
-      owner = take_pro(room["owner"])
+      owner = room["owner"]
       take_fill(score, owner, TAKE_WAV.length - 1)
       take_sign_in(owner)
       answer = take_upload(score)
@@ -199,7 +190,7 @@ describe("AppTakesController") do
         "track": 1
       }).count, 0)
 
-      room_left = Plan.pro_limits["take_bytes"] - TAKE_WAV.length
+      room_left = Limits.today["take_bytes"] - TAKE_WAV.length
       ScoreTake.where({"score_id": score._key, "track": 2}).first.update({"size": room_left})
       assert_eq(res_status(take_upload(score)), 201, "at the limit")
       assert_eq(ScoreTake.where({
@@ -211,7 +202,7 @@ describe("AppTakesController") do
     test("says the room is full in French with the cookie (#543)") do
       room = take_room()
       score = room["score"]
-      owner = take_pro(room["owner"])
+      owner = room["owner"]
       take_fill(score, owner, TAKE_WAV.length - 1)
       take_sign_in(owner)
       set_request_cookie("locale", "fr")

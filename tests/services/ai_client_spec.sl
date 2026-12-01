@@ -1,7 +1,7 @@
-# Calling an AI model: who may (#396: one's own key only, and on Pro once
-# payments are open; the server's key never), the request built for each
-# provider, the answer read, and each way it can fail named. No request
-# leaves: the HTTP call itself is the one line not run here.
+# Calling an AI model: who may (#396: one's own key only, the server's
+# key never), the request built for each provider, the answer read, and
+# each way it can fail named. No request leaves: the HTTP call itself is
+# the one line not run here.
 
 # Settings as a person's own key gives them.
 def own_settings(provider, model)
@@ -16,17 +16,12 @@ def provider_said(status, body)
   {"status": status, "body": JSON.stringify(body)}
 end
 
-# Someone signed up, with `key` of their own (nil: none), on Pro if `pro`.
-def ai_person(key = nil, pro = false)
+# Someone signed up, with `key` of their own (nil: none).
+def ai_person(key = nil)
   user = User.new()
   user.email = "ai-#{uuid_v4}@example.com"
   user.set_password("correct horse battery")
   user.confirmed_at = DateTime.utc.to_unix
-  if pro
-    user.plan = "pro"
-    user.plan_status = "active"
-    user.current_period_end = DateTime.utc.to_unix + 86400
-  end
   user.save
   user.keep_ai_key("mistral", "mistral-medium-latest", key) unless key.nil?
   User.find(user._key)
@@ -38,17 +33,12 @@ describe("AiClient") do
       # .env.test sets one, as a server that once offered its own AI does.
       assert(getenv("ANTHROPIC_API_KEY").present?, "the spec runs with the server's key set")
       keyless = ai_person()
-      [false, true].each do |open|
-        assert_null(AiClient.settings_for(keyless, open))
-      end
+      assert_null(AiClient.settings_for(keyless))
       assert_null(keyless.ai_settings)
-      assert_eq(AiClient.refusal(keyless, false), "no_key")
-      pro_keyless = ai_person(nil, true)
-      assert_eq(AiClient.refusal(pro_keyless, true), "no_key")
-      assert_null(AiClient.settings_for(pro_keyless, true))
+      assert_eq(AiClient.refusal(keyless), "no_key")
       # With a key of their own, theirs is the only one sent.
       own = ai_person("sk-mistral-own-7777")
-      settings = AiClient.settings_for(own, false)
+      settings = AiClient.settings_for(own)
       assert_eq(settings["key"], "sk-mistral-own-7777")
       request = AiClient.request(settings, [{
         "role": "user",
@@ -58,59 +48,32 @@ describe("AiClient") do
       assert_not(JSON.stringify(request).contains(getenv("ANTHROPIC_API_KEY")), "the server's key is never sent")
     end
 
-    test("payments closed: anyone with a key of their own, whatever the plan") do
-      assert_null(AiClient.refusal(ai_person("sk-mistral-free-1111"), false))
-      assert_null(AiClient.refusal(ai_person("sk-mistral-pro-2222", true), false))
-      assert_eq(AiClient.settings_for(ai_person("sk-mistral-free-3333"), false)["model"], "mistral-medium-latest")
-    end
-
-    test("payments open: Pro with a key, not Free, whose key stays kept but unused") do
-      assert_null(AiClient.refusal(ai_person("sk-mistral-pro-4444", true), true))
-      free = ai_person("sk-mistral-free-5555")
-      assert_eq(AiClient.refusal(free, true), "plan")
-      assert_null(AiClient.settings_for(free, true))
-      assert(free.own_ai?, "the key is still kept")
-      assert_eq(free.ai_refusal(true), "plan")
-      assert_null(free.ai_refusal(false))
-      # Free without a key: Pro is what lifts it, not a key.
-      assert_eq(AiClient.refusal(ai_person(), true), "plan")
-      # A lapsed Pro is on Free.
-      lapsed = ai_person("sk-mistral-gone-6666", true)
-      lapsed.current_period_end = DateTime.utc.to_unix - 60
+    test("anyone with a key of their own, on any account: no plan stands in the way (#1097)") do
+      assert_null(AiClient.refusal(ai_person("sk-mistral-free-1111")))
+      # An account that had a plan once, lapsed or not, is no different.
+      lapsed = ai_person("sk-mistral-gone-6666")
+      lapsed.plan = "pro"
+      lapsed.plan_status = "canceled"
       lapsed.update()
-      assert_eq(AiClient.refusal(User.find(lapsed._key), true), "plan")
+      assert_null(AiClient.refusal(User.find(lapsed._key)))
+      assert_eq(AiClient.settings_for(ai_person("sk-mistral-free-3333"))["model"], "mistral-medium-latest")
     end
 
-    test("a refusal says why, and links the page that lifts it") do
+    test("a refusal says why, and links the account's AI section that lifts it") do
       assert_eq(AI_NO_KEY, "Add your own AI key in Account to read photos and use the assistant.")
-      assert_eq(AI_PRO_ONLY, "AI with your own key is part of Pro.")
-      key_link = AiClient.refusal_link("no_key", "/app/account#ai", "/pricing")
+      key_link = AiClient.refusal_link("no_key", "/app/account#ai")
       assert_eq(
         key_link,
         {"href": "/app/account#ai", "text": "Add your key in Account"}
       )
-      plan_link = AiClient.refusal_link("plan", "/app/account#ai", "/pricing")
-      assert_eq(
-        plan_link,
-        {"href": "/pricing", "text": "See the plans"}
-      )
       assert_eq(AiClient.refusal_text("no_key"), AI_NO_KEY)
-      assert_eq(AiClient.refusal_text("plan"), AI_PRO_ONLY)
+      assert_eq(AiClient.refusal_words("no_key"), AI_NO_KEY)
       assert_eq(
         AiClient.refusal_answer("no_key", key_link),
         {
           "error": AI_NO_KEY,
           "link": "/app/account#ai",
           "link_text": "Add your key in Account"
-        }
-      )
-      assert_eq(
-        AiClient.refusal_answer("plan", plan_link),
-        {
-          "error": AI_PRO_ONLY,
-          "link": "/pricing",
-          "link_text": "See the plans",
-          "upgrade": "/pricing"
         }
       )
     end
