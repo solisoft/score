@@ -50,9 +50,43 @@ const TOP_AWAIT_IMPORT = new RegExp(`^(export )?const (\\{[^}]*\\}|[A-Za-z_$][\\
 const spec = (groups) => groups[0] ?? groups[1] ?? groups[2];
 const isRelative = (s) => !/^[a-z][a-z0-9+.-]*:/i.test(s) && !s.startsWith("/");
 
+// The model's modules (#1101) fetch their imports together:
+//   const [A, { x, y }] = await Promise.all([import(`./a.js${V}`), import(`./b.js${V}`)]);
+// rewritten as one static import per binding, in order.
+const TOP_AWAIT_ALL = /^const \[([\s\S]*?)\] = await Promise\.all\(\[([\s\S]*?)\]\);[ \t]*$/gm;
+
+/** `[A, { x, y: z }]`'s bindings, split at the commas outside braces. */
+function bindingsOf(list) {
+  const out = [];
+  let depth = 0;
+  let cur = "";
+  for (const ch of list) {
+    if (ch === "{") depth++;
+    if (ch === "}") depth--;
+    if (ch === "," && depth === 0) {
+      out.push(cur.trim());
+      cur = "";
+    } else cur += ch;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+
+function staticImport(binding, from) {
+  if (!binding.startsWith("{")) return `import * as ${binding} from ${from};`;
+  const names = binding.slice(1, -1).split(",").map((n) => n.trim()).filter(Boolean).map((n) => n.replace(/\s*:\s*/, " as "));
+  return `import { ${names.join(", ")} } from ${from};`;
+}
+
 /** `code` with its specifiers made plain, and its top-level awaited imports made static. */
 export function rewrite(code) {
-  let out = code.replace(TOP_AWAIT_IMPORT, (...m) => {
+  let out = code.replace(TOP_AWAIT_ALL, (whole, list, calls) => {
+    const bindings = bindingsOf(list.replace(/\/\*[\s\S]*?\*\//g, ""));
+    const froms = [...calls.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(DYNAMIC)].map((m) => JSON.stringify(spec(m.slice(1))));
+    if (bindings.length !== froms.length) throw new Error(`build: ${bindings.length} bindings for ${froms.length} imports in: ${whole.slice(0, 80)}`);
+    return bindings.map((b, k) => staticImport(b, froms[k])).join("\n");
+  });
+  out = out.replace(TOP_AWAIT_IMPORT, (...m) => {
     const [, exported, binding] = m;
     const from = JSON.stringify(spec(m.slice(3)));
     if (binding.startsWith("{")) {

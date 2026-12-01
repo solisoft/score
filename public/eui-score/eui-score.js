@@ -31,7 +31,7 @@
 // asked for by: a new engraver is never taken from the cache of an old one,
 // whatever address loaded this module, and it changes this file — and so
 // this file's address — too.
-const WASM = "290efa8831795880";
+const WASM = "3dc73e0e0e9f9881";
 const V = `?v=${WASM}`;
 
 /** The WebAssembly binding itself: every function the module exports. */
@@ -224,7 +224,7 @@ class ScoreSheet extends HTMLElement {
    * that asks pays for it.
    */
   noteAt(clientX, clientY) {
-    const svg = this.querySelector(":scope > svg");
+    const svg = /** @type {SVGSVGElement | null} */ (this.querySelector(":scope > svg"));
     if (!svg || !this._engraved) return null;
     const view = svg.viewBox.baseVal;
     const rect = svg.getBoundingClientRect();

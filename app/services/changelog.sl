@@ -12,6 +12,14 @@ class Changelog
     [
       {"date": "2026-12-01", "entries": [
         {
+          "area": "engine",
+          "title": "Beams placed by rules of our own",
+          "text": "Beams are placed by a new set of rules, written for Score (#1111): big leaps and steps of a "
+          + "second slant more gently, groups far above or below the staff tilt slightly the way they go, and "
+          + "beams in several voices keep clear of the other voice's notes and flags. Most pieces look the same; "
+          + "some beams sit a little flatter."
+        },
+        {
           "area": "site",
           "title": "Swing and Jazz ballad accompaniments play shell voicings on the piano",
           "text": "The two jazz styles of Edit ▸ Accompaniment were meant to voice the piano as a jazz "
