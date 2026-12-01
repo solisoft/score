@@ -13,6 +13,17 @@ class Changelog
       {"date": "2026-12-01", "entries": [
         {
           "area": "engine",
+          "title": "Articulations played as a musician plays them",
+          "text": "Play and the MIDI file now hear what the marks over the notes ask for (#1027). A tenuto is "
+          + "held its whole value and leaned on a little; a staccato sounds half its note, a staccatissimo a "
+          + "quarter, a portato three quarters; an accent is struck harder, a marcato harder still and "
+          + "detached. An sfz stands out on its own note and the music goes back to its level after it; an "
+          + "fp strikes loud, then the music goes on soft. A breath mark takes a little time from the note "
+          + "before it, a caesura more, and a glissando slides through the notes in between. Notes with "
+          + "no mark play as before, and nothing in the engraving changes."
+        },
+        {
+          "area": "engine",
           "title": "Two voices' ties no longer cross",
           "text": "When the upper voice holds a low note under the lower voice's note just above it, as "
           + "Träumerei's bass does in its first bar, both ties arched into the same small gap and crossed. "
