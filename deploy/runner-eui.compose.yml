@@ -1,0 +1,11 @@
+  # eui — solisoft/eui (#1113). A PUBLIC repository: no Docker socket (its one
+  # Docker action, cargo-deny, stays on GitHub's runners).
+  runner-eui:
+    <<: *runner
+    environment:
+      <<: *env
+      REPO_URL: https://github.com/solisoft/eui
+      RUNNER_TOKEN: ${RUNNER_TOKEN_EUI}
+      RUNNER_WORKDIR: /srv/gh/eui/work
+    volumes:
+      - /srv/gh/eui:/srv/gh/eui

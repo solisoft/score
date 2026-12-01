@@ -492,6 +492,7 @@ may run before or after the deploy that brings a new manifest.
 | `SSH_DEPLOY_KEY` | secret | a private key allowed to log in as the deploy user |
 | `SSH_KNOWN_HOSTS` | secret | `ssh-keyscan <host>` output |
 | `DEPLOY_USER`, `DEPLOY_SITES_DIR`, `DEPLOY_PROXY_CONF`, `DEPLOY_DOMAIN`, `DEPLOY_APP` | variables | only if the defaults (`rocky`, `/home/rocky/sites`, `/home/rocky/proxy.conf`, `score.solisoft.net`, `score`) are wrong |
+| `RUNNER_LABELS` | variable | `["self-hosted","linux","x64","docker"]` to run CI on our runner on rocky-build; unset, GitHub's `ubuntu-latest` — see [RUNNERS.md](RUNNERS.md) (#1113) |
 
 ## The browser engraver
 
