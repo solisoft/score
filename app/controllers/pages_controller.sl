@@ -51,6 +51,18 @@ class PagesController < Controller
     @_in_language("limits")
   end
 
+  # GET /benchmark — Score's engraver against VexFlow and OpenSheetMusicDisplay,
+  # measured: the method, the numbers, the renders side by side (#1105)
+  def benchmark
+    @_page_texts("benchmark")
+    summary = Benchmark.summary
+    @machine = summary&.machine
+    @tables = Benchmark.tables(summary)
+    @libraries = Benchmark.libraries(summary)
+    @pieces = summary.nil? ? [] : summary["pieces"]
+    @_in_language("benchmark")
+  end
+
   # GET /pricing — the paid plan's page is gone (#699, #1097): a 301 to the
   # home page in the same language, so links to it keep working
   def pricing
@@ -71,6 +83,7 @@ class PagesController < Controller
       "pricing": SiteLocale.path(root_path()),
       "claude": SiteLocale.path(claude_path()),
       "embed": SiteLocale.path(embed_path()),
+      "benchmark": SiteLocale.path(benchmark_path()),
       "home": SiteLocale.path(root_path()),
       "app": app_home_path()
     }

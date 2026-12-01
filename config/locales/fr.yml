@@ -10,6 +10,7 @@ fr:
     embed: "Intégrer"
     limits: "Limites"
     claude: "Score dans Claude"
+    benchmark: "Banc d'essai"
     home_label: "Score, accueil"
     main_label: "Navigation principale"
     open_app: "Ouvrir l'app"
@@ -39,6 +40,9 @@ fr:
     limits:
       title: "Limites"
       description: "Ce qu'eui-score ne grave pas, et le message exact qu'il répond."
+    benchmark:
+      title: "Banc d'essai"
+      description: "Le graveur de Score face à VexFlow et OpenSheetMusicDisplay, sur les mêmes quatre pièces : chargement, temps de gravure, octets, mémoire et les rendus côte à côte, mesurés."
     changelog:
       title: "Nouveautés"
       description: "Ce qui change dans eui-score : le site, son éditeur de partitions, et le graveur qui dessine chaque partition."

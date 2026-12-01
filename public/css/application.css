@@ -3082,6 +3082,44 @@
   .table-scroll {
     overflow-x: auto;
   }
+  .bench-head h1, .bench-prose :not(pre) > code {
+    overflow-wrap: anywhere;
+  }
+  .bench-table .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .bench-table .num small {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .bench-table .best {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .bench-renders {
+    display: grid;
+    gap: 18px;
+    margin: 12px 0 32px;
+  }
+  .bench-renders figure {
+    margin: 0;
+  }
+  .bench-renders img {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+  .bench-renders figcaption {
+    font-size: 14px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
   .callout {
     border: 1px solid #e9d7b5;
     background: #fdf7ea;

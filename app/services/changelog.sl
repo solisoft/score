@@ -12,6 +12,16 @@ class Changelog
     [
       {"date": "2026-12-01", "entries": [
         {
+          "area": "site",
+          "title": "Score's engraver, measured against VexFlow and OpenSheetMusicDisplay",
+          "text": "A new page, Benchmark, puts Score's engraver beside two other ways of showing scores on a web "
+          + "page, VexFlow and OpenSheetMusicDisplay, on the same four pieces: how long until the score shows, "
+          + "how fast it is drawn again, how much the page downloads and how much memory it takes, measured, "
+          + "and the three renders side by side with the faults found in each. Where another engine does "
+          + "better, the page says so; the script that measured it is in Score's repository (#1105).",
+          "link": "benchmark"
+        },
+        {
           "area": "engine",
           "title": "Two voices' ties no longer cross",
           "text": "When the upper voice holds a low note under the lower voice's note just above it, as "

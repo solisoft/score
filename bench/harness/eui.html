@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8"><title>eui-score</title>
+<link rel="stylesheet" href="page.css">
+<div id="out"></div>
+<script type="module">
+// eui-score: Score's engraver, Rust compiled to WebAssembly. Input: the
+// piece's LilyPond as it is in Score's gallery.
+import { bench } from "./common.js";
+bench({
+  input: "ly",
+  async load() {
+    const mod = await import("/public/eui-score/eui_score_web.js");
+    const wasm = await mod.default({ module_or_path: "/public/eui-score/eui_score_web_bg.wasm" });
+    return { mod, extraBytes: () => wasm.memory.buffer.byteLength };
+  },
+  render(engine, src, out, { width, staffSpace }) {
+    out.innerHTML = engine.mod.svg(src, width, staffSpace, "{}");
+  },
+});
+</script>

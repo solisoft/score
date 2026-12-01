@@ -1,0 +1,26 @@
+<!doctype html>
+<meta charset="utf-8"><title>OpenSheetMusicDisplay</title>
+<link rel="stylesheet" href="page.css">
+<div id="out"></div>
+<script src="/bench/node_modules/opensheetmusicdisplay/build/opensheetmusicdisplay.min.js"></script>
+<script type="module">
+// OpenSheetMusicDisplay (MusicXML in, VexFlow underneath for the drawing).
+// Input: the piece as MusicXML, written by Score's own exporter. Its
+// automatic beaming is on (autoBeam): the exporter writes <beam> only for
+// beams the LilyPond source sets by hand. Zoom 0.8
+// puts 8 px between two staff lines, as for the other engines.
+import { bench } from "./common.js";
+bench({
+  input: "musicxml",
+  async load() {
+    return { OSMD: window.opensheetmusicdisplay.OpenSheetMusicDisplay };
+  },
+  async render(engine, xml, out, { staffSpace }) {
+    out.innerHTML = "";
+    const osmd = new engine.OSMD(out, { autoResize: false, backend: "svg", drawTitle: true, drawComposer: true, drawSubtitle: true, drawPartNames: true, autoBeam: true });
+    await osmd.load(xml);
+    osmd.zoom = staffSpace / 10;
+    osmd.render();
+  },
+});
+</script>

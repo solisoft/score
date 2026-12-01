@@ -1,0 +1,217 @@
+<div class="wrap-narrow">
+  <header class="page-head bench-head">
+    <span class="eyebrow">Banc d'essai</span>
+    <h1>Le graveur de Score, mesuré face à VexFlow et OpenSheetMusicDisplay</h1>
+    <p class="lead">
+      Les mêmes quatre pièces, d'un air sur une portée à une page d'orchestre, gravées dans le navigateur par
+      eui-score (le graveur de Score), OpenSheetMusicDisplay et VexFlow. Chaque chiffre ci-dessous a été mesuré, sur
+      une machine, par un script que vous pouvez lancer vous-même ; là où un autre moteur fait mieux, le tableau le
+      dit.
+    </p>
+  </header>
+
+  <div class="prose bench-prose">
+    <h2>En bref</h2>
+    <ul>
+      <li>
+        <strong>C'est en gravure qu'eui-score est le plus rapide.</strong> Une fois chargé, il grave chaque pièce
+        2,3 à 3 fois plus vite qu'OpenSheetMusicDisplay et 3,5 à 5 fois plus vite que VexFlow ; sur un réseau local,
+        sa première image arrive aussi la première.
+      </li>
+      <li>
+        <strong>Sur une ligne lente, VexFlow s'affiche le premier, et eui-score souvent le dernier.</strong>
+        eui-score est le plus lourd à télécharger — environ 600 ko compressés, contre 375 ko pour
+        OpenSheetMusicDisplay et 390 ko pour VexFlow — et son WebAssembly doit être compilé avant de dessiner. À
+        10 Mbit/s, la première image de VexFlow arrive 80 à 210 ms avant celle d'eui-score sur chaque pièce ; celle
+        d'OpenSheetMusicDisplay, avant celle d'eui-score sur trois des quatre.
+      </li>
+      <li>
+        <strong>VexFlow prend le moins de mémoire</strong>, de loin : 3 à 4,5 Mo, contre 5 à 11 Mo pour eui-score
+        (dont la mémoire WebAssembly grandit et ne rétrécit jamais) et 10 à 11,5 Mo pour OpenSheetMusicDisplay.
+      </li>
+      <li>
+        <strong>VexFlow ne lit pas de partition.</strong> Il dessine ce qu'on lui dit ; transformer un fichier en
+        appels VexFlow, et couper les lignes, c'est le travail de la page. Ici, ce travail est un convertisseur écrit
+        pour ce banc d'essai, et ses manques se voient dans les rendus de VexFlow : ce sont les siens, pas ceux de
+        VexFlow.
+      </li>
+      <li>
+        <strong>LilyPond n'a pas été mesuré.</strong> Il n'est pas installé sur la machine qui a fait tourner le
+        banc, et il travaille sur un serveur, pas dans le navigateur ; aucun chiffre publié ailleurs ne le remplace
+        ici.
+      </li>
+    </ul>
+
+    <h2>Ce qui a été comparé</h2>
+    <div class="table-scroll">
+      <table class="ref-table bench-table">
+        <thead>
+          <tr><th>Moteur</th><th>Licence</th><th>Lit</th><th class="num">Bibliothèque</th><th class="num">compressée</th></tr>
+        </thead>
+        <tbody>
+          <% for library in libraries %>
+            <tr>
+              <td><%= library["name"].replace("this benchmark's converter", "le convertisseur du banc") %></td>
+              <td><%= library["licence"] %></td>
+              <td><%= library["name"].starts_with?("eui") ? "LilyPond" : "MusicXML" %></td>
+              <td class="num"><%= library["bytes"].replace("kB", "ko") %></td>
+              <td class="num"><%= library["gzip"].replace("kB", "ko") %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Les trois partent de la même musique. eui-score lit le LilyPond de la pièce, tel qu'il est dans la galerie de
+      Score ; les deux autres lisent le MusicXML que l'export de Score écrit à partir de ce LilyPond — l'export que
+      propose l'éditeur. OpenSheetMusicDisplay dessine avec un VexFlow à lui ; il est montré avec son option
+      <code>autoBeam</code>, parce que l'export n'écrit les ligatures que là où le LilyPond les fixe à la main.
+      VexFlow 5 est chargé dans sa version Bravura, la plus petite qui dessine la musique sans aller chercher de
+      polices.
+    </p>
+
+    <h2>Les pièces</h2>
+    <ul>
+      <% for piece in pieces %>
+        <li><%= piece["label"] %> <span class="muted">(<code><%= piece["ly"] %></code>)</span></li>
+      <% end %>
+    </ul>
+    <p>
+      Les quatre sont dans le domaine public et dans la galerie de Score : trois écrites pour ce site, la fugue
+      venue du Mutopia Project, où elle est aussi dans le domaine public. Aucune n'est la transcription d'un tiers
+      sous d'autres conditions.
+    </p>
+
+    <h2>Comment c'est mesuré</h2>
+    <ul>
+      <li>
+        Un Chromium sans écran ouvre une page par moteur. Chaque essai l'ouvre dans un contexte de navigation neuf —
+        cache vide — depuis un serveur local qui envoie chaque fichier compressé (gzip).
+      </li>
+      <li>
+        <strong>Première image</strong> : le temps entre le début de la navigation et l'image qui suit l'arrivée de
+        la gravure dans la page — moteur téléchargé, démarré, pièce récupérée et gravée. Mesuré en local, puis avec
+        un réseau bridé par Chromium à 10 Mbit/s et 40 ms de latence.
+      </li>
+      <li>
+        <strong>Gravure à chaud</strong> : après la première, la même page grave la pièce dix fois encore — moteur
+        chargé, source relue à chaque fois, dessin remplacé.
+      </li>
+      <li>
+        <strong>Octets</strong> : ce qui est passé par le réseau, compressé, au-delà de ce que charge une page
+        vide : le moteur et le fichier de la pièce.
+      </li>
+      <li>
+        <strong>Mémoire</strong> : <code>performance.measureUserAgentSpecificMemory()</code> après la première
+        gravure et un ramasse-miettes — JavaScript, la page et la mémoire WebAssembly — moins celle d'une page vide.
+      </li>
+      <li>
+        Sept essais de chaque moteur et chaque pièce, sur chaque réseau, les moteurs passant à tour de rôle. Chaque
+        case donne la médiane, et dessous la moitié centrale des essais (du 25e au 75e centile).
+      </li>
+      <li>Les trois dessinent sur 1 000 pixels de large, avec 8 pixels entre deux lignes de portée.</li>
+    </ul>
+    <% unless machine.nil? %>
+      <p class="muted">
+        Mesuré le <%= machine["date"].to_s.substring(0, 10) %> : <%= machine["cpu"] %>, <%= machine["memory"] %>,
+        <%= machine["os"] %> ; <%= machine["browser"] %> ; Node <%= machine["node"] %>. Charge moyenne
+        <%= machine["load"] %> — la machine faisait autre chose en même temps, comme souvent celle d'un lecteur.
+      </p>
+    <% end %>
+
+    <h2>Les chiffres</h2>
+    <p class="muted">Plus bas, c'est mieux, dans chaque colonne ; le meilleur de chaque pièce est en gras.</p>
+    <% for table in tables %>
+      <h3><%= table["label"] %></h3>
+      <div class="table-scroll">
+        <table class="ref-table bench-table">
+          <thead>
+            <tr>
+              <th>Moteur</th>
+              <th class="num">Première image</th>
+              <th class="num">à 10 Mbit/s</th>
+              <th class="num">Gravure à chaud</th>
+              <th class="num">Octets</th>
+              <th class="num">Mémoire</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% for row in table["rows"] %>
+              <tr>
+                <td><%= row["name"].replace("this benchmark's converter", "le convertisseur du banc") %></td>
+                <td class="num<%= row["best"].includes?("first") ? " best" : "" %>"><%= row["first"] %><small><%= row["first_spread"] %></small></td>
+                <td class="num<%= row["best"].includes?("first_slow") ? " best" : "" %>"><%= row["first_slow"] %><small><%= row["first_slow_spread"] %></small></td>
+                <td class="num<%= row["best"].includes?("warm") ? " best" : "" %>"><%= row["warm"] %><small><%= row["warm_spread"] %></small></td>
+                <td class="num<%= row["best"].includes?("bytes") ? " best" : "" %>"><%= row["bytes"].replace("kB", "ko") %></td>
+                <td class="num<%= row["best"].includes?("memory") ? " best" : "" %>"><%= row["memory"].replace("MB", "Mo") %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+    <p>
+      Chaque essai est dans <a href="/benchmark/runs.json">runs.json</a>, les médianes et les écarts ci-dessus dans
+      <a href="/benchmark/results.json">results.json</a>.
+    </p>
+
+    <h2>Les rendus, côte à côte</h2>
+    <p>
+      Le haut de chaque pièce, tel que chaque moteur le dessine, à la même largeur et la même taille de portée.
+      Chaque image s'ouvre en entier.
+    </p>
+    <% for table in tables %>
+      <h3><%= table["label"] %></h3>
+      <div class="bench-renders">
+        <% for row in table["rows"] %>
+          <figure>
+            <a href="/benchmark/<%= table["id"] %>-<%= row["engine"] %>.webp"><img src="/benchmark/<%= table["id"] %>-<%= row["engine"] %>.webp" alt="<%= table["label"] %>, gravé par <%= row["name"] %>" loading="lazy" width="1000"></a>
+            <figcaption><%= row["name"].replace("this benchmark's converter", "le convertisseur du banc") %></figcaption>
+          </figure>
+        <% end %>
+      </div>
+    <% end %>
+
+    <h2>Les défauts, cherchés dans les rendus</h2>
+    <p>
+      Chaque rendu a été lu en entier, mesure par mesure, face au source LilyPond. Sont notés les collisions, les
+      ligatures fausses, les signes manquants et les défauts d'espacement ; un tiret veut dire : rien de trouvé.
+    </p>
+    <%- partial("pages/benchmark_defects", {"lang": "fr"}) %>
+
+    <h2>Ce que ceci ne dit pas</h2>
+    <ul>
+      <li>
+        Une machine, un navigateur (Chromium), quatre pièces. Un téléphone, Firefox ou Safari donneraient d'autres
+        chiffres.
+      </li>
+      <li>
+        Le MusicXML est l'export de Score : OpenSheetMusicDisplay et VexFlow lisent ce que Score écrit. L'export
+        laisse de côté les ligatures que LilyPond trace de lui-même, et écrit les clarinettes, cors et trompettes de
+        la symphonie en sons écrits, quand le LilyPond est en sons réels : leurs armures diffèrent d'un rendu à
+        l'autre, pas la musique.
+      </li>
+      <li>
+        La qualité de VexFlow, ici, est autant celle du convertisseur que la sienne : une page VexFlow avec plus de
+        code derrière dessine soufflets, liaisons d'une ligne à l'autre et de meilleures coupures de lignes.
+      </li>
+      <li>
+        La qualité a été jugée à l'œil, par ceux qui font eui-score. Les captures sont là pour que vous jugiez
+        aussi.
+      </li>
+    </ul>
+
+    <h2>Le refaire</h2>
+    <p>Le banc d'essai est dans le dépôt de Score, sous <code>bench/</code> :</p>
+    <pre class="code-block"><code>git clone https://github.com/solisoft/score && cd score/bench
+npm ci                       # VexFlow, OpenSheetMusicDisplay, puppeteer-core — versions exactes
+node to-musicxml.mjs         # les quatre pièces, en LilyPond et en MusicXML
+node run.mjs                 # les chiffres → results/ et public/benchmark/
+node run.mjs --captures      # les rendus → results/captures/ et public/benchmark/</code></pre>
+    <p>
+      Il faut Node et un Chromium (<code>--chrome CHEMIN</code>, ou <code>CHROME_PATH</code>) ;
+      <code>--runs</code> et <code>--reps</code> changent les nombres d'essais. Le convertisseur VexFlow est
+      <code>bench/harness/vexflow-from-musicxml.js</code>, avec en tête ce qu'il couvre.
+    </p>
+  </div>
+</div>

@@ -1,0 +1,44 @@
+<%# The defect grid of /benchmark (#1105), filled by reading the captures in
+    public/benchmark/ against the LilyPond sources: one row per piece, one
+    column per engine, in the page's language. VexFlow's column is VexFlow
+    with this benchmark's converter (bench/harness/vexflow-from-musicxml.js):
+    "(converter)" marks what the converter leaves out. %>
+<% fr = lang == "fr" %>
+<div class="table-scroll">
+  <table class="ref-table bench-table">
+    <thead>
+      <tr>
+        <th><%= fr ? "Pièce" : "Piece" %></th>
+        <th>eui-score</th>
+        <th>OpenSheetMusicDisplay</th>
+        <th><%= fr ? "VexFlow + convertisseur" : "VexFlow + converter" %></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Ode to Joy</td>
+        <td>—</td>
+        <td><%= fr ? "L'indication « Allegro assai » est écrite sous le métronome, à l'écart de lui." : "\"Allegro assai\" is printed under the metronome mark, apart from it." %></td>
+        <td><%= fr ? "« Allegroassai » : l'espace du texte de tempo disparaît. Pas de soufflet (convertisseur)." : "\"Allegroassai\": the tempo text loses its space. No hairpin (converter)." %></td>
+      </tr>
+      <tr>
+        <td>Minuet in G</td>
+        <td>—</td>
+        <td><%= fr ? "Le même tempo, écrit sous le métronome." : "The same tempo, printed under the metronome mark." %></td>
+        <td><%= fr ? "La liaison des mesures 5 à 8 traverse têtes de notes et ligatures. Liaisons coupées par un saut de ligne et sous-titre absents (convertisseur). « Allegretto( » sans espace." : "The slur over bars 5–8 runs through note heads and beams. Slurs across a line break and the subtitle are missing (converter). \"Allegretto(\" without its space." %></td>
+      </tr>
+      <tr>
+        <td>Fugue, BWV 846</td>
+        <td><%= fr ? "Le tempo (♩ = 66) est écrit deux fois, au-dessus de chaque portée — le source le met dans la variable commune aux deux — et entre parenthèses, quand LilyPond l'écrit nu. Ailleurs, rien de trouvé ; les voix intérieures sont serrées aux mesures 12–13 et 18, sans se heurter." : "The tempo (♩ = 66) is printed twice, over each staff — the source puts it in the variable both staves share — and in brackets, where LilyPond prints it bare. Elsewhere none found; the inner voices are tight in bars 12–13 and 18, without colliding." %></td>
+        <td><%= fr ? "Avec autoBeam, des ligatures relient des notes de voix différentes, et bien des doubles croches restent isolées, avec leur crochet. Les pauses des voix muettes flottent au-dessus de la portée (mesures 14, 15). Têtes de deux voix qui se chevauchent (mesures 12, 22)." : "With autoBeam, beams join notes of different voices, and many sixteenths stay apart, flagged. The rests of silent voices float above the staff (bars 14, 15). Heads of two voices overlap (bars 12, 22)." %></td>
+        <td><%= fr ? "Les silences d'une voix se posent sur les notes de l'autre ; des ligatures traversent les têtes de la voix voisine (mesures 12–13). Coupure des lignes inégale : certaines lignes ne portent qu'une mesure." : "One voice's rests sit on the other's notes; beams cross the next voice's heads (bars 12–13). Uneven line breaks: some lines hold a single bar." %></td>
+      </tr>
+      <tr>
+        <td>Symphony No. 5</td>
+        <td>—</td>
+        <td><%= fr ? "Le tempo, sous le métronome. (Clarinettes, cors et trompettes écrits en sons écrits par l'export : armures différentes, voir plus bas.)" : "The tempo, under the metronome mark. (Clarinets, horns and trumpets at written pitch from the export: other keys, see below.)" %></td>
+        <td><%= fr ? "Points d'orgue sous la portée ou sur la note (flûtes, bassons) ; un sol des premiers violons, tenu sous un point d'orgue, dessiné deux portées plus haut, parmi les timbales. « Allegrocon brio »." : "Fermatas under the staff or on the note (flutes, bassoons); a held G of the first violins, under a fermata, drawn two staves up, among the timpani. \"Allegrocon brio\"." %></td>
+      </tr>
+    </tbody>
+  </table>
+</div>

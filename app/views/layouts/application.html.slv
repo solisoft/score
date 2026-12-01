@@ -96,6 +96,7 @@
                 <a href="<%= lp(embed_path()) %>"><%= t("nav.embed") %></a>
                 <a href="<%= lp(limits_path()) %>"><%= t("nav.limits") %></a>
                 <a href="<%= lp(claude_path()) %>"><%= t("nav.claude") %></a>
+                <a href="<%= lp(benchmark_path()) %>"><%= t("nav.benchmark") %></a>
             </nav>
             <p><%- t("footer.about") %></p>
             <p><%- t("footer.credits") %></p>
