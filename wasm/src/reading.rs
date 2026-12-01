@@ -64,6 +64,7 @@ fn signs(ev: &Ev, prefix: &str, named: bool, out: &mut Vec<String>) {
         hairpin_end,
         tuplet,
         tuplet_outer,
+        tuplet_outmost,
         percent,
         fingers,
         phrase_on,
@@ -228,6 +229,9 @@ fn signs(ev: &Ev, prefix: &str, named: bool, out: &mut Vec<String>) {
     }
     if let Some(t) = tuplet_outer {
         say(format!("tuplet around {}/{}", t.n, t.d));
+    }
+    if let Some(t) = tuplet_outmost {
+        say(format!("tuplet around those {}/{}", t.n, t.d));
     }
     if percent.is_some() {
         say("percent".into());

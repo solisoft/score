@@ -13,6 +13,16 @@ class Changelog
       {"date": "2026-12-01", "entries": [
         {
           "area": "engine",
+          "title": "Breves, tuplets three deep, and staves whose bar lines part",
+          "text": "The engraver draws three things it refused (#1029). The breve (\\breve), dotted or not, "
+          + "and its rest, in LilyPond's own signs: a bar of 4/2 or 3/1 rests with the breve's rest. A tuplet "
+          + "inside a tuplet inside a tuplet, each bracket beyond the ones it holds, played in its time. And "
+          + "staves whose bars last differently under \\enablePolymeter, 3/4 against 2/4 or 4/4 against 5/8: "
+          + "each staff keeps its own bar lines, joined where they meet, and a line ends only there. The "
+          + "score editor opens such a piece as it is engraved and keeps its text; it does not edit these yet."
+        },
+        {
+          "area": "engine",
           "title": "Two voices' ties no longer cross",
           "text": "When the upper voice holds a low note under the lower voice's note just above it, as "
           + "Träumerei's bass does in its first bar, both ties arched into the same small gap and crossed. "

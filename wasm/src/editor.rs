@@ -18,6 +18,23 @@ use serde_json::{json, Value};
 
 use crate::{outline, px, rect};
 
+/// A whole note in the editor's ticks (`WHOLE` in score-model.js), which
+/// its pieces' stored velocities and automation are timed in.
+pub const MODEL_WHOLE: i64 = 80640;
+
+/// The engraver's ticks in the editor's: the engraver counts a whole as
+/// `eui_score::WHOLE` (three times as many since #1029, for tuplets three
+/// deep). Exact for every value the editor writes; a note three tuplets
+/// deep, which it does not edit, is a fraction.
+pub fn model_ticks(ticks: i64) -> Value {
+    let (scaled, rest) = ((ticks * MODEL_WHOLE) / eui_score::WHOLE, (ticks * MODEL_WHOLE) % eui_score::WHOLE);
+    if rest == 0 {
+        json!(scaled)
+    } else {
+        json!(ticks as f64 * MODEL_WHOLE as f64 / eui_score::WHOLE as f64)
+    }
+}
+
 /// Character positions (what the parser counts) to byte offsets.
 fn byte_offsets(src: &str) -> Vec<usize> {
     src.char_indices().map(|(b, _)| b).chain(std::iter::once(src.len())).collect()
@@ -819,6 +836,14 @@ pub fn score(src: &str) -> Result<Value, String> {
                 Kind::CadenzaOn | Kind::CadenzaOff => unsupported.push("a cadenza"),
                 _ => {}
             }
+            // Engraved and played (#1029); the model's values stop at the whole
+            // note, and its tuplets two deep.
+            if (matches!(ev.k, Kind::Note | Kind::Rest) && ev.base == parse::BREVE) || ev.graces.iter().chain(&ev.after_graces).any(|g| g.base == parse::BREVE) {
+                unsupported.push("breves");
+            }
+            if ev.tuplet_outmost.is_some() {
+                unsupported.push("three tuplets one inside another");
+            }
             // Engraved and played as written; the score tools write none of them.
             if ev.cue {
                 unsupported.push("cue notes");
@@ -869,7 +894,7 @@ pub fn score(src: &str) -> Result<Value, String> {
                 // A \break's kind: true for \pageBreak.
                 "page": ev.page,
                 "i": ev.i,
-                "ticks": ev.ticks,
+                "ticks": model_ticks(ev.ticks),
                 "base": ev.base,
                 "dots": ev.dots,
                 "full": ev.full,
