@@ -50,6 +50,27 @@ describe("Score") do
       assert_null(Score.title_in("\\header { title = \"  \" }"))
     end
 
+    test("is the header's title, never its subtitle (#468)") do
+      source = "\\header {\n  subtitle = \"Scherzo\"\n  title = \"Tonnerre et Éclairs\"\n}\n{ c'4 }"
+      assert_eq(Score.title_in(source), "Tonnerre et Éclairs")
+      assert_null(Score.title_in("\\header { subtitle = \"Scherzo\" }\n{ c'4 }"))
+      assert_eq(Score.composer_in("\\header { arranger = \"A\" composer = \"Bach\" }"), "Bach")
+      score = Score.start(score_owner(), source)
+      assert_eq(Score.find(score._key).title, "Tonnerre et Éclairs", "as kept for the list")
+    end
+
+    test("renamed, the title changes and the subtitle stays (#468)") do
+      source = "\\header {\n  subtitle = \"Scherzo\"\n  title = \"Old\"\n}\n{ c'4 }"
+      renamed = Score.with_title(source, "New")
+      assert_eq(renamed, "\\header {\n  subtitle = \"Scherzo\"\n  title = \"New\"\n}\n{ c'4 }")
+      given = Score.with_title("\\header { subtitle = \"Scherzo\" }\n{ c'4 }", "Given")
+      assert_eq(given, "\\header { title = \"Given\" subtitle = \"Scherzo\" }\n{ c'4 }")
+      assert_eq(
+        Score.with_title("% \\header { title = \"x\" }\n{ c'4 }", "Top"),
+        "\\header { title = \"Top\" }\n% \\header { title = \"x\" }\n{ c'4 }"
+      )
+    end
+
     test("is one line (#687): no line break, tab or control character reaches a mail's subject") do
       spam = "\\header { title = \"Buy\nnow\r\n\r\nBcc: x@example.com\t at\u0007once \" }\n{ c'4 }"
       assert_eq(Score.title_in(spam), "Buy now Bcc: x@example.com at once")
@@ -416,6 +437,30 @@ describe("Score, its composer and its pages") do
     assert_eq(after.updated_at, before.updated_at)
     assert_eq(Score.library(owner, "satie", "title").map(&:title), ["Old"])
     assert_eq(Score.backfill_composers(2), 0)
+  end
+
+  test("titles read from a subtitle are set right, once, their times and revision untouched (#468)") do
+    owner = score_owner()
+    source = "\\header {\n  subtitle = \"Scherzo\"\n  title = \"Tonnerre et Éclairs\"\n}\n{ c'1 }"
+    wrong = Score.start(owner, source)
+    Score.where("doc._key == @key", {"key": wrong._key}).update_all({"title": "Scherzo"})
+    version = ScoreVersion.keep(Score.find(wrong._key), source, "manual", owner._key)
+    ScoreVersion.where("doc._key == @key", {"key": version._key}).update_all({"title": "Scherzo"})
+    right = Score.start(owner, "\\header { title = \"Fine\" }\n{ c'1 }")
+    untitled = Score.start(owner, "{ c'1 }")
+    Score.where("doc._key == @key", {"key": untitled._key}).update_all({"title": "Named by hand"})
+    before = Score.find(wrong._key)
+    assert_eq(before.title, "Scherzo")
+
+    assert_eq(Score.repair_titles(1), 2, "the score and its version, one row a batch")
+    after = Score.find(wrong._key)
+    assert_eq(after.title, "Tonnerre et Éclairs")
+    assert_eq(after.revision, before.revision)
+    assert_eq(after.updated_at, before.updated_at)
+    assert_eq(ScoreVersion.find(version._key).title, "Tonnerre et Éclairs")
+    assert_eq(Score.find(right._key).title, "Fine")
+    assert_eq(Score.find(untitled._key).title, "Named by hand", "a source with no title keeps its title")
+    assert_eq(Score.repair_titles, 0, "run again, nothing to change")
   end
 
   test("pages of SCORE_PAGE_SIZE: the last full page says there is more, the next holds the rest") do

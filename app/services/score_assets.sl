@@ -43,6 +43,7 @@ const SCORE_STUDIO_MODULES = [
   "follow.js",
   "mic.js",
   "undo-history.js",
+  "header-fields.js",
   "merge.js",
   "studio-toolbox.js",
   "studio-files.js",

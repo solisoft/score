@@ -269,12 +269,13 @@ class Score < Model
   end
 
   # The \header's `field` (a plain word: "title", "composer"), on one line
-  # and trimmed, or nil when it is not there or blank.
+  # and trimmed, or nil when it is not there or blank. Read as LilyPond reads
+  # it (ScoreHeader, #468): `title` is not `subtitle`'s end.
   static def header_field(source, field)
-    found = Regex.capture("\\\\header\\s*\\{[^}]*?#{field}\\s*=\\s*\"(?P<value>[^\"]*)\"", source.to_s)
+    found = ScoreHeader.field(source, field)
     return nil if found.nil?
 
-    value = Score.one_line(found["value"])
+    value = Score.one_line(found)
     value.blank? ? nil : value
   end
 
@@ -303,6 +304,34 @@ class Score < Model
     done
   end
 
+  # The kept titles their source's \header disagrees with (#468: a
+  # `subtitle` was read as the title before), each given its source's: the
+  # scores' and their versions', `batch` at a time, their times and revision
+  # untouched. A source with no title keeps the title it has. The
+  # migration's repair; answers how many were set right.
+  static def repair_titles(batch = 200)
+    Score.repair_titles_of(Score, batch) + Score.repair_titles_of(ScoreVersion, batch)
+  end
+
+  static def repair_titles_of(model, batch)
+    fixed = 0
+    after = ""
+    while true
+      query = model.where("doc._key > @after", {"after": after}).select("source", "title")
+      rows = query.order("_key", "asc").limit(batch).all
+      return fixed if rows.length == 0
+
+      rows.each do |row|
+        title = Score.title_in(row.source)
+        unless title.nil? || title == row.title
+          model.where("doc._key == @key", {"key": row._key}).update_all({"title": title})
+          fixed = fixed + 1
+        end
+      end
+      after = rows[rows.length - 1]._key
+    end
+  end
+
   static def backfill_batch(batch)
     Score.where("doc.composer == null", {}).select("source").limit(batch).all
   end
@@ -313,15 +342,9 @@ class Score < Model
   static def with_title(source, title)
     clean = title.to_s.replace("\"", "").replace("\\", "").trim
     clean = SCORE_UNTITLED if clean.blank?
-    if Score.title_in(source).nil? && !Regex.matches("\\\\header\\s*\\{", source.to_s)
-      return "\\header { title = \"#{clean}\" }\n" + source.to_s
-    end
+    return "\\header { title = \"#{clean}\" }\n" + source.to_s unless ScoreHeader.any?(source)
 
-    if Regex.matches("\\\\header\\s*\\{[^}]*?title\\s*=", source.to_s)
-      return Regex.replace("(\\\\header\\s*\\{[^}]*?title\\s*=\\s*)\"[^\"]*\"", source.to_s, "${1}\"#{clean}\"")
-    end
-
-    Regex.replace("\\\\header\\s*\\{", source.to_s, "\\header { title = \"#{clean}\"")
+    ScoreHeader.replace(source, "title", clean) ?? ScoreHeader.insert(source, "title", clean)
   end
 
   # The score `user` starts from a blank page.

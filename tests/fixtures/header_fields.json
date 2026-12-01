@@ -1,0 +1,122 @@
+[
+ [
+  "the bug (#468): the subtitle first",
+  "\\header {\n  subtitle = \"Scherzo\"\n  title = \"Tonnerre et Éclairs\"\n}\n{ c'4 }",
+  "title",
+  "Tonnerre et Éclairs"
+ ],
+ [
+  "subsubtitle and pdftitle are not the title",
+  "\\header { subsubtitle = \"Op. 2\" pdftitle = \"pdf\" subtitle = \"S\" title = \"Real\" }",
+  "title",
+  "Real"
+ ],
+ [
+  "a subtitle alone is no title",
+  "\\header { subtitle = \"Scherzo\" }\n{ c'4 }",
+  "title",
+  null
+ ],
+ [
+  "the subtitle read for itself",
+  "\\header { title = \"T\" subtitle = \"Scherzo\" }",
+  "subtitle",
+  "Scherzo"
+ ],
+ [
+  "title= without spaces",
+  "\\header{title=\"Tight\"}",
+  "title",
+  "Tight"
+ ],
+ [
+  "escaped quotes stay in the title",
+  "\\header { title = \"The \\\"Moon\\\" song\" }",
+  "title",
+  "The \"Moon\" song"
+ ],
+ [
+  "an escaped backslash",
+  "\\header { title = \"A\\\\B\" }",
+  "title",
+  "A\\B"
+ ],
+ [
+  "no header",
+  "{ c'4 d' }",
+  "title",
+  null
+ ],
+ [
+  "no title in the header",
+  "\\header { composer = \"Bach\" }",
+  "title",
+  null
+ ],
+ [
+  "a title in a line comment",
+  "\\header {\n  % title = \"Old name\"\n  subtitle = \"S\"\n  title = \"New name\"\n}",
+  "title",
+  "New name"
+ ],
+ [
+  "a title in a block comment",
+  "\\header { %{ title = \"Gone\" %} title = \"Kept\" }",
+  "title",
+  "Kept"
+ ],
+ [
+  "a whole header commented out",
+  "% \\header { title = \"Draft\" }\n\\header { title = \"Final\" }",
+  "title",
+  "Final"
+ ],
+ [
+  "the word title inside another field's string",
+  "\\header { dedication = \"title = \\\"no\\\"\" title = \"Yes\" }",
+  "title",
+  "Yes"
+ ],
+ [
+  "a title inside a markup is not the header's",
+  "\\header { subtitle = \\markup { \\italic { title = \"inner\" } } title = \"Outer\" }",
+  "title",
+  "Outer"
+ ],
+ [
+  "the instrument is not the title",
+  "\\header { instrument = \"Flute\" title = \"Sonata\" }",
+  "instrument",
+  "Flute"
+ ],
+ [
+  "a markup title gives no plain title",
+  "\\header { title = \\markup { \\bold \"Big\" } }",
+  "title",
+  null
+ ],
+ [
+  "the first header naming it",
+  "\\header { composer = \"C\" }\n\\score { { c'4 } \\header { piece = \"P\" title = \"In score\" } }",
+  "title",
+  "In score"
+ ],
+ [
+  "a brace in a string does not end the header",
+  "\\header { subtitle = \"a } b\" title = \"After brace\" }",
+  "title",
+  "After brace"
+ ],
+ [
+  "a header in a string is no header",
+  "x = \"\\\\header { title = \\\"Fake\\\" }\"\n\\header { title = \"Real one\" }",
+  "title",
+  "Real one"
+ ],
+ [
+  "the composer, after an arranger",
+  "\\header { arranger = \"A\" composer = \"Bach\" }",
+  "composer",
+  "Bach"
+ ]
+]

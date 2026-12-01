@@ -215,9 +215,9 @@ class ScoreSvg
         end.length
       end
     end
-    found = Regex.capture("\\\\header\\s*\\{[^}]*?composer\\s*=\\s*\"(?P<composer>[^\"]*)\"", src.to_s)
+    composer = Score.composer_in(src)
     words = []
-    words.push("By #{found["composer"].trim}.") unless found.nil? || found["composer"].blank?
+    words.push("By #{composer}.") unless composer.nil?
     words.push("#{ScoreSvg.count(staves.length, "staff", "staves")}, #{ScoreSvg.count(bars, "bar", "bars")}.")
     staves.each_with_index do |staff, k|
       notes = ScoreSvg.count(staff["notes"], "note", "notes")

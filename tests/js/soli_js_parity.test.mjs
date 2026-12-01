@@ -25,3 +25,9 @@ test("parity: a source's paper is named as the read page names it (tests/fixture
   const cases = JSON.parse(readFileSync(new URL("tests/fixtures/paper_labels.json", root), "utf8"));
   for (const [source, label] of cases) assert.equal(M.paperLabel(source), label, source);
 });
+
+test("parity: a header's fields are read as the server reads them (tests/fixtures/header_fields.json, #468)", async () => {
+  const { headerField } = await import("../../public/eui-score/header-fields.js");
+  const cases = JSON.parse(readFileSync(new URL("tests/fixtures/header_fields.json", root), "utf8"));
+  for (const [why, source, field, value] of cases) assert.equal(headerField(source, field), value, why);
+});

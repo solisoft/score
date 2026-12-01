@@ -12,6 +12,16 @@ class Changelog
     [
       {"date": "2026-12-01", "entries": [
         {
+          "area": "site",
+          "title": "A score is named after its title, not its subtitle",
+          "text": "A score whose header gave its subtitle before its title, as the editor can write it, was "
+          + "listed under its subtitle: \"Tonnerre et Éclairs\" showed as \"Scherzo\" in Your scores (#468). "
+          + "The title is now read as LilyPond reads it, never inside subtitle, subsubtitle or a comment, "
+          + "and a title with quotes in it keeps them. The scores and versions already named wrongly take "
+          + "their own title back.",
+          "app": true
+        },
+        {
           "area": "engine",
           "title": "Two voices' ties no longer cross",
           "text": "When the upper voice holds a low note under the lower voice's note just above it, as "
