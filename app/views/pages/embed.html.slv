@@ -245,7 +245,8 @@ function Score({ source }) {
         <p>
           The module is built from the <code>eui-score</code> crate by <code>wasm/build.sh</code>
           (<code>wasm-bindgen</code>, target <code>wasm32-unknown-unknown</code>): the same code EUI's
-          <code>score()</code> widget and Soli's native functions call.
+          <code>score()</code> widget and Soli's native functions call. Embedding it in a commercial product or looking
+          for the full Studio SDK? See <a href="<%= lp(licensing_path()) %>">Commercial licensing</a>.
         </p>
       </section>
 

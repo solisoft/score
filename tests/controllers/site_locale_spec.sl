@@ -85,6 +85,7 @@ describe("The site in two languages") do
       ["/fr/guide", "Guide · Score"],
       ["/fr/syntax", "Syntaxe · Score"],
       ["/fr/embed", "Intégrer · Score"],
+      ["/fr/licensing", "Licences · Score"],
       ["/fr/limits", "Limites · Score"],
       ["/fr/claude", "Score dans Claude · Score"],
       ["/fr/changelog", "Nouveautés · Score"],

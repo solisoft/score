@@ -56,6 +56,7 @@
         <a class="btn btn-ghost" href="<%= lp(guide_path()) %>"><%= t("home.the_guide") %></a>
         <a class="btn btn-ghost" href="<%= lp(syntax_path()) %>"><%= t("home.the_syntax") %></a>
         <a class="btn btn-ghost" href="<%= lp(embed_path()) %>"><%= t("home.embed_it") %></a>
+        <a class="btn btn-ghost" href="<%= lp(licensing_path()) %>"><%= t("home.licensing_link") %></a>
         <a class="dev-more" href="<%= lp(examples_path()) %>"><%= t("home.examples", {"n": example_count}) %> →</a>
       </div>
     </div>

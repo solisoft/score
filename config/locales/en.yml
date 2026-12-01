@@ -8,6 +8,7 @@ en:
     syntax: "Syntax"
     examples: "Examples"
     embed: "Embed"
+    licensing: "Licensing"
     limits: "Limits"
     claude: "Score in Claude"
     benchmark: "Benchmark"
@@ -34,6 +35,9 @@ en:
     embed:
       title: "Embed"
       description: "Scores on any website: one script, one <score-sheet> tag, nothing to install."
+    licensing:
+      title: "Licensing"
+      description: "Commercial licensing for eui-score (WebAssembly & Rust) and the Score Studio SDK: LilyPond-grade engraving in your product, zero servers."
     claude:
       title: "Score in Claude"
       description: "Connect Claude to Score: it writes, reads and changes your scores, and reads photos of scores."
@@ -112,6 +116,7 @@ en:
     the_guide: "The guide"
     the_syntax: "The syntax"
     embed_it: "Embed it"
+    licensing_link: "Commercial licensing"
     examples: "The {n} examples"
     free: "Free"
     free_title: "Free, all of it."

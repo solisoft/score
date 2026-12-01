@@ -96,6 +96,30 @@ describe("PagesController") do
       assert_contains(body, "id=\"embed-data\">{\"v\":\"#{ScoreAssets.version}\"}</script>")
       assert_contains(body, "await import(`/eui-score/eui-score.js?v=${v}`)")
       assert_contains(body, "<score-editor id=\"embed-editor\">")
+      assert_contains(body, "href=\"/licensing\"")
+    end
+  end
+
+  describe("GET /licensing") do
+    test("shows the live WebAssembly proof, the three commercial tiers, the pilot and the comparison") do
+      response = get("/licensing")
+      assert_eq(res_status(response), 200)
+      body = res_body(response)
+      assert_contains(body, "LilyPond-grade engraving in your product")
+      assert_contains(body, "<score-sheet id=\"licensing-sheet\"")
+      assert_contains(body, "/examples/ensembles/string-quartet/source.ly")
+      assert_contains(body, "id=\"licensing-data\"")
+      assert_contains(body, "\"v\":\"#{ScoreAssets.version}\"")
+      assert_contains(body, "data-tier=\"embed\"")
+      assert_contains(body, "data-tier=\"studio\"")
+      assert_contains(body, "data-tier=\"enterprise\"")
+      assert_contains(body, "90-day paid pilot")
+      assert_contains(body, "GNU AGPL 3.0")
+      assert_contains(body, "@solisoft/eui-score")
+      assert_contains(body, "href=\"/benchmark\"")
+      assert_contains(body, "VexFlow")
+      assert_contains(body, "OpenSheetMusicDisplay")
+      assert_contains(body, "mailto:#{Licensing.email}")
     end
 
     test("names the modules it starts with at once, and the engraver, but not the model (#1101)") do
@@ -256,7 +280,7 @@ describe("PagesController") do
       ["/app", "/guide", "/changelog"].each do |path|
         assert_contains(links, "href=\"#{path}\"")
       end
-      ["/syntax", "/examples", "/embed", "/limits", "/playground", "/claude"].each do |path|
+      ["/syntax", "/examples", "/embed", "/licensing", "/limits", "/playground", "/claude"].each do |path|
         assert_not(links.includes?("href=\"#{path}\""), "#{path} is in the footer, not the header")
       end
       assert_not(links.includes?("nav-cta"), "no button among the links")
@@ -269,6 +293,7 @@ describe("PagesController") do
         "/syntax",
         "/examples",
         "/embed",
+        "/licensing",
         "/limits",
         "/claude"
       ]
@@ -279,7 +304,7 @@ describe("PagesController") do
     end
 
     test("marks Guide as the page for the guide, the syntax, embedding and the limits, and nothing else") do
-      ["/guide", "/syntax", "/embed", "/limits", "/claude"].each do |path|
+      ["/guide", "/syntax", "/embed", "/licensing", "/limits", "/claude"].each do |path|
         assert_contains(res_body(get(path)), "<a href=\"/guide\" aria-current=\"page\">Guide</a>")
       end
       examples = res_body(get("/examples"))

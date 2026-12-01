@@ -8,6 +8,7 @@ fr:
     syntax: "Syntaxe"
     examples: "Exemples"
     embed: "Intégrer"
+    licensing: "Licences"
     limits: "Limites"
     claude: "Score dans Claude"
     benchmark: "Banc d'essai"
@@ -34,6 +35,9 @@ fr:
     embed:
       title: "Intégrer"
       description: "Des partitions sur n'importe quel site : un script, une balise <score-sheet>, rien à installer."
+    licensing:
+      title: "Licences"
+      description: "Licences commerciales pour eui-score (WebAssembly et Rust) et le SDK Studio : gravure de niveau LilyPond dans votre produit, sans serveur."
     claude:
       title: "Score dans Claude"
       description: "Connectez Claude à Score : il écrit, lit et modifie vos partitions, et lit les photos de partitions."
@@ -112,6 +116,7 @@ fr:
     the_guide: "Le guide"
     the_syntax: "La syntaxe"
     embed_it: "L'intégrer"
+    licensing_link: "Licences commerciales"
     examples: "Les {n} exemples"
     free: "Gratuit"
     free_title: "Gratuit, entièrement."

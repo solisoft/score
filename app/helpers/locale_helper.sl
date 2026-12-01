@@ -11,6 +11,7 @@ def _localized_path?(path)
     "/guide",
     "/syntax",
     "/embed",
+    "/licensing",
     "/limits",
     "/claude",
     "/changelog",

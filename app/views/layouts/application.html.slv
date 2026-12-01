@@ -47,7 +47,8 @@
     <% app_path = app_open?() ? app_home_path() : playground_path() %>
     <% nav_items = [[t("nav.app"), app_path, [app_path]], [t("nav.sections"), sections_path(), [sections_path()]],
                     [t("nav.guide"), lp(guide_path()),
-                     [lp(guide_path()), lp(syntax_path()), lp(embed_path()), lp(limits_path()), lp(claude_path())]],
+                     [lp(guide_path()), lp(syntax_path()), lp(embed_path()), lp(licensing_path()),
+                      lp(limits_path()), lp(claude_path())]],
                     [t("nav.changelog"), lp(changelog_path()), [lp(changelog_path())]]] %>
     <header class="site-header">
         <div class="wrap">
@@ -94,6 +95,7 @@
                 <a href="<%= lp(syntax_path()) %>"><%= t("nav.syntax") %></a>
                 <a href="<%= lp(examples_path()) %>"><%= t("nav.examples") %></a>
                 <a href="<%= lp(embed_path()) %>"><%= t("nav.embed") %></a>
+                <a href="<%= lp(licensing_path()) %>"><%= t("nav.licensing") %></a>
                 <a href="<%= lp(limits_path()) %>"><%= t("nav.limits") %></a>
                 <a href="<%= lp(claude_path()) %>"><%= t("nav.claude") %></a>
                 <a href="<%= lp(benchmark_path()) %>"><%= t("nav.benchmark") %></a>

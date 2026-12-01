@@ -32,6 +32,18 @@ class PagesController < Controller
     @_in_language("embed")
   end
 
+  # GET /licensing — commercial licensing for eui-score and the Studio SDK
+  def licensing
+    @eui_version = ScoreAssets.version
+    @licensing_preloads = ScoreAssets.preloads(["eui-score.js"])
+    @contact_email = Licensing.email
+    @samples = Licensing.samples.map do |sample|
+      sample.merge({"src": example_source_path(sample["category"], sample["slug"])})
+    end
+    @_page_texts("licensing")
+    @_in_language("licensing")
+  end
+
   # GET /claude — Score in Claude: the MCP server, installed in Claude Code,
   # claude.ai, Claude Desktop and other MCP clients (#464)
   def claude

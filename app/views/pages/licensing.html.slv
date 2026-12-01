@@ -1,0 +1,345 @@
+<%# Commercial licensing for eui-score and the Studio SDK. %>
+<% mail_demo = "mailto:#{contact_email}?subject=eui-score%20commercial%20licensing%20%E2%80%94%20technical%20demo" %>
+<% mail_embed = "mailto:#{contact_email}?subject=eui-score%20licensing%20%E2%80%94%20Engraver%20Embed" %>
+<% mail_studio = "mailto:#{contact_email}?subject=eui-score%20licensing%20%E2%80%94%20Studio%20SDK" %>
+<% mail_enterprise = "mailto:#{contact_email}?subject=eui-score%20licensing%20%E2%80%94%20Enterprise%20%2F%20OEM" %>
+<% mail_pilot = "mailto:#{contact_email}?subject=eui-score%20licensing%20%E2%80%94%2090-day%20pilot" %>
+<div class="wrap">
+  <header class="page-head licensing-head">
+    <span class="eyebrow">Commercial licensing</span>
+    <h1>LilyPond-grade engraving in your product — zero servers.</h1>
+    <p class="lead">
+      <strong>eui-score</strong> is a Rust music engraver compiled to WebAssembly (~640 KB gzipped) paired with a
+      complete browser score studio: SVG engraving, vector PDF, MIDI playback, MusicXML round-trips, microphone
+      practice and deterministic validation for AI pipelines. Dual-licensed under <strong>GNU AGPL 3.0</strong> or a
+      <strong>commercial licence</strong> — embed it in your web, desktop or mobile product without running a single
+      engraving server.
+    </p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="<%= mail_demo %>">Book a 20-min technical demo</a>
+      <a class="btn btn-ghost" href="<%= playground_path() %>">Try the live studio</a>
+      <a class="btn btn-ghost" href="#tiers">See licensing tiers</a>
+    </div>
+    <p class="hero-note">
+      Built for MusicTech, EdTech, sheet-music publishers and music AI teams. One Rust engine in the browser and on the server.
+    </p>
+  </header>
+
+  <section class="licensing-section" id="live">
+    <div class="licensing-proof-head">
+      <div>
+        <span class="eyebrow">Live in your browser</span>
+        <h2>Engraved on your machine, just now</h2>
+      </div>
+      <p class="muted licensing-metrics" id="licensing-metrics" aria-live="polite">Loading WebAssembly engraver…</p>
+    </div>
+
+    <div class="licensing-controls">
+      <div class="pills" role="group" aria-label="Sample scores">
+        <% for sample, i in samples %>
+          <button
+            type="button"
+            class="pill licensing-sample"
+            data-licensing-src="<%= sample["src"] %>"
+            data-licensing-title="<%= sample["label_en"] %>"
+            data-licensing-file="<%= sample["file"] %>"
+            aria-pressed="<%= i == 0 ? "true" : "false" %>"
+          ><%= sample["label_en"] %></button>
+        <% end %>
+      </div>
+      <div class="licensing-exports">
+        <button type="button" class="score-btn" id="licensing-pdf">Generate PDF locally</button>
+        <button type="button" class="score-btn" id="licensing-midi">Generate MIDI locally</button>
+      </div>
+    </div>
+
+    <div class="score-sheet">
+      <score-sheet id="licensing-sheet" staff-space="6.5" src="<%= samples[0]["src"] %>"></score-sheet>
+    </div>
+    <p class="muted licensing-footnote">
+      No backend rendered this page's score. Click a piece above to measure client-side layout time, or click PDF / MIDI
+      to generate print-ready files directly in WebAssembly.
+    </p>
+  </section>
+
+  <section class="licensing-section" id="tiers">
+    <span class="eyebrow">Licensing tiers</span>
+    <h2>Simple annual licenses, built for product teams</h2>
+    <p class="lead">
+      Replace 12–18 months of music notation R&amp;D with a tested engine maintained by its author. Every tier is
+      self-hostable, works offline, and requires zero runtime calls back to Solisoft.
+    </p>
+
+    <div class="licensing-grid">
+      <section class="pricing-plan" data-tier="embed">
+        <span class="licensing-tag">Viewer &amp; API</span>
+        <h3>Engraver Embed</h3>
+        <p class="pricing-price">€6,000 <small>/ year</small></p>
+        <p class="muted">For learning platforms, music blogs, catalogs and read-only apps.</p>
+        <ul>
+          <li><code>@solisoft/eui-score</code> package (ESM + WebAssembly + TypeScript <code>.d.ts</code>, browser &amp; Node SSR)</li>
+          <li><code>&lt;score-sheet&gt;</code> element and JS API: <code>render</code>, <code>toPdf</code>, <code>toMidi</code>, <code>check</code>, <code>fromMusicXML</code>, <code>play</code></li>
+          <li>Commercial licence (no AGPL 3.0 source-disclosure obligation), self-hosted, no branding required</li>
+          <li>Ongoing engine releases &amp; direct email support from the author</li>
+        </ul>
+        <div class="pricing-actions">
+          <a class="btn btn-ghost" href="<%= mail_embed %>">Request Embed license</a>
+        </div>
+      </section>
+
+      <section class="pricing-plan pricing-pro" data-tier="studio">
+        <span class="licensing-tag licensing-tag-accent">Most popular</span>
+        <h3>Studio SDK</h3>
+        <p class="pricing-price">€18,000 <small>/ year</small></p>
+        <p class="muted">For products where musicians write, edit, play and practise scores.</p>
+        <ul>
+          <li>Everything in <strong>Engraver Embed</strong></li>
+          <li>Full browser score editor: mouse &amp; keyboard entry, piano roll, mixer, undo &amp; merge</li>
+          <li>MusicXML &amp; MIDI import/export, repeats, transposing parts, cues &amp; divisi</li>
+          <li>Sampled playback &amp; microphone practice mode</li>
+          <li>Integration kickoff with the author (up to 4 hours) &amp; priority bug fixes</li>
+        </ul>
+        <div class="pricing-actions">
+          <a class="btn btn-primary" href="<%= mail_studio %>">Request Studio SDK</a>
+        </div>
+      </section>
+
+      <section class="pricing-plan" data-tier="enterprise">
+        <span class="licensing-tag">OEM &amp; Custom</span>
+        <h3>Enterprise &amp; OEM</h3>
+        <p class="pricing-price">From €30,000 <small>/ year</small></p>
+        <p class="muted">For sheet-music publishers, DAWs, hardware makers and funded AI teams.</p>
+        <ul>
+          <li>Everything in <strong>Studio SDK</strong></li>
+          <li>Native Rust crate (<code>eui-score</code>) for server, desktop and mobile parity</li>
+          <li>72-hour SLA on catalog engraving and MusicXML edge cases</li>
+          <li>Custom notation rules &amp; dedicated MCP server / CLI integration for AI and OMR pipelines</li>
+          <li>Multi-product / OEM distribution rights &amp; source escrow option</li>
+        </ul>
+        <div class="pricing-actions">
+          <a class="btn btn-ghost" href="<%= mail_enterprise %>">Talk to engineering</a>
+        </div>
+      </section>
+    </div>
+
+    <div class="callout licensing-pilot">
+      <p>
+        <strong>90-day paid pilot — €3,000 (100% credited toward Year 1).</strong>
+        Test <code>eui-score</code> and the Studio SDK directly on your own MusicXML or LilyPond catalog with guided
+        integration from the author before signing an annual agreement.
+        <a href="<%= mail_pilot %>">Start a pilot →</a>
+      </p>
+    </div>
+  </section>
+
+  <section class="licensing-section" id="compare">
+    <span class="eyebrow">Engineering comparison</span>
+    <h2>How eui-score compares</h2>
+    <p class="lead">
+      An honest look at the trade-offs versus the three options teams usually evaluate first. Once loaded, eui-score
+      engraves 2.3–3× faster than OpenSheetMusicDisplay and 3.5–5× faster than VexFlow — see the
+      <a href="<%= lp(benchmark_path()) %>">full measured benchmark</a> with side-by-side renders and methodology.
+    </p>
+    <div class="table-scroll">
+      <table class="ref-table">
+        <thead>
+          <tr>
+            <th>Capability</th>
+            <th>eui-score (WASM / Rust)</th>
+            <th>VexFlow</th>
+            <th>OpenSheetMusicDisplay</th>
+            <th>Server-side LilyPond</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Engraving quality</strong></td>
+            <td>Emmentaler glyphs, optical spacing, multi-voice slurs, beams &amp; collision avoidance</td>
+            <td>Low-level drawing primitives; layout and collision logic built by your team</td>
+            <td>Good MusicXML rendering; limited fine engraving control</td>
+            <td>Gold standard for print</td>
+          </tr>
+          <tr>
+            <td><strong>Server cost</strong></td>
+            <td><strong>€0</strong> — runs 100% in the browser</td>
+            <td>€0 — runs in the browser</td>
+            <td>€0 — runs in the browser</td>
+            <td>High — sandboxed worker fleet, queue &amp; CPU bill</td>
+          </tr>
+          <tr>
+            <td><strong>Interactive editing</strong></td>
+            <td>Built-in Studio SDK + hit-tested noteheads, piano roll &amp; undo</td>
+            <td>Build from scratch</td>
+            <td>Viewer-focused; editing requires custom layer</td>
+            <td>None (batch compile only)</td>
+          </tr>
+          <tr>
+            <td><strong>Vector PDF &amp; MIDI</strong></td>
+            <td>Built in, generated client-side in WebAssembly</td>
+            <td>Requires external PDF &amp; MIDI stack</td>
+            <td>Requires external PDF &amp; playback stack</td>
+            <td>Built in, server-side only</td>
+          </tr>
+          <tr>
+            <td><strong>AI / LLM pipelines</strong></td>
+            <td>Human-readable LilyPond, deterministic <code>check()</code> &amp; <code>reading()</code> in WASM/Rust (ready for any agent or MCP server)</td>
+            <td>JS API calls — verbose for LLMs</td>
+            <td>Verbose XML — token-heavy and fragile for LLMs</td>
+            <td>Good syntax, slow &amp; unsafe to run untrusted</td>
+          </tr>
+          <tr>
+            <td><strong>Footprint &amp; parity</strong></td>
+            <td>~640 KB gzipped WASM (cached once), 0 npm deps; same Rust crate on server</td>
+            <td>~390 KB gzipped JS; browser-only</td>
+            <td>~375 KB gzipped JS; browser-only</td>
+            <td>Hundreds of MB container image; server-only</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="licensing-section" id="ai">
+    <div class="licensing-two-col">
+      <div class="prose">
+        <span class="eyebrow">Music AI &amp; OMR</span>
+        <h2>Deterministic grounding for AI music tools</h2>
+        <p>
+          Large language models and optical music recognition pipelines routinely hallucinate rhythms, bar lengths and
+          impossible notation. Shipping broken MusicXML straight to users destroys trust.
+        </p>
+        <p>
+          Because <strong>eui-score</strong> reads compact LilyPond source and exposes deterministic validation
+          (<code>check()</code> and <code>reading()</code>), your agent or OMR pipeline can verify every generated bar
+          in milliseconds, loop on exact character-level error messages, and hand the user a clean interactive score
+          ready to edit, play and print.
+        </p>
+        <p>
+          These validation functions live inside the WASM module and Rust crate itself, with no backend dependency —
+          wrap them in your own Node, Python or Rust agent tool, or see a live reference implementation on the
+          <a href="<%= lp(claude_path()) %>">Score in Claude</a> page.
+        </p>
+      </div>
+      <div class="licensing-card-box">
+        <h3>Drop-in browser &amp; Node integration</h3>
+<pre class="code-block"><code>import { render, toPdf, toMidi, check, fromMusicXML }
+  from "@solisoft/eui-score";
+
+const source = await fromMusicXML(xmlBytes);
+const error = await check(source);
+if (!error) {
+  sheet.innerHTML = await render(source, { width: 760, staffSpace: 7 });
+  const pdf  = await toPdf(source);
+  const midi = await toMidi(source);
+}</code></pre>
+        <p class="muted">
+          Zero runtime dependencies, full TypeScript definitions, React &amp; Vue demos included, and Node SSR support.
+          See the <a href="<%= lp(embed_path()) %>">Embed reference</a> and
+          <a href="<%= lp(benchmark_path()) %>">Benchmark</a>.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="licensing-section prose" id="questions">
+    <span class="eyebrow">Questions</span>
+    <h2>Licensing terms, in plain words</h2>
+
+    <h3>Why is score.solisoft.net free if licensing is paid?</h3>
+    <p>
+      The web app at score.solisoft.net is free for musicians to write, practise and share scores. Commercial licensing
+      funds ongoing development of the <code>eui-score</code> Rust engine and Studio SDK for companies embedding them
+      inside proprietary products.
+    </p>
+
+    <h3>How does the AGPL 3.0 / commercial dual licence work?</h3>
+    <p>
+      Score and <code>eui-score</code> are offered under the <strong>GNU AGPL 3.0 or later</strong> or a
+      <strong>commercial licence</strong>. Under AGPL 3.0 you may use and host the code if your entire application's
+      source is also published under AGPL 3.0. A commercial licence removes that obligation for closed-source products,
+      proprietary SaaS and OEM distribution, and adds commercial support and priority fixes on your catalog's edge
+      cases. Earlier versions published up to commit <code>8d6367a</code> remain under MIT; third-party components keep
+      their own licences (see <code>NOTICE.md</code>).
+    </p>
+
+    <h3>Can we self-host everything for GDPR or offline use?</h3>
+    <p>
+      Yes. Every licensed build is delivered as static assets (ESM + WebAssembly) and, on Enterprise, the Rust crate
+      itself. Nothing is sent to Solisoft servers: your users' scores stay on your infrastructure and in their browser.
+    </p>
+
+    <h3>How do contracting and invoicing work?</h3>
+    <p>
+      Contracts are issued by Solisoft (French SAS) with a short, readable 3-page license agreement in English.
+      Invoicing is available in EUR or USD by wire transfer or card, with EU reverse-charge VAT when applicable.
+    </p>
+  </section>
+
+  <section class="cta-band">
+    <h2>Send us 2 or 3 scores from your catalog</h2>
+    <p class="lead">
+      In a 20-minute engineering call we will engrave your real pieces live, review edge cases honestly, and map out
+      integration for your stack.
+    </p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="<%= mail_demo %>">Book a technical demo</a>
+      <a class="btn btn-ghost" href="<%= lp(embed_path()) %>">Read the embed docs</a>
+    </div>
+    <p class="hero-note">Direct engineering contact: <a href="mailto:<%= contact_email %>"><%= contact_email %></a></p>
+  </section>
+</div>
+
+<%- partial("shared/module_preloads", {"preloads": licensing_preloads}) %>
+<%# Data beside the script so the inline module text stays static for CSP (#544). %>
+<%- page_data("licensing-data", {
+  "v": eui_version,
+  "ready": "Engraved in your browser in {ms} ms · 0 server calls · vector SVG",
+  "loading": "Engraving in WebAssembly…"
+}) %>
+<script type="module">
+  const dataEl = document.getElementById("licensing-data");
+  if (dataEl) {
+    const cfg = JSON.parse(dataEl.textContent);
+    const sheet = document.getElementById("licensing-sheet");
+    const metrics = document.getElementById("licensing-metrics");
+    const buttons = Array.from(document.querySelectorAll("[data-licensing-src]"));
+    let activeTitle = buttons[0]?.dataset.licensingTitle || "Score";
+    let activeFile = buttons[0]?.dataset.licensingFile || "score";
+
+    if (sheet && metrics) {
+      sheet.addEventListener("render", (event) => {
+        const ms = Math.max(1, Math.round(event.detail?.ms ?? 0));
+        metrics.textContent = cfg.ready.replace("{ms}", String(ms));
+      });
+    }
+
+    const { toPdf, toMidi, download } = await import(`/eui-score/eui-score.js?v=${cfg.v}`);
+
+    buttons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!sheet) return;
+        buttons.forEach((other) => other.setAttribute("aria-pressed", other === btn ? "true" : "false"));
+        activeTitle = btn.dataset.licensingTitle || "Score";
+        activeFile = btn.dataset.licensingFile || "score";
+        if (metrics) metrics.textContent = cfg.loading;
+        sheet.setAttribute("src", btn.dataset.licensingSrc);
+      });
+    });
+
+    const pdfBtn = document.getElementById("licensing-pdf");
+    if (pdfBtn && sheet) {
+      pdfBtn.addEventListener("click", async () => {
+        if (!sheet.source) return;
+        download(await toPdf(sheet.source, activeTitle), `${activeFile}.pdf`, "application/pdf");
+      });
+    }
+
+    const midiBtn = document.getElementById("licensing-midi");
+    if (midiBtn && sheet) {
+      midiBtn.addEventListener("click", async () => {
+        if (!sheet.source) return;
+        download(await toMidi(sheet.source), `${activeFile}.mid`, "audio/midi");
+      });
+    }
+  }
+</script>

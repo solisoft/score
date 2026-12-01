@@ -12,6 +12,7 @@ const SITE_LOCALIZED = [
   "/guide",
   "/syntax",
   "/embed",
+  "/licensing",
   "/limits",
   "/claude",
   "/changelog",
