@@ -77,6 +77,7 @@ get("/examples/:category/:slug/score.pdf", "examples#pdf", name: "example_pdf")
 get("/examples/:category/:slug/preview.svg", "examples#preview", name: "example_preview")
 get("/examples/:category/:slug/source.ly", "examples#source", name: "example_source")
 
+get("/hero/scores/:slug", "home#hero_score", name: "hero_score")
 get("/playground", "playground#show", name: "playground")
 
 # The score-writing app: accounts and saved scores, in SoliDB.

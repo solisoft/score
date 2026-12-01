@@ -86,3 +86,33 @@ test("playing: a note with grace notes after it, or a trill, is lit while the MI
   const onsets = onsetSeconds(midi(M.toLilyPond(s, { unfold: true }).source, 100, 4, 0));
   assert.ok(onsets.some((h) => Math.abs(h - 0.9) < 1e-3) && onsets.filter((h) => h > 2.4 && h < 4.8).length > 10, `${onsets}`);
 });
+
+test("playing: a note with a mordent or a prall is lit while the MIDI strikes its ornament (#1085)", () => {
+  const s = read("\\relative c'' { c4\\prall d\\mordent e2\\turn | c1 }");
+  const passes = M.playback(s);
+  const at = M.starts(s.staves[0]);
+  // At 100 a quarter: each ornamented note lit to its end, as a trill is.
+  assert.deepEqual(M.heardUntil(s, passes, 0, 0, at[0]).map((x) => +x.toFixed(6)), [0.6]);
+  assert.deepEqual(M.heardUntil(s, passes, 0, 1, at[1]).map((x) => +x.toFixed(6)), [1.2]);
+  assert.deepEqual(M.heardUntil(s, passes, 0, 2, at[2]).map((x) => +x.toFixed(6)), [2.4]);
+  assert.deepEqual(M.heardUntil(s, passes, 0, 3, at[3]), M.heardAt(s, passes, 0, 3, at[3]));
+  const onsets = onsetSeconds(midi(M.toLilyPond(s, { unfold: true }).source, 100, 4, 0));
+  assert.ok(onsets.filter((h) => h > 0 && h < 0.6).length > 0, `the prall strikes again inside its note: ${onsets}`);
+});
+
+test("musicxml: a forced or a cautionary accidental and an appoggiatura go out and come back (#1085)", () => {
+  const s = read("\\relative c'' { fis4 f! g fis? | \\appoggiatura b8 a2 \\acciaccatura b8 a2 }");
+  const xml = X.toMusicXML(s);
+  assert.match(xml, /<accidental>natural<\/accidental>/);
+  assert.match(xml, /<accidental cautionary="yes" parentheses="yes">sharp<\/accidental>/);
+  assert.equal((xml.match(/<accidental/g) ?? []).length, 2, "only the forced and the cautionary ones");
+  assert.match(xml, /<grace steal-time-following="50"\/>/);
+  const back = M.toLilyPond(read(X.fromMusicXML(xml).source)).source;
+  assert.match(back, /f''!4/);
+  assert.match(back, /fis''\?4/);
+  assert.match(back, /\\appoggiatura b''8/);
+  assert.match(back, /\\acciaccatura b''8/);
+  // Another program's file writes every accidental it draws: none of them is forced.
+  const theirs = xml.replace("<software>eui-score</software>", "<software>MuseScore</software>");
+  assert.doesNotMatch(M.toLilyPond(read(X.fromMusicXML(theirs).source)).source, /[!?]\d/);
+});

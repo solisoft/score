@@ -6297,13 +6297,16 @@ export function heardAt(score, passes, s, i, t = starts(score.staves[s])[i]) {
 /**
  * Until when lane `s`'s note `i` is struck again, on each pass through its
  * bar: when it is heard (heardAt), or — for a note whose MIDI plays more than
- * its one stroke, grace notes after it (\\afterGrace) or a trill — its end,
- * every stroke of those being the note's (#415).
+ * its one stroke, grace notes after it (\\afterGrace) or an ornament — its
+ * end, every stroke of those being the note's (#415). eui-score plays every
+ * ornament written out (a trill, a mordent, a turn…), not a trill alone: a
+ * fugue's \\prall was heard and not lit (#1085).
  */
 export function heardUntil(score, passes, s, i, t = starts(score.staves[s])[i]) {
   const ev = score.staves[s].events[i];
   const heard = heardAt(score, passes, s, i, t);
-  if (ev.rest || !(ev.afterGraces?.length || ev.arts.includes("trill"))) return heard;
+  const ornamented = ev.arts.some((a) => ARTICULATION_FAMILIES.ornaments.includes(a));
+  if (ev.rest || !(ev.afterGraces?.length || ornamented)) return heard;
   return heard.map((sec, k) => {
     const p = passesThrough(passes, barAt(score, t))[k];
     return playedAt(score, passes, t)[k] + (ticksOf(ev) / M_TICKS(p.base)) * (60 / p.bpm);

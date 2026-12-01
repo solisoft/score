@@ -12,8 +12,21 @@ class HomeController < Controller
     @feature_groups = HomeFeatures.groups(@features)
     @shot_width = HOME_SHOT_WIDTH
     @shot_height = HOME_SHOT_HEIGHT
+    @hero_scores = HomeHeroScores.previews
     @engraved = ScoreSvg.figure(ScoreLibrary.source_named("syntax/home"), 520, 8)
     @example_count = ScoreLibrary.examples.length
+  end
+
+  # GET /hero/scores/:slug — full-resolution engraving and MIDI for the hero folio lightbox
+  def hero_score
+    score = HomeHeroScores.named(params["slug"])
+    halt(404, "Unknown score") if score.nil?
+
+    {
+      "status": 200,
+      "headers": {"Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=3600"},
+      "body": HomeHeroScores.full(score).to_json
+    }
   end
 
   # GET /health — liveness: the process answers (soli-proxy's slot check)

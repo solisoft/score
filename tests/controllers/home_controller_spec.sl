@@ -50,9 +50,14 @@ describe("HomeController") do
       # The site is free (#699): the note says so, and links to no plan.
       assert_contains(hero, "<p class=\"hero-note\">Free, all of it: no plan, no card.</p>")
       assert_not(hero.contains("/pricing"), "no way to Pricing")
-      # The hero's screenshot comes at once; the others wait to be scrolled to.
-      assert_contains(hero, "images/home/hero-editor.jpg")
-      assert_not(hero.contains("loading=\"lazy\""), "the hero's image is not lazy")
+      # The hero shows the interactive fanned score folio on the right.
+      assert_contains(hero, "data-hero-folio")
+      assert_contains(hero, "Träumerei")
+      assert_contains(hero, "Eine kleine Nachtmusik")
+      assert_contains(hero, "Symphony No. 5")
+      assert_contains(hero, "data-folio-lightbox")
+      assert_eq(hero.split("data-folio-sheet=").length - 1, HomeHeroScores.all.length)
+      assert_not(hero.contains("loading=\"lazy\""), "the hero's folio is not lazy")
       # The old engraver-first page is gone.
       assert_not(body.contains("Scores engraved"))
       assert_not(body.contains("From text to paths, in four steps"))
@@ -274,6 +279,24 @@ describe("HomeController") do
       assert_contains(account, "<a class=\"nav-signin\" href=\"/login\">Sign in</a>")
       assert_contains(account, "<a class=\"nav-cta\" href=\"/signup\">Start free</a>")
       assert_not(account.contains("Open the app"))
+    end
+  end
+
+  describe("GET /hero/scores/:slug") do
+    test("returns the full-resolution engraving and MIDI for a known hero score") do
+      response = get("/hero/scores/traumerei")
+      assert_eq(res_status(response), 200)
+      assert_contains(res_header(response, "Content-Type"), "application/json")
+      assert_eq(res_header(response, "Cache-Control"), "public, max-age=3600")
+      data = res_json(response)
+      assert_eq(data["slug"], "traumerei")
+      assert_eq(data["title"], "Träumerei")
+      assert_contains(data["svg"], "<svg xmlns=\"http://www.w3.org/2000/svg\"")
+      assert(data["midi"].starts_with?("data:audio/midi;base64,"))
+    end
+
+    test("answers 404 for an unknown slug") do
+      assert_eq(res_status(get("/hero/scores/no-such-piece")), 404)
     end
   end
 

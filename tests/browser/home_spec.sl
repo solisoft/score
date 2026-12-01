@@ -9,9 +9,15 @@ describe("The home page, in a browser") do
     wait_for(".hero-app")
     assert_page_path("/")
     assert_eq(evaluate("document.querySelectorAll('section.feature').length"), 8)
-    # The hero's picture is loaded at once, and drawn.
-    assert_eq(evaluate("document.querySelector('.app-shot-hero img').complete"), true)
-    assert(evaluate("document.querySelector('.app-shot-hero img').naturalWidth") > 0, "the hero's picture")
+    # The hero's interactive score folio is engraved and navigable, and opens fullscreen.
+    assert_eq(evaluate("document.querySelectorAll('.folio-sheet-svg svg').length"), 5)
+    assert_eq(evaluate("document.querySelector('[data-hero-folio]').getAttribute('data-folio-index')"), "0")
+    click("[data-folio-next]")
+    assert_eq(evaluate("document.querySelector('[data-hero-folio]').getAttribute('data-folio-index')"), "1")
+    click(".folio-sheet[data-offset='0']")
+    wait_for("[data-folio-lightbox][open] [data-folio-lb-page] svg")
+    click("[data-folio-lb-close]")
+    assert_eq(evaluate("document.querySelector('[data-folio-lightbox]').open"), false)
     click(".feature-index a[href='#together']")
     sleep(0.4)
     click(".site-nav a[href='/changelog']")

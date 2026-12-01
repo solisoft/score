@@ -129,6 +129,9 @@ function spell(quarters) {
 
 const durationText = ({ base, dots }) => `${base}${".".repeat(dots)}`;
 
+/** MusicXML's <accidental> for an alteration. */
+const ACCIDENTAL_SIGNS = { "-2": "flat-flat", "-1": "flat", 0: "natural", 1: "sharp", 2: "double-sharp" };
+
 /** LilyPond's absolute name of a pitch: step letter, alteration, octave marks (c' is middle C, octave 4). */
 function pitchText(step, alter, octave) {
   const accidental = { "-2": "eses", "-1": "es", 1: "is", 2: "isis" }[alter] ?? "";
@@ -786,6 +789,10 @@ function readPart(part, info, first, warnings) {
             alter = Math.sign(alter) * 2;
           }
           pitch = pitchText(STEPS[step], alter, octave);
+          // An accidental forced (cis!) or in parentheses (cis?), in a file this editor wrote: it writes
+          // <accidental> for those alone; other programs write every one they draw (#1085).
+          const sign = kid(note, "accidental");
+          if (info.ours && sign) pitch += sign.attrs.cautionary === "yes" || sign.attrs.parentheses === "yes" ? "?" : "!";
         }
       }
       // The written value: its type and dots, or what its duration spells.
@@ -816,7 +823,7 @@ function readPart(part, info, first, warnings) {
         const list = graces.get(key) ?? [];
         const grace = kid(note, "grace");
         // With its fingering, as a note's.
-        list.push({ pitches: [pitch], marks: [fingeringText(kids(note, "notations"))], value: values[0], slash: grace.attrs.slash === "yes", steal: Number(grace.attrs["steal-time-previous"]) || 0 });
+        list.push({ pitches: [pitch], marks: [fingeringText(kids(note, "notations"))], value: values[0], slash: grace.attrs.slash === "yes", steal: Number(grace.attrs["steal-time-previous"]) || 0, following: Number(grace.attrs["steal-time-following"]) || 0 });
         graces.set(key, list);
         return;
       }
@@ -943,7 +950,8 @@ function readPart(part, info, first, warnings) {
         const written = pending.map(graceText);
         // A fingered grace note is written in braces, where eui-score reads its fingering.
         const fingered = pending.some((g) => g.marks.some(Boolean));
-        const kind = pending.every((g) => g.slash) ? "acciaccatura" : "grace";
+        // An appoggiatura takes its time from the note it leads to (steal-time-following, #1085).
+        const kind = pending.every((g) => g.slash) ? "acciaccatura" : pending.every((g) => g.following > 0) ? "appoggiatura" : "grace";
         lane.push(`\\${kind} ${written.length === 1 && !fingered ? written[0] : `{ ${written.join(" ")} }`}`);
         graces.set(key, []);
       }
@@ -1556,7 +1564,7 @@ function noteXml(lane, item, { voice, staffNo, dur, barLength, interval, drums, 
         // Its fingering: on its note in a chord, else on its first.
         const own = (g.fingers ?? []).filter((f) => (f.head == null ? k === 0 : f.head === p.d));
         const tech = own.map((f) => (f.circled ? `<string>${f.text}</string>` : `<fingering${f.dir < 0 ? ' placement="above"' : f.dir > 0 ? ' placement="below"' : ""}>${f.text}</fingering>`)).join("");
-        out.push(`<note><grace${ev.grace === "acciaccatura" || ev.grace === "slashedGrace" ? ' slash="yes"' : ""}/>${k ? "<chord/>" : ""}${pitchXml(p)}<voice>${voice}</voice><type>${TYPE_OF[g.base] ?? "eighth"}</type>${"<dot/>".repeat(g.dots)}${staffTag}${tech ? `<notations><technical>${tech}</technical></notations>` : ""}</note>`);
+        out.push(`<note><grace${ev.grace === "acciaccatura" || ev.grace === "slashedGrace" ? ' slash="yes"' : ev.grace === "appoggiatura" ? ' steal-time-following="50"' : ""}/>${k ? "<chord/>" : ""}${pitchXml(p)}<voice>${voice}</voice><type>${TYPE_OF[g.base] ?? "eighth"}</type>${"<dot/>".repeat(g.dots)}${staffTag}${tech ? `<notations><technical>${tech}</technical></notations>` : ""}</note>`);
       });
     }
   }
@@ -1590,6 +1598,11 @@ function noteXml(lane, item, { voice, staffNo, dur, barLength, interval, drums, 
     if (p) n.push(instrumentTag(p));
     n.push(`<voice>${voice}</voice>`);
     if (!wholeBar) n.push(type);
+    // An accidental forced (cis!) or in parentheses (cis?): drawn whatever the key and the bar say.
+    const reminder = p && !p.drum ? ((ev.forced ?? []).includes(p.d) ? "" : (ev.cautionary ?? []).includes(p.d) ? ' cautionary="yes" parentheses="yes"' : null) : null;
+    // Its sign as written: a transposing instrument's own alteration, from its <pitch>.
+    const written = reminder != null ? Number(/<alter>(-?\d+)<\/alter>/.exec(pitchXml(p))?.[1] ?? 0) : 0;
+    if (reminder != null) n.push(`<accidental${reminder}>${ACCIDENTAL_SIGNS[written] ?? "natural"}</accidental>`);
     n.push(tm);
     // A stem turned by \\stemUp or \\stemDown; the others as the reader draws them.
     const stem = lane.slice(0, i + 1).findLast((x) => x.ev.stemDir != null)?.ev.stemDir ?? 0;

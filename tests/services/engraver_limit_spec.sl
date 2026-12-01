@@ -12,6 +12,7 @@ const EL_CATEGORIES = [
   "drums",
   "ensembles",
   "guitar",
+  "hero",
   "piano",
   "solos",
   "syntax",
@@ -131,7 +132,7 @@ describe("EngraverLimit") do
 
   test("every piece the site ships, and every section of the library's own, stays within the limits") do
     shipped = el_shipped()
-    assert_eq(shipped.length, 92)
+    assert_eq(shipped.length, 96)
     shipped.each do |path|
       src = File.read(path)
       assert_null(EngraverLimit.of(src), path)

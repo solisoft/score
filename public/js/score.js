@@ -24,6 +24,7 @@
   var WORDS = {
     en: { play: "Play", stop: "Stop", copy: "Copy", copied: "Copied ✓", selected: "Selected: ⌘C / Ctrl+C",
       loading: "Loading the player…", sounds: "Loading the sounds…", once: "(38 MB, once)",
+      loadingScore: "Engraving full score…", scoreFailed: "Could not load the full score.",
       failed: "The player could not be loaded.", playing: "Playing",
       midiFailed: "The MIDI file could not be made: {error}",
       unread: "This piece is written in a way the score editor does not read: its MusicXML and parts are not written from it.",
@@ -33,6 +34,7 @@
       unmoved: "No instrument here is written apart from how it sounds." },
     fr: { play: "Lecture", stop: "Stop", copy: "Copier", copied: "Copié ✓", selected: "Sélectionné : ⌘C / Ctrl+C",
       loading: "Chargement du lecteur…", sounds: "Chargement des sons…", once: "(38 Mo, une fois)",
+      loadingScore: "Gravure de la partition complète…", scoreFailed: "Impossible de charger la partition.",
       failed: "Le lecteur n'a pas pu être chargé.", playing: "Lecture en cours",
       midiFailed: "Le fichier MIDI n'a pas pu être fait : {error}",
       unread: "Cette pièce est écrite d'une façon que l'éditeur de partitions ne lit pas : ni son MusicXML ni ses parties n'en sont écrits.",
@@ -566,6 +568,146 @@
     });
   }
 
+  // ---- Home hero score folio ("feuillet de partitions") & fullscreen lightbox -----
+
+  var folioCache = {};
+
+  function folioSheets(folio) {
+    return Array.prototype.slice.call(folio.querySelectorAll("[data-folio-sheet]"));
+  }
+
+  function folioIndexOf(folio) {
+    return Number(folio.getAttribute("data-folio-index")) || 0;
+  }
+
+  function folioGo(folio, targetIndex, direction) {
+    var sheets = folioSheets(folio);
+    var total = sheets.length;
+    if (!total) return;
+    var prevIndex = folioIndexOf(folio);
+    var nextIndex = ((targetIndex % total) + total) % total;
+    if (nextIndex === prevIndex && direction) return;
+
+    folio.setAttribute("data-folio-settled", "");
+    folio.setAttribute("data-folio-index", String(nextIndex));
+
+    sheets.forEach(function (sheet, i) {
+      sheet.classList.remove("is-leaving-next", "is-entering-prev");
+      var offset = (i - nextIndex + total) % total;
+      sheet.setAttribute("data-offset", String(offset));
+      sheet.setAttribute("tabindex", offset === 0 ? "0" : "-1");
+    });
+
+    if (direction === "next" && sheets[prevIndex]) {
+      var leaving = sheets[prevIndex];
+      leaving.classList.add("is-leaving-next");
+      setTimeout(function () { leaving.classList.remove("is-leaving-next"); }, 460);
+    } else if (direction === "prev" && sheets[nextIndex]) {
+      var entering = sheets[nextIndex];
+      entering.classList.add("is-entering-prev");
+      setTimeout(function () { entering.classList.remove("is-entering-prev"); }, 500);
+    }
+
+    folio.querySelectorAll("[data-folio-goto]").forEach(function (dot, i) {
+      var active = i === nextIndex;
+      dot.classList.toggle("is-active", active);
+      dot.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    var counter = folio.querySelector("[data-folio-counter]");
+    if (counter) counter.textContent = (nextIndex + 1) + " / " + total;
+  }
+
+  function fetchFullScore(url) {
+    if (!folioCache[url]) {
+      folioCache[url] = fetch(url, { headers: { Accept: "application/json" } })
+        .then(function (r) {
+          if (!r.ok) throw new Error(String(r.status));
+          return r.json();
+        })
+        .catch(function (err) {
+          delete folioCache[url];
+          throw err;
+        });
+    }
+    return folioCache[url];
+  }
+
+  function renderLightbox(folio, index) {
+    var sheets = folioSheets(folio);
+    var sheet = sheets[index];
+    var dialog = folio.querySelector("[data-folio-lightbox]");
+    if (!sheet || !dialog) return;
+
+    stopAll();
+    var title = sheet.getAttribute("data-title") || "";
+    var subtitle = sheet.getAttribute("data-subtitle") || "";
+    var composer = sheet.getAttribute("data-composer") || "";
+    var ensemble = sheet.getAttribute("data-ensemble") || "";
+    var url = sheet.getAttribute("data-url") || "";
+
+    var lbTitle = dialog.querySelector("[data-folio-lb-title]");
+    var lbSub = dialog.querySelector("[data-folio-lb-sub]");
+    var lbEnsemble = dialog.querySelector("[data-folio-lb-ensemble]");
+    var lbCounter = dialog.querySelector("[data-folio-lb-counter]");
+    var lbPlay = dialog.querySelector("[data-folio-lb-play]");
+    var lbPage = dialog.querySelector("[data-folio-lb-page]");
+    var lbBody = dialog.querySelector("[data-folio-lb-body]");
+
+    if (lbTitle) lbTitle.textContent = title;
+    if (lbSub) lbSub.textContent = [subtitle, composer].filter(Boolean).join(" — ");
+    if (lbEnsemble) lbEnsemble.textContent = ensemble;
+    if (lbCounter) lbCounter.textContent = (index + 1) + " / " + sheets.length;
+    if (lbPlay) lbPlay.innerHTML = "";
+    if (lbBody) lbBody.scrollTop = 0;
+
+    var requestId = String((Number(dialog.getAttribute("data-req")) || 0) + 1);
+    dialog.setAttribute("data-req", requestId);
+    if (lbPage) lbPage.innerHTML = '<div class="folio-lightbox-loading">' + word("loadingScore") + "</div>";
+
+    fetchFullScore(url)
+      .then(function (data) {
+        if (dialog.getAttribute("data-req") !== requestId) return;
+        if (lbPage) lbPage.innerHTML = data.svg || "";
+        if (lbPlay && data.midi) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "score-btn score-btn-play";
+          btn.setAttribute("data-score-play", "");
+          btn.setAttribute("data-midi", data.midi);
+          btn.setAttribute("data-src", data.src || "");
+          btn.innerHTML = playLabel();
+          var slot = document.createElement("div");
+          slot.className = "score-player";
+          slot.setAttribute("data-score-player", "");
+          lbPlay.innerHTML = "";
+          lbPlay.appendChild(btn);
+          lbPlay.appendChild(slot);
+        }
+      })
+      .catch(function () {
+        if (dialog.getAttribute("data-req") !== requestId) return;
+        if (lbPage) lbPage.innerHTML = '<div class="folio-lightbox-loading">' + word("scoreFailed") + "</div>";
+      });
+  }
+
+  function openLightbox(folio, index) {
+    var dialog = folio.querySelector("[data-folio-lightbox]");
+    if (!dialog) return;
+    if (typeof dialog.showModal === "function" && !dialog.open) {
+      dialog.showModal();
+    } else if (!dialog.open) {
+      dialog.setAttribute("open", "");
+    }
+    renderLightbox(folio, index);
+  }
+
+  function closeLightbox(dialog) {
+    if (!dialog) return;
+    stopAll();
+    if (typeof dialog.close === "function" && dialog.open) dialog.close();
+    else dialog.removeAttribute("open");
+  }
+
   document.addEventListener("click", function (event) {
     var playButton = event.target.closest("[data-score-play]");
     if (playButton) {
@@ -596,9 +738,106 @@
       return;
     }
     var copyButton = event.target.closest("[data-score-copy]");
-    if (copyButton) copy(copyButton);
+    if (copyButton) {
+      copy(copyButton);
+      return;
+    }
+
+    var folio = event.target.closest("[data-hero-folio]");
+    if (folio) {
+      var lbClose = event.target.closest("[data-folio-lb-close]");
+      if (lbClose) {
+        closeLightbox(folio.querySelector("[data-folio-lightbox]"));
+        return;
+      }
+      var lbPrev = event.target.closest("[data-folio-lb-prev]");
+      if (lbPrev) {
+        folioGo(folio, folioIndexOf(folio) - 1, "prev");
+        renderLightbox(folio, folioIndexOf(folio));
+        return;
+      }
+      var lbNext = event.target.closest("[data-folio-lb-next]");
+      if (lbNext) {
+        folioGo(folio, folioIndexOf(folio) + 1, "next");
+        renderLightbox(folio, folioIndexOf(folio));
+        return;
+      }
+      if (event.target.matches && event.target.matches("[data-folio-lightbox]")) {
+        closeLightbox(event.target);
+        return;
+      }
+      if (event.target.closest("[data-folio-prev]")) {
+        folioGo(folio, folioIndexOf(folio) - 1, "prev");
+        return;
+      }
+      if (event.target.closest("[data-folio-next]")) {
+        folioGo(folio, folioIndexOf(folio) + 1, "next");
+        return;
+      }
+      var dot = event.target.closest("[data-folio-goto]");
+      if (dot) {
+        var target = Number(dot.getAttribute("data-folio-goto")) || 0;
+        var current = folioIndexOf(folio);
+        if (target !== current) folioGo(folio, target, target > current ? "next" : "prev");
+        return;
+      }
+      if (event.target.closest("[data-folio-open]")) {
+        openLightbox(folio, folioIndexOf(folio));
+        return;
+      }
+      var sheet = event.target.closest("[data-folio-sheet]");
+      if (sheet) {
+        var idx = Number(sheet.getAttribute("data-folio-sheet")) || 0;
+        if (sheet.getAttribute("data-offset") === "0") {
+          openLightbox(folio, idx);
+        } else {
+          folioGo(folio, idx, "next");
+        }
+        return;
+      }
+    }
   });
 
-  // A page left behind keeps no music playing.
-  document.addEventListener("soli:load", stopAll);
+  document.addEventListener("keydown", function (event) {
+    var openDialog = document.querySelector("[data-folio-lightbox][open]");
+    if (openDialog) {
+      var openFolio = openDialog.closest("[data-hero-folio]");
+      if (event.key === "ArrowLeft" && openFolio) {
+        event.preventDefault();
+        folioGo(openFolio, folioIndexOf(openFolio) - 1, "prev");
+        renderLightbox(openFolio, folioIndexOf(openFolio));
+      } else if (event.key === "ArrowRight" && openFolio) {
+        event.preventDefault();
+        folioGo(openFolio, folioIndexOf(openFolio) + 1, "next");
+        renderLightbox(openFolio, folioIndexOf(openFolio));
+      } else if (event.key === "Escape") {
+        stopAll();
+      }
+      return;
+    }
+
+    var focusedFolio = document.activeElement && document.activeElement.closest("[data-hero-folio]");
+    if (!focusedFolio) return;
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      folioGo(focusedFolio, folioIndexOf(focusedFolio) - 1, "prev");
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      folioGo(focusedFolio, folioIndexOf(focusedFolio) + 1, "next");
+    } else if ((event.key === "Enter" || event.key === " ") && document.activeElement.matches("[data-folio-sheet]")) {
+      event.preventDefault();
+      var idx = Number(document.activeElement.getAttribute("data-folio-sheet")) || 0;
+      if (document.activeElement.getAttribute("data-offset") === "0") {
+        openLightbox(focusedFolio, idx);
+      } else {
+        folioGo(focusedFolio, idx, "next");
+      }
+    }
+  });
+
+  // A page left behind keeps no music playing and no lightbox open.
+  document.addEventListener("soli:load", function () {
+    stopAll();
+    document.querySelectorAll("[data-folio-lightbox][open]").forEach(closeLightbox);
+  });
 })();

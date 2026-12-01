@@ -1,0 +1,132 @@
+<%# Interactive fanned stack ("feuillet") of engraved complex scores in the
+    home hero, with navigation and a fullscreen <dialog> lightbox. Driven by
+    public/js/score.js (delegated listeners, no inline script). %>
+<div class="hero-folio" data-hero-folio data-folio-index="0"
+  aria-label="<%= t("home.folio.label") %>">
+  <div class="folio-stage">
+    <div class="folio-deck" data-folio-deck>
+      <% for score, idx in hero_scores %>
+        <article class="folio-sheet"
+          data-folio-sheet="<%= idx %>"
+          data-offset="<%= idx %>"
+          data-slug="<%= score["slug"] %>"
+          data-url="<%= hero_score_path(score["slug"]) %>"
+          data-title="<%= score["title"] %>"
+          data-subtitle="<%= score["subtitle"] %>"
+          data-composer="<%= score["composer"] %>"
+          data-ensemble="<%= score["ensemble"] %>"
+          tabindex="<%= idx == 0 ? "0" : "-1" %>"
+          role="button"
+          aria-label="<%= t("home.folio.open_sheet", {"title": score["title"]}) %>">
+          <div class="folio-sheet-paper">
+            <div class="folio-sheet-svg"><%- score["svg"] %></div>
+            <div class="folio-sheet-fade" aria-hidden="true"></div>
+          </div>
+          <div class="folio-sheet-bar">
+            <div class="folio-sheet-meta">
+              <span class="folio-sheet-ensemble"><%= score["ensemble"] %></span>
+              <strong class="folio-sheet-title"><%= score["title"] %></strong>
+              <span class="folio-sheet-composer"><%= score["composer"] %></span>
+            </div>
+            <span class="folio-sheet-expand" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none"
+                stroke="currentColor" stroke-width="1.7" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M10 2h4v4M6 14H2v-4M14 2l-5 5M2 14l5-5"/>
+              </svg>
+              <span><%= t("home.folio.fullscreen") %></span>
+            </span>
+          </div>
+        </article>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="folio-controls">
+    <div class="folio-nav">
+      <button type="button" class="folio-btn" data-folio-prev
+        aria-label="<%= t("home.folio.prev") %>">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"
+          stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+          stroke-linejoin="round" aria-hidden="true">
+          <path d="M10 3.5 5.5 8 10 12.5"/>
+        </svg>
+      </button>
+      <div class="folio-dots" role="tablist" aria-label="<%= t("home.folio.choose") %>">
+        <% for score, idx in hero_scores %>
+          <button type="button"
+            class="folio-dot<%= idx == 0 ? " is-active" : "" %>"
+            data-folio-goto="<%= idx %>"
+            role="tab"
+            aria-selected="<%= idx == 0 ? "true" : "false" %>"
+            aria-label="<%= score["title"] %>"></button>
+        <% end %>
+      </div>
+      <button type="button" class="folio-btn" data-folio-next
+        aria-label="<%= t("home.folio.next") %>">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"
+          stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+          stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 3.5 10.5 8 6 12.5"/>
+        </svg>
+      </button>
+    </div>
+    <div class="folio-status">
+      <span class="folio-counter" data-folio-counter>1 / <%= hero_scores.length %></span>
+      <button type="button" class="folio-fullscreen-btn" data-folio-open>
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none"
+          stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+          stroke-linejoin="round" aria-hidden="true">
+          <path d="M10 2h4v4M6 14H2v-4M14 2l-5 5M2 14l5-5"/>
+        </svg>
+        <span><%= t("home.folio.fullscreen") %></span>
+      </button>
+    </div>
+  </div>
+
+  <dialog class="folio-lightbox" data-folio-lightbox
+    aria-label="<%= t("home.folio.fullscreen_label") %>">
+    <div class="folio-lightbox-shell">
+      <header class="folio-lightbox-head">
+        <div class="folio-lightbox-title">
+          <span class="folio-sheet-ensemble" data-folio-lb-ensemble></span>
+          <h2 data-folio-lb-title></h2>
+          <p class="folio-lightbox-sub" data-folio-lb-sub></p>
+        </div>
+        <div class="folio-lightbox-actions">
+          <div class="folio-lightbox-play" data-folio-lb-play></div>
+          <div class="folio-lightbox-pager">
+            <button type="button" class="folio-btn" data-folio-lb-prev
+              aria-label="<%= t("home.folio.prev") %>">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none"
+                stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
+                <path d="M10 3.5 5.5 8 10 12.5"/>
+              </svg>
+            </button>
+            <span class="folio-counter" data-folio-lb-counter></span>
+            <button type="button" class="folio-btn" data-folio-lb-next
+              aria-label="<%= t("home.folio.next") %>">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none"
+                stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 3.5 10.5 8 6 12.5"/>
+              </svg>
+            </button>
+          </div>
+          <button type="button" class="folio-btn folio-btn-close" data-folio-lb-close
+            aria-label="<%= t("home.folio.close") %>">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"
+              stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 4l8 8M12 4l-8 8"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+      <div class="folio-lightbox-body" data-folio-lb-body>
+        <div class="folio-lightbox-page" data-folio-lb-page></div>
+      </div>
+    </div>
+  </dialog>
+</div>

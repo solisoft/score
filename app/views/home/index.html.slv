@@ -18,10 +18,7 @@
       </div>
       <p class="hero-note"><%= t("home.note") %></p>
     </div>
-    <figure class="app-shot app-shot-hero">
-      <img src="<%= public_path("images/home/hero-editor.jpg") %>" width="<%= shot_width %>" height="<%= shot_height %>" fetchpriority="high"
-        alt="<%= t("home.hero_alt") %>">
-    </figure>
+    <%- partial("home/folio", {"hero_scores": hero_scores}) %>
   </section>
 
   <nav class="feature-index" aria-label="<%= t("home.index_label") %>">

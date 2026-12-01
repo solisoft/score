@@ -10,20 +10,39 @@
 class Changelog
   static def days
     [
-      {"date": "2026-12-01", "entries": [{
-        "area": "engine",
-        "title": "A piano piece in several voices, drawn as an engraver would",
-        "sample": "piano-in-several-voices",
-        "text": "Schumann's Träumerei showed ten faults of the engraver at once (#1071). A rest in a pickup "
-        + "bar is drawn with its own value, not as a whole-bar rest; a hairpin, a dynamic or words over the "
-        + "staff clear a slur and the rest of another voice; two voices on the same note share one head; a "
-        + "grace note stands clear of another voice's rest; a voice moved aside keeps its sharps and flats "
-        + "to the left of the chord, and its room in a piano staff, so a flag no longer touches what "
-        + "follows; a slur from one staff to the other goes on the side the score asks for and bends "
-        + "between its notes, where it rose over the staff and crossed it, and an inner voice going down "
-        + "to the bass is slurred under its notes, between the staves, not through the melody.",
-        "link": "playground"
-      }]},
+      {"date": "2026-12-01", "entries": [
+        {
+          "area": "site",
+          "title": "The home page opens on a fan of real scores",
+          "text": "The screenshot at the top of the home page gives way to a fan of public-domain scores, engraved "
+          + "by the site as you look at them (#1085): Schumann's Träumerei, Mozart's Eine kleine Nachtmusik, "
+          + "Bach's first fugue, Satie's first Gymnopédie and Beethoven's Fifth. Leaf through them with the "
+          + "arrows; a click opens a score whole, full screen, and plays it."
+        },
+        {
+          "area": "site",
+          "title": "Ornaments lit as they sound, forced accidentals and appoggiaturas kept in MusicXML",
+          "text": "While a score plays, a note with a mordent, a prall or a turn stays lit while its ornament "
+          + "sounds, as a trilled note did; it went dark under its own notes (#1085). A MusicXML file written "
+          + "by the editor keeps an accidental forced (f!) or in parentheses (f?) and tells an appoggiatura "
+          + "from a plain grace note: both came back plain.",
+          "app": true
+        },
+        {
+          "area": "engine",
+          "title": "A piano piece in several voices, drawn as an engraver would",
+          "sample": "piano-in-several-voices",
+          "text": "Schumann's Träumerei showed ten faults of the engraver at once (#1071). A rest in a pickup "
+          + "bar is drawn with its own value, not as a whole-bar rest; a hairpin, a dynamic or words over the "
+          + "staff clear a slur and the rest of another voice; two voices on the same note share one head; a "
+          + "grace note stands clear of another voice's rest; a voice moved aside keeps its sharps and flats "
+          + "to the left of the chord, and its room in a piano staff, so a flag no longer touches what "
+          + "follows; a slur from one staff to the other goes on the side the score asks for and bends "
+          + "between its notes, where it rose over the staff and crossed it, and an inner voice going down "
+          + "to the bass is slurred under its notes, between the staves, not through the melody.",
+          "link": "playground"
+        }
+      ]},
       {"date": "2026-11-30", "entries": [
         {
           "area": "site",
