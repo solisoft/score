@@ -1,0 +1,13 @@
+  # score — solisoft/score (#1113). A PUBLIC repository: no Docker socket,
+  # nothing of the host mounted but its own work directory (deploy/RUNNERS.md).
+  # Default network: the verify job starts its own SoliDB on 6745 and a test
+  # server on 19555, which must not be the machine's.
+  runner-score:
+    <<: *runner
+    environment:
+      <<: *env
+      REPO_URL: https://github.com/solisoft/score
+      RUNNER_TOKEN: ${RUNNER_TOKEN_SCORE}
+      RUNNER_WORKDIR: /srv/gh/score/work
+    volumes:
+      - /srv/gh/score:/srv/gh/score

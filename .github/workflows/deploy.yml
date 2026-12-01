@@ -19,6 +19,14 @@
 # (the live site keeps taking writes meanwhile): the log says how. The browser
 # engraver (public/eui-score/) is committed, built by wasm/build.sh, so a
 # deploy needs no Rust; the `engraver` job only tests it. See deploy/README.md.
+#
+# Where the jobs run (#1113): GitHub's ubuntu-latest, or our own runner when
+# the repository variable RUNNER_LABELS holds its labels as JSON
+# (["self-hosted","linux","x64","docker"]: the container `runner-score` on
+# rocky-build, deploy/RUNNERS.md). Unset, nothing waits for a runner that does
+# not exist. A pull request from a fork always runs on GitHub's runners. Our
+# runner is a fresh Ubuntu container, not GitHub's image: every job installs or
+# checks what it needs itself (soli, SoliDB, Rust, Node, Chrome, rsync, gpg...).
 name: verify & deploy
 
 on:
@@ -51,10 +59,23 @@ env:
 jobs:
   verify:
     name: fmt + lint + boot + suite
-    runs-on: ubuntu-latest
+    runs-on: ${{ (github.event.pull_request.head.repo.fork || !vars.RUNNER_LABELS) && 'ubuntu-latest' || fromJSON(vars.RUNNER_LABELS) }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # GitHub's image has them all; our runner's container may not.
+      - name: The tools this job needs
+        run: |
+          set -euo pipefail
+          missing=()
+          for pair in curl:curl tar:tar gzip:gzip sha256sum:coreutils sudo:sudo; do
+            command -v "${pair%%:*}" >/dev/null || missing+=("${pair#*:}")
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "installing: ${missing[*]}"
+            sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends "${missing[@]}"
+          fi
 
       - name: Install soli and SoliDB (pinned)
         run: |
@@ -148,6 +169,8 @@ jobs:
           val() { grep -E "^$1=" .env.test | head -1 | cut -d= -f2- | tr -d '"'; }
           export SOLIDB_ADMIN_PASSWORD="$(val SOLIDB_PASSWORD)"
           mkdir -p "$RUNNER_TEMP/solidb-data"
+          # A container's default may be 1024 open files: too few for SoliDB.
+          ulimit -n 65535 2>/dev/null || true
           solidb --host 127.0.0.1 --port 6745 --data-dir "$RUNNER_TEMP/solidb-data" > "$RUNNER_TEMP/solidb.log" 2>&1 &
           for i in $(seq 1 40); do
             code="$(curl -s -o /dev/null -w '%{http_code}' -m 2 http://127.0.0.1:6745/_api/databases || true)"
@@ -206,8 +229,23 @@ jobs:
             exit 1
           fi
 
-      # The app as someone uses it, in a real headless Chrome (installed on
-      # GitHub's Ubuntu runners): sign up, write, reload, versions, sharing.
+      # GitHub's Ubuntu runners come with Chrome; our runner's container does
+      # not, and Ubuntu's own chromium is a snap, which does not run in one.
+      - name: Chrome for the browser specs
+        run: |
+          set -euo pipefail
+          if command -v google-chrome-stable >/dev/null || command -v google-chrome >/dev/null; then
+            google-chrome --version || google-chrome-stable --version
+            exit 0
+          fi
+          tmp="$(mktemp -d)"
+          curl -fsSL https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb -o "$tmp/chrome.deb"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends "$tmp/chrome.deb"
+          google-chrome --version
+
+      # The app as someone uses it, in a real headless Chrome: sign up, write,
+      # reload, versions, sharing.
       - name: The app in a browser
         run: soli test tests/browser --browser --no-coverage
 
@@ -215,10 +253,18 @@ jobs:
   # against every gallery piece: the edits the playground makes.
   engraver:
     name: browser engraver + editor tests
-    runs-on: ubuntu-latest
+    runs-on: ${{ (github.event.pull_request.head.repo.fork || !vars.RUNNER_LABELS) && 'ubuntu-latest' || fromJSON(vars.RUNNER_LABELS) }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      # Rust links with the system's C compiler; rustup needs curl.
+      - name: A C toolchain
+        run: |
+          missing=()
+          for pair in cc:build-essential curl:curl git:git; do
+            command -v "${pair%%:*}" >/dev/null || missing+=("${pair#*:}")
+          done
+          [ ${#missing[@]} -eq 0 ] || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends "${missing[@]}"; }
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -231,7 +277,7 @@ jobs:
   # engraved by the WebAssembly module the site ships, and type checked.
   editor:
     name: score editor model tests
-    runs-on: ubuntu-latest
+    runs-on: ${{ (github.event.pull_request.head.repo.fork || !vars.RUNNER_LABELS) && 'ubuntu-latest' || fromJSON(vars.RUNNER_LABELS) }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -256,18 +302,28 @@ jobs:
   # proxy deploy or site check and the rollback, a soli of another version.
   deploy-scripts:
     name: deploy scripts
-    runs-on: ubuntu-latest
+    runs-on: ${{ (github.event.pull_request.head.repo.fork || !vars.RUNNER_LABELS) && 'ubuntu-latest' || fromJSON(vars.RUNNER_LABELS) }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: The tools the scripts use
+        run: |
+          missing=()
+          for pair in rsync:rsync gpg:gnupg flock:util-linux; do
+            command -v "${pair%%:*}" >/dev/null || missing+=("${pair#*:}")
+          done
+          [ ${#missing[@]} -eq 0 ] || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends "${missing[@]}"; }
       - name: Tests
         run: bash tests/deploy/release_test.sh
+      # The nightly, encrypted copy of the database (#351).
+      - name: Backup script
+        run: bash tests/deploy/db_backup_test.sh
 
   deploy:
     name: deploy score.solisoft.net
     needs: [verify, engraver, editor, deploy-scripts]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ${{ (github.event.pull_request.head.repo.fork || !vars.RUNNER_LABELS) && 'ubuntu-latest' || fromJSON(vars.RUNNER_LABELS) }}
     timeout-minutes: 20
     environment:
       name: production
@@ -283,6 +339,14 @@ jobs:
       APP: ${{ vars.DEPLOY_APP || 'score' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: The tools the deploy uses
+        run: |
+          missing=()
+          for pair in ssh:openssh-client rsync:rsync curl:curl sha256sum:coreutils; do
+            command -v "${pair%%:*}" >/dev/null || missing+=("${pair#*:}")
+          done
+          [ ${#missing[@]} -eq 0 ] || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends "${missing[@]}"; }
 
       - name: Check the configuration
         run: |
@@ -342,3 +406,9 @@ jobs:
           ssh "$USER@$HOST" "SITES_DIR='$SITES_DIR' DOMAIN='$DOMAIN' APP='$APP' PROXY_CONF='$PROXY_CONF' \
             RELEASES_DIR='$RELEASES_DIR' SOLI_VERSION='$SOLI_VERSION' \
             bash '$RELEASES_DIR/$RELEASE/deploy/release.sh' deploy '$RELEASE'" 2>&1
+
+      # GitHub's runners are thrown away after the job; ours may not be: the
+      # deploy key does not stay on it.
+      - name: Remove the deploy key
+        if: always()
+        run: rm -f ~/.ssh/id_ed25519 ~/.ssh/known_hosts

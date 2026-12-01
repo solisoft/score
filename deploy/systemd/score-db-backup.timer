@@ -1,0 +1,13 @@
+[Unit]
+Description=score: nightly encrypted copy of the database
+
+[Timer]
+# 02:15 UTC: clear of the server-wide solidb-backup (03:00, 11:00, 19:00 UTC)
+# and of the app's own DataCleanupJob (03:30).
+OnCalendar=*-*-* 02:15:00 UTC
+# A night missed (server off) is made up at boot.
+Persistent=true
+RandomizedDelaySec=600
+
+[Install]
+WantedBy=timers.target

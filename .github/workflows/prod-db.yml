@@ -84,7 +84,8 @@ permissions: {}
 
 jobs:
   run:
-    runs-on: ubuntu-latest
+    # GitHub's runner, or ours when RUNNER_LABELS is set (deploy/RUNNERS.md, #1113).
+    runs-on: ${{ (github.event.pull_request.head.repo.fork || !vars.RUNNER_LABELS) && 'ubuntu-latest' || fromJSON(vars.RUNNER_LABELS) }}
     timeout-minutes: 15
     environment: production
     env:
@@ -93,6 +94,10 @@ jobs:
       SITES_DIR: ${{ vars.DEPLOY_SITES_DIR || '/home/rocky/sites' }}
       DOMAIN: ${{ vars.DEPLOY_DOMAIN || 'score.solisoft.net' }}
     steps:
+      - name: The tools this job needs
+        run: |
+          command -v ssh >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends openssh-client; }
+
       # The secrets reach the script through its environment, never pasted
       # into its text.
       - name: Prepare SSH
@@ -473,3 +478,8 @@ jobs:
           echo "the .env is back on $user, but the queue is not caught up yet" >&2
           exit 1
           REMOTE
+
+      # Our runner may outlive the job: the deploy key does not stay on it.
+      - name: Remove the deploy key
+        if: always()
+        run: rm -f ~/.ssh/id_ed25519 ~/.ssh/known_hosts

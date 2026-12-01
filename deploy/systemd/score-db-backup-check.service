@@ -1,0 +1,15 @@
+# Is the newest copy ON THE STORAGE BOX younger than MAX_AGE_HOURS (26)?
+# Alerts (the site's SOLI_NOTIFY_WEBHOOKS / SOLI_NOTIFY_EMAILS) when not.
+[Unit]
+Description=score: the newest database copy on the storage box is less than a day old
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=rocky
+Group=rocky
+EnvironmentFile=/etc/score-backup.env
+ExecStart=/usr/local/lib/score/db-backup.sh check
+TimeoutStartSec=300
+SyslogIdentifier=score-db-backup-check

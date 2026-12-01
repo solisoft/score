@@ -1,0 +1,11 @@
+# Started by OnFailure= of score-db-backup.service.
+[Unit]
+Description=score: tell someone the database backup failed
+
+[Service]
+Type=oneshot
+User=rocky
+Group=rocky
+EnvironmentFile=/etc/score-backup.env
+ExecStart=/usr/local/lib/score/db-backup.sh alert "score-db-backup.service failed on %H: journalctl -u score-db-backup -n 50"
+SyslogIdentifier=score-db-backup-alert
