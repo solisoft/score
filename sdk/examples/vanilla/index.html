@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>eui-score: plain HTML</title>
+  <!-- No build step: the browser resolves the package's name through an import map. -->
+  <script type="importmap">{ "imports": { "@solisoft/eui-score": "./node_modules/@solisoft/eui-score/index.js" } }</script>
+  <style>
+    body { font: 16px system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+    @media (prefers-color-scheme: dark) { body { background: #16181d; color: #e8e6e3; } }
+  </style>
+</head>
+<body>
+  <h1>Minuet</h1>
+  <score-sheet id="sheet" note-events staff-space="8">
+    <script type="text/x-lilypond">
+      \relative c'' { \key g \major \time 3/4 d4 g,8( a b c) | d4 g, g | e' c8( d e fis) | g4 g, g \bar "|." }
+    </script>
+  </score-sheet>
+  <p id="picked">Click a note.</p>
+  <script type="module">
+    import "@solisoft/eui-score";
+    const sheet = document.getElementById("sheet");
+    sheet.addEventListener("noteclick", (event) => {
+      sheet.marks = { [event.detail.item]: "#d33" };
+      document.getElementById("picked").textContent = `You clicked ${event.detail.text}`;
+    });
+  </script>
+</body>
+</html>

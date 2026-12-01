@@ -1,0 +1,7 @@
+{
+  "name": "eui-score-example-vanilla",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node ../serve.mjs . 5173" },
+  "dependencies": { "@solisoft/eui-score": "file:../../dist/solisoft-eui-score.tgz" }
+}

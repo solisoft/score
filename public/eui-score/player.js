@@ -25,7 +25,7 @@
 // Served immutable: this module's version goes to the files it loads.
 const V = new URL(import.meta.url).search;
 const { tr } = await import(`./words.js${V}`);
-const SOUNDS = new URL("../soundfonts/MuseScore_General.sf3?v=0.2", import.meta.url);
+let SOUNDS = new URL("../soundfonts/MuseScore_General.sf3?v=0.2", import.meta.url);
 const CACHE = "eui-score-sounds";
 
 let context = null;
@@ -110,6 +110,16 @@ export function patchOf(channel) {
   return lastSynth?.midiChannels?.[channel]?.patch ?? null;
 }
 let lastSynth = null;
+
+/**
+ * Plays with the General MIDI SoundFont (SF2 or SF3) at `url` instead of
+ * the site's own (../soundfonts/): for a page that embeds the player
+ * elsewhere (the SDK, #1104). Before the first Play; the sounds already
+ * loaded stay until the page reloads.
+ */
+export function useSounds(url) {
+  SOUNDS = new URL(url, globalThis.document?.baseURI ?? import.meta.url);
+}
 
 /** True when sound bank `id` is in use. */
 export function hasBank(id) {

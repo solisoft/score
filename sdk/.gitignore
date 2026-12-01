@@ -1,0 +1,5 @@
+node_modules/
+dist/
+examples/*/dist/
+# The examples install the tarball the build makes; its integrity changes with each build.
+examples/*/package-lock.json

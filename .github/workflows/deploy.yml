@@ -246,6 +246,10 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npx tsc -p tsconfig.json
+      # The npm package (#1104): built from these modules, packed, installed
+      # from its tarball and used from Node. Nothing to install: no network.
+      - name: SDK package
+        run: node --test sdk/test/
 
   # The deploy's own scripts, against a server simulated in a temp directory:
   # the switch from the old layout, releases, a failed migration, a failed
