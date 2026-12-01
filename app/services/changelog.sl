@@ -249,8 +249,8 @@ class Changelog
         },
         {
           "area": "engine",
-          "title": "A Telemann aria opens as its file is written",
-          "text": "A real LilyPond file of an aria by Telemann — flute, soprano and basso continuo — was refused "
+          "title": "A baroque aria opens as its file is written",
+          "text": "A LilyPond file of a baroque aria — flute, soprano and basso continuo — was refused "
           + "at its first Scheme comment. It now opens unedited (#1036). The thorough bass written in the "
           + "continuo's own staff (\\figuremode) is set over it; the ossia, a context the file's \\layout "
           + "defines and places with alignBelowContext, is a small staff under the bass for the one note it "

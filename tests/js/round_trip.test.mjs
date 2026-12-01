@@ -149,11 +149,11 @@ const NOT_WHOLE = [
   "lilypond/d12_frets.ly", // left to the text: \new FretBoards, a line of guitar chord diagrams
   "written/pieces/chord-diagrams.ly", // left to the text: \new FretBoards
   "lilypond/d16_real_files.ly", // left to the text: several movements, one \score after another
-  "lilypond/real/set-2-antiquities.ly", // left to the text: several movements
-  "lilypond/real/telemann-prod.ly", // left to the text: an ossia in a context its \layout defines
-  "lilypond/real/telemann.ly", // left to the text: the same
-  "lilypond/real/blues-en-sib.ly", // left to the text: chord names in \language "english" (the model writes Dutch names)
-  "lilypond/real/grand-cerf.ly", // said: the settings the engraver passes over (an \epsfile, fonts), and a file that never prints its music
+  "lilypond/real/tunes-in-movements.ly", // left to the text: several movements
+  "lilypond/real/aria-as-stored.ly", // left to the text: an ossia in a context its \layout defines
+  "lilypond/real/aria-with-ossia.ly", // left to the text: the same
+  "lilypond/real/bass-tab-blues.ly", // left to the text: chord names in \language "english" (the model writes Dutch names)
+  "lilypond/real/song-with-words-after.ly", // said: the settings the engraver passes over (an \epsfile, fonts)
 ];
 const CORPUS = new URL("./fixtures/engraver-corpus", import.meta.url).pathname;
 
