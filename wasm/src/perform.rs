@@ -1,8 +1,8 @@
 //! What eui-score writes on the page and still leaves out of its MIDI file,
-//! played: a glissando, slid through every key to the next note; and the
-//! trill, mordent, turn or rolled chord of a note with `\afterGrace` notes.
+//! played: the trill, mordent, turn or rolled chord of a note with
+//! `\afterGrace` notes.
 //!
-//! The engine plays the rest itself: arpeggios rolled (from the top under
+//! The engine plays the rest itself: glissandos (score #1027), arpeggios rolled (from the top under
 //! `\arpeggioArrowDown`, together under `\arpeggioBracket`), trills,
 //! mordents, turns, reverse turns and double pralls written out (score #978,
 //! #1026), fermatas held then breathed, the short and long ones by their
@@ -35,8 +35,6 @@ const SHAKE: i64 = WHOLE / 32;
 /// A change to one staff's track.
 #[derive(Debug, PartialEq)]
 enum Play {
-    /// From key `from` at `t`, held half of `span`, then every key on the way to `to`.
-    Slide { t: i64, span: i64, from: i64, to: i64 },
     /// The chord `keys` (low to high) at `t`, rolled as `rolled` says, its
     /// top note decorated by `ornament` with its neighbours in the key.
     Ornament { t: i64, keys: Vec<i64>, above: i64, below: i64, ornament: Option<&'static str>, rolled: Roll },
@@ -131,12 +129,10 @@ impl Shifts {
 }
 
 fn staff_plays(bars: &[Bar], holds: &[Hold], shifts: &Shifts) -> Vec<Play> {
-    // Every note, in order: its start, its length, its keys low to high, what it carries.
+    // Every note, in order: its start, its keys low to high, what it carries.
     struct Note<'a> {
         t: i64,
-        span: i64,
         keys: Vec<i64>,
-        top: i64,
         fifths: i64,
         top_d: i64,
         shift: i64,
@@ -156,15 +152,14 @@ fn staff_plays(bars: &[Bar], holds: &[Hold], shifts: &Shifts) -> Vec<Play> {
                 let mut keys: Vec<i64> = ev.heads.iter().map(|h| key_of(h.d, h.alter) + shift).collect();
                 keys.sort_unstable();
                 keys.dedup();
-                let top = *keys.last().unwrap_or(&60);
                 let top_d = ev.heads.iter().map(|h| h.d).max().unwrap_or(0);
-                notes.push(Note { t: t0 + stolen, span: span - stolen, keys, top, fifths: bar.fifths, top_d, shift, ev });
+                notes.push(Note { t: t0 + stolen, keys, fifths: bar.fifths, top_d, shift, ev });
             }
         }
         at += bar.length * bar.span.unwrap_or(1);
     }
     let mut out = Vec::new();
-    for (k, n) in notes.iter().enumerate() {
+    for n in &notes {
         // A tremolo is the engine's to play, and so is an ornament or a
         // rolled chord, unless `\afterGrace` notes follow it.
         if n.ev.tremolo > 0 || n.ev.trem_beams > 0 {
@@ -184,15 +179,6 @@ fn staff_plays(bars: &[Bar], holds: &[Hold], shifts: &Shifts) -> Vec<Play> {
                 out.push(Play::Ornament { t, keys: n.keys.clone(), above, below, ornament, rolled });
             }
             continue;
-        }
-        if !n.ev.gliss {
-            continue;
-        }
-        let Some(next) = notes.get(k + 1) else { continue };
-        if (next.top - n.top).abs() > 1 {
-            let start = held(holds, n.t, false);
-            let span = held(holds, n.t + n.span, true) - start;
-            out.push(Play::Slide { t: start, span, from: n.top, to: next.top });
         }
     }
     out
@@ -411,7 +397,6 @@ fn note(track: &[Event], t: i64, key: i64) -> Option<(usize, usize)> {
 fn in_file(change: &Play, per: i64) -> Play {
     let at = |t: i64| (t + per / 2) / per;
     match change {
-        Play::Slide { t, span, from, to } => Play::Slide { t: at(*t), span: at(t + span) - at(*t), from: *from, to: *to },
         Play::Ornament { t, keys, above, below, ornament, rolled } => {
             Play::Ornament { t: at(*t), keys: keys.clone(), above: *above, below: *below, ornament: *ornament, rolled: *rolled }
         }
@@ -420,7 +405,6 @@ fn in_file(change: &Play, per: i64) -> Play {
 
 fn apply(track: &mut Vec<Event>, change: &Play, per: i64) {
     match change {
-        Play::Slide { t, span, from, to } => slide(track, *t, *span, *from, *to),
         Play::Ornament { t, keys, above, below, ornament, rolled } => ornamented(track, *t, keys, *above, *below, *ornament, *rolled, per),
     }
     // Offs before ons at one time, the end of the track last.
@@ -429,21 +413,6 @@ fn apply(track: &mut Vec<Event>, change: &Play, per: i64) {
     if let Some(mut end) = end {
         end.0 = end.0.max(track.last().map_or(0, |e| e.0));
         track.push(end);
-    }
-}
-
-/// The note `from` at `t` held half of `span`, then every key on the way to `to`.
-fn slide(track: &mut Vec<Event>, t: i64, span: i64, from: i64, to: i64) {
-    let Some((on, off)) = note(track, t, from) else { return };
-    let (channel, velocity) = (track[on].1[0] & 0x0f, track[on].1[2]);
-    let half = span / 2;
-    track[off].0 = track[off].0.min(t + half);
-    let way: Vec<i64> = if to > from { (from + 1..to).collect() } else { (to + 1..from).rev().collect() };
-    let each = ((span - half) / way.len() as i64).max(1);
-    for (k, key) in way.iter().enumerate() {
-        let at = t + half + each * k as i64;
-        track.push((at, vec![0x90 | channel, *key as u8, velocity]));
-        track.push((at + each, vec![0x80 | channel, *key as u8, 64]));
     }
 }
 
