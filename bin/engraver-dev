@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Try an engraver change locally, without a release or a re-pin (#1116).
+#
+#   bin/engraver-dev [eui checkout]   build both modules against that checkout
+#                                     (default ../eui), then reload the page
+#   bin/engraver-dev --off            back to the modules built at the pin
+#
+# The browser loads the new module by its digest (wasm.version); Soli
+# reloads engraver/eui_score_server.wasm when the file changes (#1090), so
+# neither needs a restart. engraver/REVISION says "local …" meanwhile: the
+# deploy's "One engraver" check refuses such a build, so run --off (or
+# re-pin and rebuild) before committing.
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+outputs=(engraver public/eui-score/eui_score_web_bg.wasm public/eui-score/eui_score_web.js
+         public/eui-score/eui-score.js public/eui-score/wasm.version
+         public/eui-score/LICENSE-Emmentaler.txt public/eui-score/LICENSE-TeX-Gyre.txt
+         public/eui-score/THIRD-PARTY-NOTICES.txt)
+
+if [ "${1:-}" = "--off" ]; then
+  git -C "$root" checkout -- "${outputs[@]}"
+  echo "engraver: back to the pin ($(cat "$root/engraver/REVISION")) — reload the page"
+  exit 0
+fi
+
+eui="${1:-$root/../eui}"
+[ -f "$eui/crates/eui-score/Cargo.toml" ] || { echo "engraver-dev: no eui checkout at $eui" >&2; exit 1; }
+EUI_LOCAL="$eui" nice -n 10 "$root/wasm/build.sh" > /dev/null
+echo "engraver: $(cat "$root/engraver/REVISION") — reload the page"
+echo "before committing: bin/engraver-dev --off (or re-pin wasm/Cargo.toml and run wasm/build.sh)"
