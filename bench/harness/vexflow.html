@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8"><title>VexFlow</title>
+<link rel="stylesheet" href="page.css">
+<div id="out"></div>
+<script src="/bench/node_modules/vexflow/build/cjs/vexflow-bravura.js"></script>
+<script type="module">
+// VexFlow draws what it is told: it reads no file format. The piece is
+// MusicXML from Score's exporter, turned into VexFlow calls by this
+// benchmark's own small converter (vexflow-from-musicxml.js), which also
+// does the line breaking VexFlow leaves to its caller. Its subset is listed
+// in that file and on the /benchmark page.
+import { bench } from "./common.js";
+import { engrave } from "./vexflow-from-musicxml.js";
+bench({
+  input: "musicxml",
+  async load() {
+    const VF = window.VexFlow;
+    // The Bravura build carries Bravura and Academico in it and loads them
+    // itself (VexFlow.loadFonts would fetch them again, from a CDN).
+    await Promise.all([document.fonts.load("30px Bravura"), document.fonts.load("12px Academico")]);
+    VF.setFonts("Bravura", "Academico");
+    return { VF, warnings: [] };
+  },
+  render(engine, xml, out, { width, staffSpace }) {
+    out.innerHTML = "";
+    engine.warnings = engrave(engine.VF, xml, out, { width, scale: staffSpace / 10 });
+  },
+});
+</script>

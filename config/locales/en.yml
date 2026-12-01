@@ -10,6 +10,7 @@ en:
     embed: "Embed"
     limits: "Limits"
     claude: "Score in Claude"
+    benchmark: "Benchmark"
     home_label: "Score, home"
     main_label: "Main navigation"
     open_app: "Open the app"
@@ -39,6 +40,9 @@ en:
     limits:
       title: "Limits"
       description: "What eui-score does not engrave, and the exact message it answers."
+    benchmark:
+      title: "Benchmark"
+      description: "Score's engraver against VexFlow and OpenSheetMusicDisplay, on the same four pieces: load, engraving time, bytes, memory and the renders side by side, measured."
     changelog:
       title: "Changelog"
       description: "What is new in eui-score: the site and its score editor, and the engraver that draws every score."

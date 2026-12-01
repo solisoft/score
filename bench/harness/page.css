@@ -1,0 +1,3 @@
+html, body { margin: 0; background: #fff; }
+#out { padding: 0; margin: 0; }
+#out svg { display: block; }

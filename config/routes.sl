@@ -43,6 +43,7 @@ def site_routes(named)
   site_page("/limits", "pages#limits", "limits", named)
   site_page("/claude", "pages#claude", "claude", named)
   site_page("/changelog", "pages#changelog", "changelog", named)
+  site_page("/benchmark", "pages#benchmark", "benchmark", named)
   # The Pricing page is gone with the paid plan (#699, #1097): its address
   # answers a 301 to the home page, so the links out there keep working.
   site_page("/pricing", "pages#pricing", "pricing", named)
