@@ -1,4 +1,4 @@
-\header { title = "Spanish Romance" subtitle = "from Forbidden Games (opening) — written an octave up" composer = "Anonymous" }
+\header { title = "Spanish Romance" subtitle = "Opening, traditional — written an octave up" composer = "Anonymous" }
 \new Staff \with { instrumentName = "Guitar" midiInstrument = "acoustic guitar (nylon)" }
 {
   \key e \minor \time 3/4 \tempo "Andante" 4 = 76

@@ -187,7 +187,7 @@ class ScoreLibrary
         "title": "Spanish Romance",
         "composer": "Anonymous",
         "instrument": "Guitar",
-        "about": "The opening of the Romance from Forbidden Games, in eighth-note triplets grouped by beat.",
+        "about": "The opening of the traditional Spanish Romance, in eighth-note triplets grouped by beat.",
         "shows": ["\\tuplet 3/2 4", "\\key e \\minor"]
       },
       {
