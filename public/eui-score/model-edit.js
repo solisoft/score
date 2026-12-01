@@ -410,6 +410,70 @@ export function stemAt(score, s, i) {
   return markerAt(score.staves[s], i, "stemDir");
 }
 
+// ---- The side of the ties (#1128) ------------------------------------------------------------
+//
+// A tie arches the way its voice wants — over for a first voice, under for a
+// second — unless \tieUp or \tieDown says otherwise, until \tieNeutral.
+// The model keeps those three as the text writes them, among the commands
+// before a note (`ev.before`); turning ties edits them there, as \stemUp
+// turns stems.
+
+const TIE_SIDES = ["\\tieDown", "\\tieNeutral", "\\tieUp"];
+const tieSideOf = (command) => TIE_SIDES.indexOf(command) - 1;
+
+/** The side of the ties in force at event `i` of lane `s`: 1 over, -1 under, 0 the voice's. */
+export function tieAt(score, s, i) {
+  const events = score.staves[s].events;
+  for (let k = Math.min(i, events.length - 1); k >= 0; k--) {
+    const said = (events[k].before ?? []).filter((c) => TIE_SIDES.includes(c));
+    if (said.length) return tieSideOf(said[said.length - 1]);
+  }
+  return 0;
+}
+
+/** `ev.before` without its tie sides, the field dropped once empty. */
+function dropTieSides(ev) {
+  if (!ev?.before) return;
+  ev.before = ev.before.filter((c) => !TIE_SIDES.includes(c));
+  if (!ev.before.length) delete ev.before;
+}
+
+/** `command` written before event `ev`, after what is there already. */
+function sayBefore(ev, command) {
+  ev.before = [...(ev.before ?? []), command];
+}
+
+/**
+ * The ties of events `a`…`b`: `dir` 1 over (\tieUp), -1 under (\tieDown),
+ * 0 as the voice wants (\tieNeutral). What follows keeps the side it had.
+ */
+export function setTie(score, s, a, b, dir) {
+  if (![-1, 0, 1].includes(dir)) throw new Error(tr("a tie goes over, under, or as the voice wants"));
+  const [staff, from, to] = laneRange(score, s, a, b);
+  const after = tieAt(score, s, to);
+  const before = from > 0 ? tieAt(score, s, from - 1) : 0;
+  for (let k = from; k <= to; k++) dropTieSides(staff.events[k]);
+  if (dir !== before) sayBefore(staff.events[from], TIE_SIDES[dir + 1]);
+  const next = staff.events[to + 1];
+  if (next && !(next.before ?? []).some((c) => TIE_SIDES.includes(c)) && after !== dir) {
+    sayBefore(next, TIE_SIDES[after + 1]);
+  }
+  tidyTieSides(staff);
+}
+
+/** A side written where it is in force already says nothing: taken away. */
+function tidyTieSides(staff) {
+  let side = 0;
+  for (const ev of staff.events) {
+    const said = (ev.before ?? []).filter((c) => TIE_SIDES.includes(c));
+    if (!said.length) continue;
+    const now = tieSideOf(said[said.length - 1]);
+    dropTieSides(ev);
+    if (now !== side) sayBefore(ev, TIE_SIDES[now + 1]);
+    side = now;
+  }
+}
+
 /** The beam written by hand event `i` is under, as `[first, last]`, or null. */
 export function handBeamAt(score, s, i) {
   const staff = score.staves[s];

@@ -12,6 +12,15 @@ class Changelog
     [
       {"date": "2026-12-01", "entries": [
         {
+          "area": "editor",
+          "title": "Ties turned over or under",
+          "text": "Format ▸ Ties over, Ties under and Ties as the voice wants set the side the selected notes' "
+          + "ties arch to, and Shift+X turns them in turn, as X turns the stems; Shift+T ties a note with its tie "
+          + "under (#1128). The score says it as LilyPond does, \\tieUp or \\tieDown, and the notes after keep the "
+          + "side they had. In Träumerei's first bar, the chord's ties can now arch the way the low F's does.",
+          "app": true
+        },
+        {
           "area": "engine",
           "title": "Beams placed by rules of our own",
           "text": "Beams are placed by a new set of rules, written for Score (#1111): big leaps and steps of a "

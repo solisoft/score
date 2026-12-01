@@ -86,7 +86,7 @@ test("what is kept is read back clean: known actions, allowed keys, not their us
 
 test("the sheet says where an action given a key of its own was", () => {
   const tieEntry = K.entryOfAction("tie");
-  assert.equal(K.SHORTCUTS[tieEntry].keys, "T / S / Shift+S");
+  assert.equal(K.SHORTCUTS[tieEntry].keys, "T / Shift+T / S / Shift+S");
   assert.equal(K.SHORTCUTS[K.entryOfAction("undo")].keys, "Ctrl+Z / Y");
   assert.equal(K.SHORTCUTS[K.entryOfAction("keys")].keys, "?");
   for (const action of K.REBINDABLE) {

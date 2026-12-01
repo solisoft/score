@@ -99,15 +99,17 @@ export const SHORTCUTS = [
     },
   },
   {
-    keys: "T / S / Shift+S",
-    does: tr("tie / slur / phrasing slur"),
+    keys: "T / Shift+T / S / Shift+S",
+    does: tr("tie / tie under / slur / phrasing slur"),
     match: (k) => {
       if (k.mod) return null;
       if (lower(k) === "s" && k.shiftKey) return ["phrase"];
+      if (lower(k) === "t" && k.shiftKey) return ["tie-down"];
       return { t: ["tie"], s: ["slur"] }[lower(k)] ?? null;
     },
   },
-  { keys: "X", does: tr("flip the stems: up, down, as the voice wants"), match: (k) => (!k.mod && !k.altKey && lower(k) === "x" ? ["stem-flip"] : null) },
+  { keys: "X", does: tr("flip the stems: up, down, as the voice wants"), match: (k) => (!k.mod && !k.altKey && !k.shiftKey && lower(k) === "x" ? ["stem-flip"] : null) },
+  { keys: "Shift+X", does: tr("turn the ties: over, under, as the voice wants"), match: (k) => (!k.mod && !k.altKey && k.shiftKey && lower(k) === "x" ? ["tie-flip"] : null) },
   {
     keys: "Alt+B / Alt+Shift+B",
     does: tr("beam the selection by hand (again: unbeamed) / break the beam here"),
@@ -215,6 +217,8 @@ export const REBINDABLE = [
   { id: "phrase", combo: "Shift+S", does: tr("phrasing slur") },
   { id: "dot", combo: ".", does: tr("dot") },
   { id: "stem-flip", combo: "X", does: tr("flip the stems") },
+  { id: "tie-down", combo: "Shift+T", does: tr("tie under") },
+  { id: "tie-flip", combo: "Shift+X", does: tr("turn the ties") },
   { id: "beam", combo: "Alt+B", does: tr("beam the selection by hand") },
   { id: "beam-break", combo: "Alt+Shift+B", does: tr("break the beam here") },
   { id: "enharmonic", combo: "J", does: tr("spell the other way: C♯ ↔ D♭") },

@@ -328,6 +328,23 @@ export function install(ctx) {
         M.setStem(score, r.s, r.a, r.b, dir);
         say([tr("Stems down"), tr("Stems as the voice wants"), tr("Stems up")][dir + 1]);
       });
+      // Shift+T: the selected note tied, if it is not, and its tie under (\\tieDown, #1128).
+      case "tie-down": return edit((score) => {
+        const r = range() ?? (() => { throw new Error(tr("Select the note to tie")); })();
+        const ev = score.staves[r.s].events[r.a];
+        if (!ev?.pitches?.length) throw new Error(tr("Select the note to tie"));
+        if (!ev.tie) M.toggleTie(score, r.s, r.a);
+        M.setTie(score, r.s, r.a, r.b, -1);
+        say(tr("Ties under"));
+      });
+      // Ties over, under or as the voice wants from the selection; Shift+X turns them: over, under, back (#1128).
+      case "tie-side": case "tie-flip": return edit((score) => {
+        const r = range() ?? (() => { throw new Error(tr("Select the tied notes whose ties to turn")); })();
+        const now = M.tieAt(score, r.s, r.a);
+        const dir = name === "tie-side" ? Number(data.dir) : now > 0 ? -1 : now < 0 ? 0 : 1;
+        M.setTie(score, r.s, r.a, r.b, dir);
+        say([tr("Ties under"), tr("Ties as the voice wants"), tr("Ties over")][dir + 1]);
+      });
       // A beam written by hand over the selection (again: none), or broken before the selected note.
       case "beam": return edit((score) => {
         const r = range() ?? (() => { throw new Error(tr("Select the notes to beam: click the first, Shift+click the last")); })();

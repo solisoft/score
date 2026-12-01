@@ -117,6 +117,8 @@ test("shortcuts: what each key does, and what it leaves to the browser", () => {
     [press("ArrowUp", { ctrl: true, shift: true }), ["cross", { dir: "-1" }]],
     [press("ArrowDown", { ctrl: true, shift: true }), ["cross", { dir: "1" }]],
     [press("x"), ["stem-flip", {}]],
+    [press("X", { shift: true }), ["tie-flip", {}]],
+    [press("T", { shift: true }), ["tie-down", {}]],
     [press("j"), ["enharmonic", {}]],
     [press("∫", { alt: true, code: "KeyB" }), ["beam", {}]],
     [press("B", { alt: true, shift: true, code: "KeyB" }), ["beam-break", {}]],

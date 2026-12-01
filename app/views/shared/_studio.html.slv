@@ -193,6 +193,11 @@
             <button type="button" role="menuitem" data-act="stem" data-dir="-1"><%= t("app.editor.stems_down") %></button>
             <button type="button" role="menuitem" data-act="stem" data-dir="0"><%= t("app.editor.stems_as_the_voice_wants") %></button>
             <button type="button" role="menuitem" data-act="stem-flip"><%= t("app.editor.flip_the_stems") %> <kbd>X</kbd></button>
+            <%# The ties' side (#1128): over, under, as the voice wants. %>
+            <button type="button" role="menuitem" data-act="tie-side" data-dir="1"><%= t("app.editor.ties_over") %></button>
+            <button type="button" role="menuitem" data-act="tie-side" data-dir="-1"><%= t("app.editor.ties_under") %></button>
+            <button type="button" role="menuitem" data-act="tie-side" data-dir="0"><%= t("app.editor.ties_as_the_voice_wants") %></button>
+            <button type="button" role="menuitem" data-act="tie-flip"><%= t("app.editor.turn_the_ties") %> <kbd>Shift+X</kbd></button>
             <hr>
             <button type="button" role="menuitem" data-act="beam"><%= t("app.editor.beam_the_selected_notes") %> <kbd>Alt+B</kbd></button>
             <button type="button" role="menuitem" data-act="beam-break"><%= t("app.editor.break_the_beam_before_the_note") %> <kbd>Alt+Shift+B</kbd></button>

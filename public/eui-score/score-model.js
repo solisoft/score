@@ -89,7 +89,7 @@ export const {
 export const {
   pickupOf, setPickup, secondsAt, ticksAtSeconds, newScore, TEMPLATES, fromTemplate, setPitch, setAlter, remove,
   setDuration, toggleTie, toggleSlur, setSlurSide, togglePhrase, OTTAVAS, ottavaAt, setOttava, endOttava, setStem,
-  stemAt, handBeamAt, toggleBeam, breakBeam, spellings, respell, enharmonic, setCross, setFingering,
+  stemAt, tieAt, setTie, handBeamAt, toggleBeam, breakBeam, spellings, respell, enharmonic, setCross, setFingering,
   removeFingerings, setDynamic, setHairpin, toggleArticulation, toggleBreath, toggleReminder, setGrace, addGrace,
   moveGrace, setGraceFingering, removeGraces, toggleArpeggio, arpeggioAt, tremoloPairOf, setTremoloPair,
   toggleGlissando, setTremolo, setChordSymbol, MAX_VERSES, setLyric, makeTuplet, tupletAt, removeTuplet,

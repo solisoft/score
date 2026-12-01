@@ -427,7 +427,6 @@
   "a note of the chord": "une note de l'accord",
   "previous / next; Shift extends": "précédente / suivante ; Maj étend",
   "sharp, flat, natural": "dièse, bémol, bécarre",
-  "tie / slur / phrasing slur": "liaison de prolongation / liaison / liaison de phrasé",
   "flip the stems: up, down, as the voice wants": "retourner les hampes : en haut, en bas, selon la voix",
   "beam the selection by hand (again: unbeamed) / break the beam here": "ligaturer la sélection à la main (à nouveau : sans ligature) / couper la ligature ici",
   "spell the other way: C♯ ↔ D♭": "écrire autrement : do♯ ↔ ré♭",
@@ -625,5 +624,15 @@
   "Left as it was.": "Laissé tel quel.",
   "Press the keys…": "Appuyez sur les touches…",
   "Press the keys for it; Esc leaves it as it is.": "Appuyez sur ses nouvelles touches ; Échap la laisse telle quelle.",
-  "Usual key": "Touche habituelle"
+  "Usual key": "Touche habituelle",
+  "Ties over": "Liaisons au-dessus",
+  "Ties under": "Liaisons en dessous",
+  "Ties as the voice wants": "Liaisons selon la voix",
+  "Select the tied notes whose ties to turn": "Sélectionnez les notes liées dont retourner les liaisons",
+  "Select the note to tie": "Sélectionnez la note à lier",
+  "a tie goes over, under, or as the voice wants": "une liaison va au-dessus, en dessous, ou selon la voix",
+  "turn the ties: over, under, as the voice wants": "retourner les liaisons : au-dessus, en dessous, selon la voix",
+  "turn the ties": "retourner les liaisons",
+  "tie under": "liaison de prolongation en dessous",
+  "tie / tie under / slur / phrasing slur": "liaison de prolongation / liaison de prolongation en dessous / liaison / liaison de phrasé"
 }
