@@ -28,12 +28,22 @@ describe("ScoreAssets") do
       "player.js",
       "vendor/spessasynth.js",
       "vendor/spessasynth_processor.min.js",
-      "vendor/SPESSASYNTH_LICENSE"
+      "vendor/SPESSASYNTH_LICENSE",
+      "vendor/STB_VORBIS_LICENSE",
+      "vendor/FFLATE_LICENSE"
     ]
     shipped.each do |name|
       assert(File.exists("public/eui-score/#{name}"), name)
     end
     assert_contains(File.read("public/soundfonts/MuseScore_General_License.txt"), "MIT license")
+    # What SpessaSynth carries inside (#1112): stb_vorbis's own licence, and fflate's.
+    assert_contains(File.read("public/eui-score/vendor/STB_VORBIS_LICENSE"), "ALTERNATIVE A - MIT License")
+    assert_contains(File.read("public/eui-score/vendor/STB_VORBIS_LICENSE"), "Copyright (c) 2017 Sean Barrett")
+    assert_contains(File.read("public/eui-score/vendor/FFLATE_LICENSE"), "Copyright (c) 2023 Arjun Barrett")
+    notice = File.read("NOTICE.md")
+    ["STB_VORBIS_LICENSE", "FFLATE_LICENSE", "MuseScore_General v0.2", "public/images/"].each do |named|
+      assert_contains(notice, named)
+    end
     ["public/eui-score/studio.js", "public/js/score.js"].each do |path|
       code = File.read(path)
       assert_not(code.contains("cdn.jsdelivr.net"), path)
