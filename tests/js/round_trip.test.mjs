@@ -23,7 +23,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import init, { midi, reading, score_json, source_spans } from "../../public/eui-score/eui_score_web.js";
-import * as M from "../../public/eui-score/score-model.js";
+const M = await import("../../public/eui-score/score-model.js");
 import { PIECES, SCRIPT_NAMES } from "./fixtures/signs_1039.mjs";
 
 await init({ module_or_path: readFileSync(new URL("../../public/eui-score/eui_score_web_bg.wasm", import.meta.url)) });

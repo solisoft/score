@@ -23,7 +23,7 @@
 // the engraver's score_json of a source, parsed, its spans in.
 
 const V = new URL(import.meta.url).search;
-export const M = await import(`./score-model.js${V}`);
+export const M = /** @type {typeof import("./score-model-lite.js")} */ (await import(`./score-model-lite.js${V}`));
 const F = await import(`./feel.js${V}`);
 const Vel = await import(`./velocity.js${V}`);
 const A = await import(`./automation.js${V}`);

@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import init, { score_json, source_spans } from "../../public/eui-score/eui_score_web.js";
-import * as M from "../../public/eui-score/score-model.js";
+const M = await import("../../public/eui-score/score-model.js");
 import * as G from "../../public/eui-score/graces.js";
 import * as S from "../../public/eui-score/midi-sync.js";
 

@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import * as M from "../../public/eui-score/score-model.js";
+const M = await import("../../public/eui-score/score-model.js");
 
 const root = new URL("../../", import.meta.url);
 

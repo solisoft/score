@@ -26,6 +26,8 @@ class PagesController < Controller
   # GET /embed — eui-score in the browser, on any site
   def embed
     @eui_version = ScoreAssets.version
+    # The element, the editable score and what they import, fetched at once (#1101).
+    @embed_preloads = ScoreAssets.preloads(["eui-score.js", "eui-score-editor.js"])
     @_page_texts("embed")
     @_in_language("embed")
   end

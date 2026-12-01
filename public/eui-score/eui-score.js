@@ -70,12 +70,14 @@ export async function toMidi(src, options = {}) {
   return engraveMidi(played, options.bpm ?? 100, options.beat ?? 4, options.program ?? 0);
 }
 
-// The editor's model plays the repeats out; it is fetched only for a source that has some.
+// The editor's model plays the repeats out; it is fetched only for a source
+// that has some, and only the part of it that reads, writes and plays a
+// score (model-play.js and the modules under it, #1101), not its edits.
 async function playedOut(src) {
   if (!/\\(repeat|jump)\b/.test(src)) return src;
   try {
-    // Under this module's own version, which covers the model's file too.
-    const model = await import(`./score-model.js${new URL(import.meta.url).search}`);
+    // Under this module's own version, which covers the model's files too.
+    const model = await import(`./model-play.js${new URL(import.meta.url).search}`);
     return model.playedSource(src, engine.score_json);
   } catch {
     return src;

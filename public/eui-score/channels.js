@@ -20,7 +20,7 @@
 //   const bytes = assignChannels(score, await toMidi(source));
 
 const V = new URL(import.meta.url).search;
-const M = await import(`./score-model.js${V}`);
+const M = /** @type {typeof import("./score-model-lite.js")} */ (await import(`./score-model-lite.js${V}`));
 const F = await import(`./feel.js${V}`);
 
 const isChannel = (data) => data[0] >= 0x80 && data[0] < 0xf0;

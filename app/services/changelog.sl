@@ -12,6 +12,17 @@ class Changelog
     [
       {"date": "2026-12-01", "entries": [
         {
+          "area": "site",
+          "title": "Play and a score's MIDI file load a third less",
+          "text": "The editor's model, which plays the repeats out for a MIDI file and plays a score on Play, "
+          + "was one file of 475 KB that every page loaded whole. It is now ten parts (#1101): a page that "
+          + "only reads and plays a score loads six of them. Writing a MIDI file with repeats from an "
+          + "embedded score fetches 293 KB instead of 475 (94 KB instead of 141 compressed), Play's code "
+          + "397 KB instead of 577, and on a slow line both start most of a second sooner. The editor still "
+          + "loads all of it, as before, named at once so the browser fetches it together; its code is now "
+          + "type checked (#1100)."
+        },
+        {
           "area": "engine",
           "title": "Two voices' ties no longer cross",
           "text": "When the upper voice holds a low note under the lower voice's note just above it, as "

@@ -2,7 +2,7 @@
 // click on it opens.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as M from "../../public/eui-score/score-model.js";
+const M = await import("../../public/eui-score/score-model.js");
 
 const text = (words, italic = false) => ({ kind: "text", index: 0, words: { text: words, italic, bold: false, glyph: null } });
 

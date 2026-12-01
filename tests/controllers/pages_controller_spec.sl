@@ -97,6 +97,27 @@ describe("PagesController") do
       assert_contains(body, "await import(`/eui-score/eui-score.js?v=${v}`)")
       assert_contains(body, "<score-editor id=\"embed-editor\">")
     end
+
+    test("names the modules it starts with at once, and the engraver, but not the model (#1101)") do
+      body = res_body(get("/embed"))
+      version = ScoreAssets.version
+      ["eui-score.js", "eui-score-editor.js", "words.js"].each do |name|
+        assert_contains(body, "<link rel=\"modulepreload\" href=\"/eui-score/#{name}?v=#{version}\">")
+      end
+      wasm = File.read("public/eui-score/wasm.version").trim
+      assert_contains(body, "<link rel=\"modulepreload\" href=\"/eui-score/eui_score_web.js?v=#{wasm}\">")
+      assert_contains(body, "href=\"/eui-score/eui_score_web_bg.wasm?v=#{wasm}\" as=\"fetch\"")
+      # The model plays repeats out in a MIDI file: fetched on that click, not with the page.
+      assert_not(body.contains("modulepreload\" href=\"/eui-score/model-"), "no model module preloaded")
+      assert_not(body.contains("modulepreload\" href=\"/eui-score/score-model"), "no model preloaded")
+      # Self-hosting: the model's part that plays repeats out, and the words, listed to download.
+      ["words.js", "model-play.js", "model-read.js", "model-music.js"].each do |name|
+        assert_contains(body, "href=\"/eui-score/#{name}?v=#{version}\" download>#{name}</a>")
+      end
+      french = res_body(get("/fr/embed"))
+      assert_contains(french, "<link rel=\"modulepreload\" href=\"/eui-score/eui-score-editor.js?v=#{version}\">")
+      assert_contains(french, "href=\"/eui-score/model-play.js?v=#{version}\" download>model-play.js</a>")
+    end
   end
 
   describe("GET /changelog") do

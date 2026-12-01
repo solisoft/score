@@ -18,7 +18,7 @@
 
 // Served immutable: this module's version goes to the modules it loads.
 const SEARCH = new URL(import.meta.url).search;
-const M = await import(`./score-model.js${SEARCH}`);
+const M = /** @type {typeof import("./score-model-lite.js")} */ (await import(`./score-model-lite.js${SEARCH}`));
 const R = await import(`./piano-roll.js${SEARCH}`);
 // The strip's words in the page's language (#508).
 const { tr } = await import(`./words.js${SEARCH}`);

@@ -8,7 +8,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import init, { score_json } from "../../public/eui-score/eui_score_web.js";
-import * as M from "../../public/eui-score/score-model.js";
+const M = await import("../../public/eui-score/score-model.js");
 import * as F from "../../public/eui-score/feel.js";
 import * as X from "../../public/eui-score/mixer.js";
 import * as Sy from "../../public/eui-score/synth.js";
