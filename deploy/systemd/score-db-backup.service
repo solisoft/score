@@ -1,0 +1,26 @@
+# The nightly, encrypted copy of score's database to the storage box (#351).
+# Installed by deploy/systemd/install-backup.sh; see deploy/README.md, "Backups".
+[Unit]
+Description=score: nightly encrypted copy of the database, off the server
+After=network-online.target solidb.service
+# Wants, not Requires: a failed backup must never take the database down with it.
+Wants=network-online.target
+# A failure is told at once, without waiting for the check.
+OnFailure=score-db-backup-alert.service
+
+[Service]
+Type=oneshot
+# rocky owns the site's .env (the database's credentials) and the storage
+# box key; nothing here needs root.
+User=rocky
+Group=rocky
+EnvironmentFile=/etc/score-backup.env
+# /usr/local/lib/score, not the site's directory: under SELinux a unit can only
+# exec a file labelled bin_t (pdfx/deploy/systemd/README.md, "Le piège SELinux").
+ExecStart=/usr/local/lib/score/db-backup.sh run
+TimeoutStartSec=1800
+Nice=10
+IOSchedulingClass=idle
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=score-db-backup
