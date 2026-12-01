@@ -12,7 +12,8 @@
 // embed it keep working (#834).
 //
 // The engraver is EUI's own (the `eui-score` crate) compiled to
-// WebAssembly: ~200 KB gzipped, fetched once, beside this file. Nothing is
+// WebAssembly: ~600 KB gzipped (1.8 MB as it is; the deploy keeps it under
+// a budget, #1098), fetched once, beside this file. Nothing is
 // sent anywhere — the page engraves, writes the MIDI and the PDF itself.
 //
 // The source goes in a <script type="text/x-lilypond"> because LilyPond is

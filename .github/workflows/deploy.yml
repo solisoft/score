@@ -106,6 +106,17 @@ jobs:
             [ -s "public/eui-score/$f" ] || { echo "public/eui-score/$f is missing — run wasm/build.sh" >&2; exit 1; }
           done
 
+      # What a page downloads to engrave grows with eui-score: kept under a
+      # budget, so a heavier engraver is a decision, not a drift (#1098).
+      # Raise it here, on purpose, when the engraver earns it.
+      - name: The browser engraver stays under its weight
+        run: |
+          set -euo pipefail
+          budget=655360   # 640 KiB gzipped (607 738 bytes at eui c254118)
+          got="$(gzip -9c public/eui-score/eui_score_web_bg.wasm | wc -c)"
+          echo "eui_score_web_bg.wasm: $got bytes gzipped, budget $budget"
+          [ "$got" -le "$budget" ] || { echo "the browser engraver weighs $got bytes gzipped, over its budget of $budget" >&2; exit 1; }
+
       # Booting compiles every handler and view: a syntax error, a missing
       # view or a broken route fails here, not in production.
       - name: The app boots and engraves
