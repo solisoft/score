@@ -206,6 +206,37 @@ thread_local! {
     static LAST_VIEW: std::cell::RefCell<Option<std::rc::Rc<Base>>> = const { std::cell::RefCell::new(None) };
 }
 
+/// Where each grace note before `ev` is drawn, in the SVG's pixels, so a
+/// click can take one (#1129): `[{index, box}]`. The engraver lays them out
+/// from the note (`ev.x + g.x`, at their heads' staff positions); the
+/// page's origin is read off a head of the note drawn in its own column.
+fn grace_boxes(ev: &eui_score::parse::Ev, heads: &[Value], sp: f64) -> Vec<Value> {
+    let y_of = |pos: i64| 2.0 - pos as f64 / 2.0;
+    let Some((hd, hb)) = ev.heads.iter().filter(|h| h.side == 0).find_map(|h| {
+        heads.iter().find(|j| j["d"].as_i64() == Some(h.d)).and_then(|j| {
+            let b = j["box"].as_array()?;
+            Some((h, [b.first()?.as_f64()?, b.get(1)?.as_f64()?, b.get(2)?.as_f64()?, b.get(3)?.as_f64()?]))
+        })
+    }) else {
+        return Vec::new();
+    };
+    let ox = hb[0] - ev.x * sp;
+    let oy = (hb[1] + hb[3]) / 2.0 - y_of(hd.pos) * sp;
+    ev.graces
+        .iter()
+        .enumerate()
+        .filter(|(_, g)| !g.heads.is_empty())
+        .map(|(k, g)| {
+            let x0 = ox + (ev.x + g.x) * sp;
+            let w = g.head_w.unwrap_or(0.8) * sp;
+            let lo = g.heads.iter().map(|h| h.pos).min().unwrap_or(0);
+            let hi = g.heads.iter().map(|h| h.pos).max().unwrap_or(0);
+            let (top, bottom) = (oy + y_of(hi) * sp - 0.4 * sp, oy + y_of(lo) * sp + 0.4 * sp);
+            json!({ "index": k, "box": [x0, top, x0 + w, bottom] })
+        })
+        .collect()
+}
+
 fn base(src: &str, width: f64, sp: f64) -> Result<std::rc::Rc<Base>, String> {
     let key = (src.to_string(), width.to_bits(), sp.to_bits());
     if let Some(found) = LAST_VIEW.with(|last| last.borrow().as_ref().filter(|b| b.key == key).cloned()) {
@@ -278,6 +309,17 @@ fn base(src: &str, width: f64, sp: f64) -> Result<std::rc::Rc<Base>, String> {
     for h in &heads {
         heads_of.entry(h.0).or_default().push(h);
     }
+    // The engraved notes, by item: where their grace notes stand (#1129).
+    let mut engraved: BTreeMap<usize, &eui_score::parse::Ev> = BTreeMap::new();
+    for bars in &eng.staves {
+        for bar in bars {
+            for ev in &bar.items {
+                if ev.k == Kind::Note && !ev.graces.is_empty() {
+                    engraved.entry(ev.i).or_insert(ev);
+                }
+            }
+        }
+    }
     let mut items = Vec::new();
     for (item, b) in &item_boxes {
         let Some(ev) = by_item.get(item).copied() else { continue };
@@ -294,7 +336,8 @@ fn base(src: &str, width: f64, sp: f64) -> Result<std::rc::Rc<Base>, String> {
             .collect();
         // Where it is written, in UTF-16 units as a textarea counts them.
         let span = bytes.get(ev.at).and_then(|&at| written_span(src, at)).map(|r| [units[r.start], units[r.end]]);
-        items.push(json!({ "item": item, "kind": kind, "box": b, "heads": head_list, "span": span }));
+        let graces = engraved.get(item).map_or_else(Vec::new, |e| grace_boxes(e, &head_list, sp));
+        items.push(json!({ "item": item, "kind": kind, "box": b, "heads": head_list, "span": span, "graces": graces }));
     }
     // Every bar's box, in the SVG's pixels: from its start to its bar line,
     // as tall as its system — what a drag across the score selects, and

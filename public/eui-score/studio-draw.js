@@ -35,7 +35,9 @@ export function install(ctx) {
     const r = range();
     if (r && !st.input.on) {
       // Every lane of a selection over several staves (#1024).
-      for (const each of ranges()) for (let i = each.a; i <= each.b; i++) items[itemOf(each.s, i)] = COLOURS.selection;
+      // A grace note selected alone lights itself, not its note (#1129).
+      const alone = st.sel.grace != null && r.a === r.b;
+      if (!alone) for (const each of ranges()) for (let i = each.a; i <= each.b; i++) items[itemOf(each.s, i)] = COLOURS.selection;
       if (st.sel.head >= 0 && r.a === r.b) heads.push([itemOf(r.s, r.a), st.sel.head, COLOURS.head]);
     }
     if (st.input.on && st.score) {
@@ -98,6 +100,7 @@ export function install(ctx) {
       refuse(drawing.error, drawing.shown);
     }
     shownAs = drawing;
+    paintGrace();
     paintPlaying();
     placeWords();
     placeOverlay();
@@ -108,6 +111,19 @@ export function install(ctx) {
     tellPlace();
     // The score read over again, a moment after the change (#1022).
     reviewSoon();
+  }
+
+  /** The grace note selected alone (#1129), ringed in the selection's colour over the drawing. */
+  function paintGrace() {
+    const sel = st.sel;
+    const svg = svgHost.querySelector("svg");
+    if (!svg || !sel || sel.grace == null || sel.t0 !== sel.t1 || st.input.on) return;
+    const starts = M.starts(st.score.staves[sel.staff]);
+    const k = M.drawnItem(st.items, st.items.findIndex((it) => it.staff === sel.staff && starts[it.index] === sel.t0));
+    const box = st.view?.items.find((it) => it.item === k)?.graces?.find((g) => g.index === sel.grace)?.box;
+    if (!box) return;
+    const [x0, y0, x1, y1] = box;
+    svg.insertAdjacentHTML("beforeend", `<rect class="studio-grace-selected" x="${x0 - 2}" y="${y0 - 2}" width="${x1 - x0 + 4}" height="${y1 - y0 + 4}" rx="2" fill="${COLOURS.selection}" fill-opacity="0.25" stroke="${COLOURS.selection}" stroke-width="1.5"/>`);
   }
 
   // ---- The notes playing --------------------------------------------------------

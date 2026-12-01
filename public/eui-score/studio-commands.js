@@ -233,6 +233,7 @@ export function install(ctx) {
         if (st.input.on) return inputWrite(Number(data.step), add);
         return edit((score) => {
           const t = need();
+          if (t.grace != null) return M.graceLetter(score, t.s, t.i, t.grace, Number(data.step));
           M.letter(score, t.s, t.i, Number(data.step), add, t.head);
         }, { pitched: true });
       }
@@ -247,6 +248,13 @@ export function install(ctx) {
       case "rest":
         if (st.input.on) return inputWrite(null);
         if (multiLane()) return edit((score) => T.clearRanges(score, ranges()));
+        // A grace note selected alone: Delete takes it away, the one before it (or the note) selected (#1129).
+        if (target()?.grace != null) return edit((score) => {
+          const t = target();
+          M.removeGrace(score, t.s, t.i, t.grace);
+          const left = score.staves[t.s].events[t.i].graces.length;
+          st.sel = { ...st.sel, grace: left ? Math.max(0, t.grace - 1) : null };
+        });
         return edit((score) => {
           const r = range() ?? (() => { throw new Error(tr("Select a note first")); })();
           for (let i = r.b; i >= r.a; i--) M.remove(score, r.s, i, r.a === r.b ? st.sel.head : -1);
@@ -256,6 +264,7 @@ export function install(ctx) {
         const r = range();
         if (st.input.on || !r || r.a === r.b) {
           const t = need();
+          if (t.grace != null) return M.moveGrace(score, t.s, t.i, data.how, Number(data.by), t.grace);
           M.move(score, t.s, t.i, data.how, Number(data.by), t.head);
           return;
         }
@@ -266,6 +275,7 @@ export function install(ctx) {
       });
       case "alter": return edit((score) => {
         const t = need();
+        if (t.grace != null) return M.setGraceAlter(score, t.s, t.i, t.grace, Number(data.alter));
         M.setAlter(score, t.s, t.i, Number(data.alter), t.head);
       }, { pitched: true });
       case "tuplet":
@@ -295,6 +305,8 @@ export function install(ctx) {
         }
         return edit((score) => {
           const t = need();
+          // A grace note's tie goes into its note (#1102, #1129).
+          if (t.grace != null) return M.toggleGraceTie(score, t.s, t.i, t.grace);
           M.toggleTie(score, t.s, t.i);
         });
       case "slur": return edit((score) => {
@@ -369,6 +381,8 @@ export function install(ctx) {
         const r = range() ?? (() => { throw new Error(tr("Select a note first")); })();
         const head = r.a === r.b ? st.sel.head : -1;
         const circled = name === "string-number";
+        // On a grace note selected alone, its finger (#1129).
+        if (!circled && target()?.grace != null) return M.setGraceFingering(score, r.s, r.a, data.n, target().grace);
         for (let i = r.a; i <= r.b; i++) if (!r.staff.events[i].rest) M.setFingering(score, r.s, i, data.n, { head, circled });
       });
       case "finger-remove": return edit((score) => {
@@ -399,11 +413,13 @@ export function install(ctx) {
       });
       case "grace-add": return edit((score) => {
         const t = need();
-        M.addGrace(score, t.s, t.i);
+        // After the grace note selected, and that one selected (#1129); else after the last.
+        if (t.grace != null) st.sel = { ...st.sel, grace: M.addGraceAfter(score, t.s, t.i, t.grace) };
+        else M.addGrace(score, t.s, t.i);
       });
       case "grace-move": return edit((score) => {
         const t = need();
-        M.moveGrace(score, t.s, t.i, "step", Number(data.by));
+        M.moveGrace(score, t.s, t.i, "step", Number(data.by), t.grace);
       });
       case "grace-remove": return edit((score) => {
         const t = need();
@@ -567,7 +583,7 @@ export function install(ctx) {
       // A finger (1–5) on the selected note's last grace note; again to take it away.
       case "grace-finger": return edit((score) => {
         const r = range() ?? (() => { throw new Error(tr("Select the note after the grace note")); })();
-        M.setGraceFingering(score, r.s, r.a, data.n);
+        M.setGraceFingering(score, r.s, r.a, data.n, target()?.grace ?? null);
       });
       case "add-staff": return edit((score) => {
         const [k, clef] = root.querySelector('[data-field="new-staff"]').value.split("|");

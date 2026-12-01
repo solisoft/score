@@ -91,7 +91,7 @@ export const {
   setDuration, toggleTie, toggleSlur, setSlurSide, togglePhrase, OTTAVAS, ottavaAt, setOttava, endOttava, setStem,
   stemAt, tieAt, setTie, handBeamAt, toggleBeam, breakBeam, spellings, respell, enharmonic, setCross, setFingering,
   removeFingerings, setDynamic, setHairpin, toggleArticulation, toggleBreath, toggleReminder, setGrace, addGrace,
-  moveGrace, setGraceFingering, removeGraces, toggleArpeggio, arpeggioAt, tremoloPairOf, setTremoloPair,
+  moveGrace, setGraceFingering, removeGraces, graceLetter, setGraceAlter, setGraceValue, removeGrace, addGraceAfter, toggleGraceTie, toggleArpeggio, arpeggioAt, tremoloPairOf, setTremoloPair,
   toggleGlissando, setTremolo, setChordSymbol, MAX_VERSES, setLyric, makeTuplet, tupletAt, removeTuplet,
   plainRefusal, clipText, clipFromText, setStaffKey, SOURCE_LIMIT, reviewIgnored, setReviewIgnored, attachMeta,
   metaNotice, sizeWarning, MARKS, setMark, setJump, setPedal, setOtherPedal, setText, textOf, toggleRepeat,

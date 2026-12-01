@@ -17,7 +17,7 @@ const [
   {
     ARPEGGIO_STYLES, ARTICULATION_FAMILIES, BREATHS, DEFAULT_BPM, FERMATAS, GRACES, PEDALS, SCRIPTS, TREMOLOS,
     TREMOLO_PAIRS, WHOLE, barAt, barStart, followHeads, isChords, isFigures, isLower, keyOf, midiKey, moveGraceTo,
-    movePitch, notated, noteOf, reachable, refuseDrums, refuseRaw, refuseRawBars, setPitches, sortPitches,
+    movePitch, nearestPitch, notated, noteOf, reachable, refuseDrums, refuseRaw, refuseRawBars, setPitches, sortPitches,
     staffKeyAt, starts, ticksOf, tupletGroup, upperOf,
   },
   {
@@ -746,27 +746,102 @@ export function addGrace(score, s, i) {
   ev.graces = [...untied, { pitches: [p], base: 16, dots: 0 }].map((g) => ({ ...g, base: Math.max(g.base, 16) }));
 }
 
-/** The last grace note before note `i` moved by `by` steps (or semitones with `how` "semitone"). */
-export function moveGrace(score, s, i, how, by) {
+/** Grace note `k` before note `i` (the last when `k` is null), and the note: refused when there is none. */
+function graceOf(score, s, i, k) {
   const ev = pitchedNote(score, s, i);
   if (!ev.graces.length) throw new Error(tr("this note has no grace note"));
-  const last = ev.graces[ev.graces.length - 1];
-  const moved = last.pitches.map((p) => movePitch(p, how, by, keyOf(score, s, starts(score.staves[s])[i])));
+  const at = k == null ? ev.graces.length - 1 : k;
+  const g = ev.graces[at];
+  if (!g) throw new Error(tr("no such grace note"));
+  return { ev, g, at };
+}
+
+/** Grace note `k` before note `i` (the last by default) moved by `by` steps (or semitones with `how` "semitone", octaves with "octave"). */
+export function moveGrace(score, s, i, how, by, k = null) {
+  const { g } = graceOf(score, s, i, k);
+  const moved = g.pitches.map((p) => movePitch(p, how, by, keyOf(score, s, starts(score.staves[s])[i])));
   if (!moved.every(reachable)) throw new Error(tr("that is as far as it goes"));
-  moveGraceTo(last, moved);
-  last.pitches = sortPitches(last.pitches);
+  moveGraceTo(g, moved);
+  g.pitches = sortPitches(g.pitches);
+}
+
+// ---- One grace note at a time (#1129) ----------------------------------------------------------
+//
+// A grace note selected on its own takes what a note takes: a letter, an
+// accidental, a value, Delete; one more after it. `k` counts them from the
+// first before the note.
+
+/** Grace note `k` before note `i` given step `step` (C = 0 … B = 6), near where it was, in the key. */
+export function graceLetter(score, s, i, k, step) {
+  const { g } = graceOf(score, s, i, k);
+  const top = g.pitches[g.pitches.length - 1];
+  const p = nearestPitch(step, top.d, keyOf(score, s, starts(score.staves[s])[i]));
+  if (!reachable(p)) throw new Error(tr("that is as far as it goes"));
+  moveGraceTo(g, sortPitches([...g.pitches.slice(0, -1).filter((q) => q.d !== p.d), p]));
+}
+
+/** Grace note `k` before note `i` given the accidental `alter` (−2 … 2), on all its heads. */
+export function setGraceAlter(score, s, i, k, alter) {
+  if (![-2, -1, 0, 1, 2].includes(alter)) throw new Error(tr("no such accidental"));
+  const { g } = graceOf(score, s, i, k);
+  g.pitches = g.pitches.map((p) => ({ ...p, alter }));
+}
+
+/** Grace note `k` before note `i` given the value `base` (8, 16 or 32: an eighth, a sixteenth, a thirty-second). */
+export function setGraceValue(score, s, i, k, base) {
+  if (![8, 16, 32].includes(base)) throw new Error(tr("a grace note is an eighth, a sixteenth or a thirty-second"));
+  const { g } = graceOf(score, s, i, k);
+  g.base = base;
+  g.dots = 0;
+}
+
+/** Grace note `k` before note `i` taken away; the note keeps the others (none left: no grace note). */
+export function removeGrace(score, s, i, k) {
+  const { ev, at } = graceOf(score, s, i, k);
+  const tiedLast = ev.graces[ev.graces.length - 1].tie && at === ev.graces.length - 1;
+  ev.graces = ev.graces.filter((_, j) => j !== at);
+  if (!ev.graces.length) {
+    ev.grace = null;
+    return;
+  }
+  // The tie into the note goes from the last grace note (#1102): it moves to the one now last.
+  if (tiedLast) ev.graces[ev.graces.length - 1].tie = true;
+}
+
+/** One more grace note right after grace note `k` before note `i`, a step above it; answers its index. */
+export function addGraceAfter(score, s, i, k) {
+  const { ev, g, at } = graceOf(score, s, i, k);
+  if (ev.graces.length >= 8) throw new Error(tr("eight grace notes at most"));
+  const p = stepFrom(score, s, i, g.pitches[g.pitches.length - 1], 1);
+  const last = at === ev.graces.length - 1;
+  const tie = last && g.tie;
+  const added = { pitches: [p], base: 16, dots: 0, ...(tie ? { tie: true } : {}) };
+  const graces = ev.graces.map(({ ...one }) => one);
+  if (tie) delete graces[at].tie;
+  graces.splice(at + 1, 0, added);
+  ev.graces = graces.map((one) => ({ ...one, base: Math.max(one.base, 16) }));
+  return at + 1;
+}
+
+/** The tie from the last grace note into note `i`, on or off (#1102): only the last one ties into the note. */
+export function toggleGraceTie(score, s, i, k) {
+  const { ev, g, at } = graceOf(score, s, i, k);
+  if (at !== ev.graces.length - 1) throw new Error(tr("only the last grace note ties into the note"));
+  if (!g.pitches.some((p) => ev.pitches.some((q) => q.d === p.d && q.alter === p.alter))) {
+    throw new Error(tr("a tie joins the same note: the grace note and the note differ"));
+  }
+  if (g.tie) delete g.tie;
+  else g.tie = true;
 }
 
 /**
- * Finger `text` (1–5) on the last grace note before note `i` — on its
+ * Finger `text` (1–5) on grace note `k` before note `i` (the last by default) — on its
  * top note when it is a chord; the same again takes it away.
  */
-export function setGraceFingering(score, s, i, text) {
-  const ev = pitchedNote(score, s, i);
-  if (!ev.graces.length) throw new Error(tr("this note has no grace note"));
+export function setGraceFingering(score, s, i, text, k = null) {
   const figure = String(text);
   if (!/^[1-5]$/.test(figure)) throw new Error(tr("a finger is 1 to 5"));
-  const g = ev.graces[ev.graces.length - 1];
+  const { g } = graceOf(score, s, i, k);
   const head = g.pitches.length > 1 ? g.pitches[g.pitches.length - 1].d : null;
   const had = (g.fingers ?? []).find((f) => !f.circled && (f.head ?? null) === head);
   const kept = (g.fingers ?? []).filter((f) => f !== had);

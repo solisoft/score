@@ -66,6 +66,14 @@ export function install(ctx) {
     const away = (b) => Math.hypot(Math.max(b[0] - p.x, 0, p.x - b[2]), Math.max(b[1] - p.y, 0, p.y - b[3]));
     const reach = 6 / p.scale;
     let best = null;
+    // A grace note, small beside its note, is taken first when the pointer is on it (#1129).
+    for (const it of st.view.items) {
+      for (const g of it.graces ?? []) {
+        const d = away(g.box);
+        if (d <= reach / 2 && (!best || d < best.d)) best = { item: it.item, head: -1, grace: g.index, d };
+      }
+    }
+    if (best) return best;
     for (const it of st.view.items) {
       for (const h of it.heads) {
         const d = away(h.box);
@@ -326,6 +334,8 @@ export function install(ctx) {
     if (anchor && (st.sel.lanes || anchor.lane !== s)) {
       return selectStaves(anchor.lane, s, anchor.bar, M.barAt(st.score, M.starts(st.score.staves[s])[i]));
     }
+    // A grace note: selected on its own; the keys edit it (#1129).
+    if (found.grace != null && !event.shiftKey) return select(s, i, -1, false, found.grace);
     const chord = ev.pitches.length > 1;
     select(s, i, chord ? found.head : -1, event.shiftKey);
     if (!ev.rest && !event.shiftKey) {

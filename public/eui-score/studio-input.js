@@ -115,6 +115,8 @@ export function install(ctx) {
     if (st.input.on || !range()) return draw();
     edit((score) => {
       const t = need();
+      // A grace note selected alone: its value, an eighth to a thirty-second (#1129).
+      if (t.grace != null) return M.setGraceValue(score, t.s, t.i, t.grace, base);
       const start = M.starts(score.staves[t.s])[t.i];
       M.setDuration(score, t.s, t.i, base, dots);
       keepOn(t.s, start);
@@ -148,6 +150,19 @@ export function install(ctx) {
     }
     const r = range();
     if (!r) return select(0, 0);
+    // ← → go through a note's grace notes before the note itself (#1129).
+    if (!extend && r.a === r.b) {
+      const here = r.staff.events[r.a];
+      const g = st.sel.grace;
+      if (g != null && by > 0) return select(r.s, r.a, -1, false, g + 1 < here.graces.length ? g + 1 : null);
+      if (g != null && by < 0 && g > 0) return select(r.s, r.a, -1, false, g - 1);
+      if (g == null && by < 0 && here.graces?.length) return select(r.s, r.a, -1, false, here.graces.length - 1);
+      const next = Math.max(0, Math.min(r.staff.events.length - 1, r.a + by));
+      const there = r.staff.events[next];
+      if (by > 0 && next !== r.a && there.graces?.length) return select(r.s, next, -1, false, 0);
+      if (g != null && by < 0 && next === r.a) return select(r.s, r.a, -1, false, 0);
+      return select(r.s, next, -1, false);
+    }
     const edge = extend ? M.starts(r.staff).indexOf(st.sel.t1) : by > 0 ? r.b : r.a;
     const next = Math.max(0, Math.min(r.staff.events.length - 1, edge + by));
     select(r.s, next, -1, extend);

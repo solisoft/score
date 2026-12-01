@@ -129,15 +129,16 @@ export function install(ctx) {
     return st.sel.anchor ?? { lane: st.sel.staff, bar: st.sel.bars?.[0] ?? M.barAt(st.score, Math.min(st.sel.t0, st.sel.t1)) };
   }
 
-  function select(s, index, head = -1, extend = false) {
+  /** Note `index` of lane `s` selected — one head `head` of a chord, or its grace note `grace` (#1129). */
+  function select(s, index, head = -1, extend = false, grace = null) {
     const staff = st.score?.staves[s];
     if (!staff) {
       st.sel = null;
       return draw();
     }
     const t = M.starts(staff)[index];
-    if (extend && st.sel && st.sel.staff === s) st.sel = { ...st.sel, t1: t, head: -1 };
-    else st.sel = { staff: s, t0: t, t1: t, head };
+    if (extend && st.sel && st.sel.staff === s) st.sel = { ...st.sel, t1: t, head: -1, grace: null };
+    else st.sel = { staff: s, t0: t, t1: t, head, grace };
     say("");
     draw();
     showInText(true);
@@ -218,7 +219,10 @@ export function install(ctx) {
       if (here) return here;
     }
     const r = range();
-    return r ? { s: r.s, i: r.a, head: st.sel.head } : null;
+    if (!r) return null;
+    // One grace note selected on its own (#1129): the tools act on it.
+    const grace = r.a === r.b && st.sel.grace != null && st.score.staves[r.s].events[r.a]?.graces?.[st.sel.grace] ? st.sel.grace : null;
+    return { s: r.s, i: r.a, head: st.sel.head, grace };
   }
 
   function need() {
@@ -229,7 +233,7 @@ export function install(ctx) {
 
   /** The selection kept on the event that now starts at `t`. */
   function keepOn(s, t) {
-    st.sel = { staff: s, t0: t, t1: t, head: st.sel?.head ?? -1 };
+    st.sel = { staff: s, t0: t, t1: t, head: st.sel?.head ?? -1, grace: st.sel?.grace ?? null };
   }
 
   return { barNo, changeBar, staffOf, range, ranges, multiLane, selectStaves, selectSpan, anchorOf, select, hear, target, need, keepOn, selectedBarsOrNull, selectedBars };

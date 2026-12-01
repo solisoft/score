@@ -12,6 +12,16 @@ class Changelog
     [
       {"date": "2026-12-01", "entries": [
         {
+          "area": "editor",
+          "title": "Grace notes edited one at a time",
+          "text": "A click on a grace note selects it alone, ringed in red, and the keys edit it as a note: "
+          + "a letter, ↑ ↓ and Ctrl+↑ ↓, an accidental, its value (an eighth to a thirty-second), "
+          + "Delete for that one only, one more after it, a finger, the tie into the note from the last one "
+          + "(#1129). ← → go through a note's grace notes before the note itself. Before, the tools reached "
+          + "only the last grace note.",
+          "app": true
+        },
+        {
           "area": "engine",
           "title": "The piano's brace stays on its staves",
           "text": "A line of chord names added over a piano's staff stood inside the piano's brace, and the brace "
