@@ -44,8 +44,9 @@ const ENGRAVING_HEAVY = 100000
 # voice shared (#1071)); 17: eui b9959f5, two voices' facing ties kept apart
 # (#1115); 18: eui c8c2bad, a PDF carries its fonts, the words in the font \paper
 # names (#1028), beams placed by rules of our own (#1111), breves, tuplets three
-# deep and polymeter (#1029)).
-const ENGRAVING_FORMAT = 18
+# deep and polymeter (#1029)); 19: eui c8aee98, a brace or bracket joins its staves,
+# not the chord names inside its group (#1132).
+const ENGRAVING_FORMAT = 19
 
 class Engraving < Model
   # The engraving kept under `digest`, as `ScoreSvg.engrave` answers it

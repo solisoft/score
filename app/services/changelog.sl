@@ -12,6 +12,13 @@ class Changelog
     [
       {"date": "2026-12-01", "entries": [
         {
+          "area": "engine",
+          "title": "The piano's brace stays on its staves",
+          "text": "A line of chord names added over a piano's staff stood inside the piano's brace, and the brace "
+          + "reached up to it, past the staff (#1132). The brace, and a group's bracket, now join the staves "
+          + "alone, as LilyPond's do: the chord names stand over them, and figured bass under them, outside."
+        },
+        {
           "area": "editor",
           "title": "Ties turned over or under",
           "text": "Format ▸ Ties over, Ties under and Ties as the voice wants set the side the selected notes' "
