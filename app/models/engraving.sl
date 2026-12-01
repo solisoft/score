@@ -41,8 +41,9 @@ const ENGRAVING_HEAVY = 100000
 # several voices: pickup rests, marks over slurs, unisons, shifted voices,
 # cross-staff slurs (#1071); 16: eui 372e1ac, engraved by the app's own module
 # (engraver/, Soli 2.44, #1090), voices' slurs kept apart, unisons of a third
-# voice shared (#1071)).
-const ENGRAVING_FORMAT = 16
+# voice shared (#1071)); 17: eui b9959f5, two voices' facing ties kept apart
+# (#1115)).
+const ENGRAVING_FORMAT = 17
 
 class Engraving < Model
   # The engraving kept under `digest`, as `ScoreSvg.engrave` answers it

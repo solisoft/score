@@ -13,8 +13,8 @@ publish = false
 members = [".", "server"]
 
 [workspace.dependencies]
-eui-score = { git = "https://github.com/solisoft/eui", rev = "372e1ac" }
-eui-score-server = { git = "https://github.com/solisoft/eui", rev = "372e1ac" }
+eui-score = { git = "https://github.com/solisoft/eui", rev = "b9959f5" }
+eui-score-server = { git = "https://github.com/solisoft/eui", rev = "b9959f5" }
 serde_json = "1"
 
 [lib]

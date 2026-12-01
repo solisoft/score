@@ -12,6 +12,13 @@ class Changelog
     [
       {"date": "2026-12-01", "entries": [
         {
+          "area": "engine",
+          "title": "Two voices' ties no longer cross",
+          "text": "When the upper voice holds a low note under the lower voice's note just above it, as "
+          + "Träumerei's bass does in its first bar, both ties arched into the same small gap and crossed. "
+          + "Each now keeps to its half of the gap, flatter, with a clear space between them (#1115)."
+        },
+        {
           "area": "site",
           "title": "No paid plan left, even switched off",
           "text": "Score has been free since #699, all of it, and the paid plan stayed in the code, switched "
