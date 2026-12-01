@@ -88,7 +88,8 @@ describe("Comfort (#1030), in a browser") do
     assert_eq(evaluate("document.querySelector('[data-rebind-row=\"slur\"] kbd').textContent"), "S")
     evaluate("document.querySelector('[data-keys-said]').scrollIntoView({ block: 'center' })")
     mxl_capture("1030-shortcuts-refused.png")
-    evaluate("[...document.querySelectorAll('[data-keys-list] dt')].find((dt) => dt.textContent === 'T / Shift+T / S / Shift+S')"
+    evaluate("[...document.querySelectorAll('[data-keys-list] dt')]"
+    + ".find((dt) => dt.textContent === 'T / Shift+T / S / Shift+S')"
     + ".scrollIntoView({ block: 'center' })")
     mxl_capture("1030-shortcuts-sheet.png")
     press("Escape")
