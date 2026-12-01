@@ -42,7 +42,6 @@
 
 const CSP_VIEWS_DIR = "app/views"
 
-
 # The `type`s a browser runs; any other (application/json, text/x-lilypond)
 # is a data block, outside the policy.
 const CSP_SCRIPT_TYPES = [
@@ -64,6 +63,7 @@ class ContentPolicy
   # The policy, with the inline scripts' `hashes` ("'sha256-…'" sources),
   # for the site at `app_url` (its WebSocket's host).
   static def policy(hashes, app_url = getenv("APP_URL"))
+
     # The MP3 encoder (lamejs) and the fonts are served here (#1112): no third party.
     script_sources = ["'self'", "'wasm-unsafe-eval'"] + hashes
     connect_sources = ["'self'"] + ContentPolicy.socket_sources(app_url) + ["blob:"]
