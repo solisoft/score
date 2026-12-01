@@ -177,7 +177,7 @@ describe("PagesController") do
     test("the site sends to the app, and the playground offers to save there, where it is open") do
       body = res_body(get("/playground"))
       assert_contains(body, "<a href=\"/app\">App</a>")
-      assert_contains(body, "<a class=\"nav-cta\" href=\"/signup\">Start free</a>")
+      assert_contains(body, "<a class=\"nav-cta\" href=\"/signup\">Sign up</a>")
       assert_contains(body, "playground-banner")
       assert_contains(res_body(get("/changelog")), "href=\"/app\">Try it")
     end
@@ -189,17 +189,17 @@ describe("PagesController") do
       clear_cookies()
     end
 
-    # On a phone the links wrap below the brand and Sign in / Start free stay
+    # On a phone the links wrap below the brand and Sign in / Sign up stay
     # beside it: that needs them after the nav, not among its links.
-    test("puts Sign in and Start free after the links; the engraver's pages in the footer") do
+    test("puts Sign in and Sign up after the links; the engraver's pages in the footer") do
       body = res_body(get("/guide"))
       nav_start = body.index_of("<nav class=\"site-nav\"")
       nav_end = body.index_of("</nav>")
       signin_at = body.index_of("<a class=\"nav-signin\" href=\"/login\">Sign in</a>")
-      start_at = body.index_of("<a class=\"nav-cta\" href=\"/signup\">Start free</a>")
+      start_at = body.index_of("<a class=\"nav-cta\" href=\"/signup\">Sign up</a>")
       assert_gt(nav_start, -1, "the site's nav")
       assert_gt(signin_at, nav_end, "Sign in after the nav")
-      assert_gt(start_at, signin_at, "Start free after Sign in")
+      assert_gt(start_at, signin_at, "Sign up after Sign in")
       links = body.substring(nav_start, nav_end)
       assert_not(links.includes?("/pricing"), "no Pricing while the site is free (#699)")
       ["/app", "/guide", "/changelog"].each do |path|
@@ -249,7 +249,7 @@ describe("PagesController") do
       body = res_body(get("/"))
       assert_contains(body, "<a class=\"nav-cta\" href=\"/app\">Open the app</a>")
       assert_not(body.contains("class=\"nav-signin\""), "no Sign in")
-      assert_not(body.contains("<a class=\"nav-cta\" href=\"/signup\">"), "no Start free in the header")
+      assert_not(body.contains("<a class=\"nav-cta\" href=\"/signup\">"), "no Sign up in the header")
     end
   end
 end

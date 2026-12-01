@@ -43,9 +43,9 @@ describe("HomeController") do
       body = res_body(response)
       hero = home_part(body, "<section class=\"hero hero-app\">", "</section>")
       assert_contains(hero, "Write, play and share scores, <em>together</em>, in the browser.")
-      start_at = hero.index_of("<a class=\"btn btn-primary\" href=\"/signup\" data-home-start>Start for free</a>")
+      start_at = hero.index_of("<a class=\"btn btn-primary\" href=\"/signup\" data-home-start>Create your account</a>")
       playground_at = hero.index_of("<a class=\"btn btn-ghost\" href=\"/playground\">Open the playground</a>")
-      assert_gt(start_at, -1, "Start for free, to sign up")
+      assert_gt(start_at, -1, "Create your account, to sign up")
       assert_gt(playground_at, start_at, "the playground after it")
       # The site is free (#699): the note says so, and links to no plan.
       assert_contains(hero, "<p class=\"hero-note\">Free, all of it: no plan, no card.</p>")
@@ -190,7 +190,7 @@ describe("HomeController") do
       assert_not(body.contains(Plan.price("monthly")["label"]), "no price")
       assert_not(body.contains("/pricing"), "no link to Pricing anywhere")
       band = home_part(body, "<section class=\"cta-band\">", "</section>")
-      assert_contains(band, "href=\"/signup\">Start for free</a>")
+      assert_contains(band, "href=\"/signup\">Create your account</a>")
       assert_not(band.contains("See pricing"))
     end
 
@@ -261,7 +261,7 @@ describe("HomeController") do
       assert_not(body.contains("name=\"robots\""), "the home page may be indexed")
     end
 
-    test("its header shows the app: App, Guide, Changelog, then Sign in and Start free; no Pricing (#699)") do
+    test("its header shows the app: App, Guide, Changelog, then Sign in and Sign up; no Pricing (#699)") do
       body = res_body(get("/"))
       nav = home_part(body, "<nav class=\"site-nav\"", "</nav>")
       labels = ["App", "Guide", "Changelog"]
@@ -277,7 +277,7 @@ describe("HomeController") do
       assert_not(footer.contains("Pricing"), "no Pricing in the footer")
       account = home_part(body, "<div class=\"nav-account\">", "</div>")
       assert_contains(account, "<a class=\"nav-signin\" href=\"/login\">Sign in</a>")
-      assert_contains(account, "<a class=\"nav-cta\" href=\"/signup\">Start free</a>")
+      assert_contains(account, "<a class=\"nav-cta\" href=\"/signup\">Sign up</a>")
       assert_not(account.contains("Open the app"))
     end
   end

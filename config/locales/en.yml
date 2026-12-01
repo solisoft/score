@@ -15,7 +15,7 @@ en:
     main_label: "Main navigation"
     open_app: "Open the app"
     sign_in: "Sign in"
-    start_free: "Start free"
+    sign_up: "Sign up"
     other_language: "Lire en français"
   footer:
     label: "The site"
@@ -95,7 +95,7 @@ en:
     eyebrow: "A score editor in your browser"
     headline: "Write, play and share scores, <em>together</em>, in the browser."
     lead: "Score is where you write music: with the mouse or the keyboard, heard as you go, practised with your microphone, and worked on with others, live. Nothing to install."
-    start: "Start for free"
+    start: "Create your account"
     playground: "Open the playground"
     note: "Free, all of it: no plan, no card."
     hero_alt: "The Score editor: Au clair de la lune for voice and piano, with chord names and lyrics."
@@ -188,7 +188,7 @@ en:
         l2: "Share by link, in public, or with people who may read or change it."
         l3: "Export all your data, and sign in in two steps if you like."
         alt: "Sharing a score: anyone with the link may read it; Ben may change it, Carla may open it."
-        label: "Start for free"
+        label: "Create your account"
   examples:
     eyebrow: "Gallery"
     title: "Engraved examples"

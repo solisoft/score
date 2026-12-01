@@ -37,13 +37,13 @@ describe("The home page, in a browser") do
   context("on a phone") do
     viewport("mobile")
 
-    test("nothing is wider than the screen, and the header keeps Start free beside the brand") do
+    test("nothing is wider than the screen, and the header keeps Sign up beside the brand") do
       visit("/")
       wait_for(".hero-app")
       assert_eq(evaluate("document.documentElement.scrollWidth <= window.innerWidth"), true)
       brand_top = evaluate("Math.round(document.querySelector('a.brand').getBoundingClientRect().top)")
       start_top = evaluate("Math.round(document.querySelector('.nav-account .nav-cta').getBoundingClientRect().top)")
-      assert(start_top - brand_top < 12 && brand_top - start_top < 12, "brand #{brand_top}, Start free #{start_top}")
+      assert(start_top - brand_top < 12 && brand_top - start_top < 12, "brand #{brand_top}, Sign up #{start_top}")
       # Each picture fits its column.
       widest = evaluate("Math.max(...[...document.querySelectorAll('.app-shot img')]"
       + ".map((img) => img.getBoundingClientRect().right))")

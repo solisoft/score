@@ -13,6 +13,12 @@ class Changelog
       {"date": "2026-12-01", "entries": [
         {
           "area": "site",
+          "title": "Sign up, not “start for free”",
+          "text": "The buttons that led to the sign-up page said “Start for free”, as if a paid plan came after "
+          + "(#1087). Score is free, all of it: they now say Sign up, and Create your account."
+        },
+        {
+          "area": "site",
           "title": "The home page opens on a fan of real scores",
           "text": "The screenshot at the top of the home page gives way to a fan of public-domain scores, engraved "
           + "by the site as you look at them (#1085): Schumann's Träumerei, Mozart's Eine kleine Nachtmusik, "

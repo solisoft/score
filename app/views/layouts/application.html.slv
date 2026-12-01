@@ -77,7 +77,7 @@
                     <a class="nav-cta" href="<%= app_home_path() %>"><%= t("nav.open_app") %></a>
                 <% else %>
                     <a class="nav-signin" href="<%= lp(login_path()) %>"><%= t("nav.sign_in") %></a>
-                    <a class="nav-cta" href="<%= lp(signup_path()) %>"><%= t("nav.start_free") %></a>
+                    <a class="nav-cta" href="<%= lp(signup_path()) %>"><%= t("nav.sign_up") %></a>
                 <% end %>
             </div>
         </div>

@@ -15,7 +15,7 @@ fr:
     main_label: "Navigation principale"
     open_app: "Ouvrir l'app"
     sign_in: "Se connecter"
-    start_free: "Commencer gratuitement"
+    sign_up: "Créer un compte"
     other_language: "Read in English"
   footer:
     label: "Le site"
@@ -95,7 +95,7 @@ fr:
     eyebrow: "Un éditeur de partitions dans votre navigateur"
     headline: "Écrire, jouer et partager des partitions, <em>ensemble</em>, dans le navigateur."
     lead: "Score, c'est là où vous écrivez la musique : à la souris ou au clavier, entendue au fur et à mesure, travaillée avec votre micro, et partagée avec d'autres, en direct. Rien à installer."
-    start: "Commencer gratuitement"
+    start: "Créer un compte"
     playground: "Ouvrir le bac à sable"
     note: "Gratuit, entièrement : pas d'offre, pas de carte."
     hero_alt: "L'éditeur Score : Au clair de la lune pour voix et piano, avec accords et paroles."
@@ -188,7 +188,7 @@ fr:
         l2: "Partagez par lien, en public, ou avec des personnes qui peuvent la lire ou la modifier."
         l3: "Exportez toutes vos données, et connectez-vous en deux étapes si vous voulez."
         alt: "Partage d'une partition : toute personne ayant le lien peut la lire ; Ben peut la modifier, Carla peut l'ouvrir."
-        label: "Commencer gratuitement"
+        label: "Créer un compte"
   examples:
     eyebrow: "Galerie"
     title: "Exemples gravés"
