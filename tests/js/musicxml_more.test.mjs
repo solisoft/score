@@ -116,3 +116,30 @@ test("musicxml: a forced or a cautionary accidental and an appoggiatura go out a
   const theirs = xml.replace("<software>eui-score</software>", "<software>MuseScore</software>");
   assert.doesNotMatch(M.toLilyPond(read(X.fromMusicXML(theirs).source)).source, /[!?]\d/);
 });
+
+test("a grace note tied into its note is kept, edited and written back (#1102)", () => {
+  const src = "\\new Staff { \\clef bass \\key f \\major \\time 4/4 <c a>4 \\grace { bes,16 f~ } f2. }";
+  const s = read(src);
+  assert.ok(s, "the editor opens it");
+  const ev = s.staves[0].events.find((e) => e.graces?.length);
+  assert.deepEqual(ev.graces.map((g) => Boolean(g.tie)), [false, true]);
+  const out = M.toLilyPond(s).source;
+  assert.match(out, /\\grace \{ bes,16 f16~ \} f2\./);
+  // Read back: the same tie.
+  assert.deepEqual(read(out).staves[0].events.find((e) => e.graces?.length).graces.map((g) => Boolean(g.tie)), [false, true]);
+  // A grace note added after the tied one ends the tie: it goes from the last into the note.
+  M.addGrace(s, 0, s.staves[0].events.indexOf(ev));
+  assert.deepEqual(ev.graces.map((g) => Boolean(g.tie)), [false, false, false]);
+});
+
+test("musicxml: a tied grace note and a second voice's hairpin come back where they were (#1102)", () => {
+  const s = read("\\new Staff << \\clef bass \\time 4/4 \\new Voice { \\voiceOne d'1 | c'1 } \\new Voice { \\voiceTwo \\grace { bes,16 f~ } f2 g4 a8\\< c'8 | d'1\\! } >>");
+  const xml = X.toMusicXML(s);
+  assert.match(xml, /<grace\/><pitch><step>F<\/step><octave>3<\/octave><\/pitch><tie type="start"\/>/);
+  assert.match(xml, /<wedge type="crescendo"\/><\/direction-type><voice>2<\/voice>/);
+  const back = M.toLilyPond(read(X.fromMusicXML(xml).source)).source;
+  assert.match(back, /\\grace \{ bes,16 f16~ \} f2/);
+  assert.match(back, /a8\\< c'8/, "the hairpin stays on the second voice");
+  assert.match(back, /d'1\\!/);
+  assert.doesNotMatch(back, /c'1\\!|d'1\\</, "nothing moved to the first voice");
+});

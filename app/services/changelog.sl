@@ -12,6 +12,16 @@ class Changelog
     [
       {"date": "2026-12-01", "entries": [
         {
+          "area": "site",
+          "title": "A grace note tied into its note no longer locks the editor",
+          "text": "A piece whose grace note is tied into the note it leads to, as Träumerei's bass writes "
+          + "\\grace { bes,16 f~ } f2., opened read only: \"the score editor does not edit those yet\" "
+          + "(#1102). The editor now keeps that tie, writes it back, and carries it through MusicXML; a "
+          + "MusicXML file it writes also says which voice a dynamic or a hairpin belongs to, where a "
+          + "second voice's came back on the first.",
+          "app": true
+        },
+        {
           "area": "engine",
           "title": "Two voices' slurs keep apart, and a third voice shares a unison",
           "text": "Where a score does not say on which side a slur goes, a short slur that crossed the long "

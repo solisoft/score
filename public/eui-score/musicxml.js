@@ -340,7 +340,7 @@ function readPart(part, info, first, warnings) {
   const staffOf = (n) => {
     while (lanes.length < n) {
       const counts = [0, 1, 2, 3].map(() => ({ sung: 0, tiedOver: false }));
-      lanes.push({ drums: false, voices: [], lanes: [[], [], [], []], pos: [0, 0, 0, 0], lyrics: new Map(), lyricLane: null, shapes: new Set(), counts, queue: [[], [], [], []], pending: [], timed: [], measureFrom: 0 });
+      lanes.push({ drums: false, voices: [], lanes: [[], [], [], []], pos: [0, 0, 0, 0], lyrics: new Map(), lyricLane: null, shapes: new Set(), counts, queue: [[], [], [], []], pending: [], byVoice: new Map(), timed: [], measureFrom: 0 });
     }
     return lanes[n - 1];
   };
@@ -426,7 +426,9 @@ function readPart(part, info, first, warnings) {
   // A grace note with its fingering, as a note's: c8-2, <c-1 e-3>16.
   const graceText = (g) => {
     const marks = g.marks ?? [];
-    return g.pitches.length > 1 ? `<${g.pitches.map((p, k) => p + (marks[k] ?? "")).join(" ")}>${durationText(g.value)}` : g.pitches[0] + durationText(g.value) + (marks[0] ?? "");
+    const head = g.pitches.length > 1 ? `<${g.pitches.map((p, k) => p + (marks[k] ?? "")).join(" ")}>${durationText(g.value)}` : g.pitches[0] + durationText(g.value) + (marks[0] ?? "");
+    // A grace note tied into its note: \grace { bes,16 f~ } f2. (#1102).
+    return head + (g.tied ? "~" : "");
   };
 
   /**
@@ -452,8 +454,9 @@ function readPart(part, info, first, warnings) {
   }
 
   /** What goes after the next note of a staff: dynamics, words, pedal, wedges. */
-  function attach(staff, text) {
-    staff.pending.push(text);
+  function attach(staff, text, voice = null) {
+    if (voice == null) staff.pending.push(text);
+    else staff.byVoice.set(voice, [...(staff.byVoice.get(voice) ?? []), text]);
   }
 
   for (const measure of kids(part, "measure")) {
@@ -523,7 +526,10 @@ function readPart(part, info, first, warnings) {
         const s = Number(textIn(el, "staff") ?? 1);
         // Later in the bar (<offset>): on the note that starts then, or the first after.
         const offset = numberIn(el, "offset") ?? 0;
-        const later = (staff, text) => (offset > 0 ? staff.timed.push({ at: cursor + offset, text }) : attach(staff, text));
+        // In a file this editor wrote, a mark says the voice it belongs to (<voice>): it goes on that
+        // voice's next note, not on the first lane's — a second voice's hairpin came back on the first (#1102).
+        const voiceOf = info.ours ? textIn(el, "voice")?.trim() || null : null;
+        const later = (staff, text) => (offset > 0 ? staff.timed.push({ at: cursor + offset, text, voice: voiceOf }) : attach(staff, text, voiceOf));
         const above = el.attrs.placement !== "below";
         const types = kids(el, "direction-type").flatMap((dt) => dt.children);
         const sound = kid(el, "sound");
@@ -823,7 +829,8 @@ function readPart(part, info, first, warnings) {
         const list = graces.get(key) ?? [];
         const grace = kid(note, "grace");
         // With its fingering, as a note's.
-        list.push({ pitches: [pitch], marks: [fingeringText(kids(note, "notations"))], value: values[0], slash: grace.attrs.slash === "yes", steal: Number(grace.attrs["steal-time-previous"]) || 0, following: Number(grace.attrs["steal-time-following"]) || 0 });
+        const tied = kids(note, "tie").some((x) => x.attrs.type === "start");
+        list.push({ pitches: [pitch], marks: [fingeringText(kids(note, "notations"))], value: values[0], slash: grace.attrs.slash === "yes", steal: Number(grace.attrs["steal-time-previous"]) || 0, following: Number(grace.attrs["steal-time-following"]) || 0, tied });
         graces.set(key, list);
         return;
       }
@@ -948,22 +955,23 @@ function readPart(part, info, first, warnings) {
       const after = pending?.length > 0 && (rest || pending.some((g) => g.steal > 0)) && graceAfter(key, pending);
       if (pending?.length && !after) {
         const written = pending.map(graceText);
-        // A fingered grace note is written in braces, where eui-score reads its fingering.
-        const fingered = pending.some((g) => g.marks.some(Boolean));
+        // A fingered or tied grace note is written in braces, where eui-score reads its fingering and its tie.
+        const fingered = pending.some((g) => g.marks.some(Boolean) || g.tied);
         // An appoggiatura takes its time from the note it leads to (steal-time-following, #1085).
         const kind = pending.every((g) => g.slash) ? "acciaccatura" : pending.every((g) => g.following > 0) ? "appoggiatura" : "grace";
         lane.push(`\\${kind} ${written.length === 1 && !fingered ? written[0] : `{ ${written.join(" ")} }`}`);
         graces.set(key, []);
       }
       // The words and marks waiting for this staff's next note go on the first lane's.
-      if (v === 0) {
-        staff.timed = staff.timed.filter((x) => {
-          if (x.at >= start + Math.max(duration, 1) - 1e-9) return true;
-          staff.pending.push(x.text);
-          return false;
-        });
-      }
-      const extra = v === 0 ? staff.pending.splice(0).join("") : "";
+      staff.timed = staff.timed.filter((x) => {
+        if (x.voice != null ? x.voice !== voiceId : v !== 0) return true;
+        if (x.at >= start + Math.max(duration, 1) - 1e-9) return true;
+        attach(staff, x.text, x.voice);
+        return false;
+      });
+      const mine = staff.byVoice.get(voiceId) ?? [];
+      staff.byVoice.delete(voiceId);
+      const extra = (v === 0 ? staff.pending.splice(0).join("") : "") + mine.join("");
       const entry = { pitches: rest ? [] : [pitch], marks: [marks], start, index: lane.length, rest: Boolean(rest), render: null, after: null, arpeggio };
       // A tremolo between two notes: opened before the first, counted by how long it lasts, closed after the second.
       const pairOpen = stroke && tremoloOf.attrs.type === "start" ? `\\repeat tremolo ${Math.max(1, Math.round((duration / divisions) * (stroke / 4)))} { ` : "";
@@ -1042,7 +1050,7 @@ function readPart(part, info, first, warnings) {
       }
     }
   }
-  if (lanes.some((st) => st.pending.length || st.timed.length)) warnings.add(tr("words or marks after the last note"));
+  if (lanes.some((st) => st.pending.length || st.timed.length || [...st.byVoice.values()].some((x) => x.length))) warnings.add(tr("words or marks after the last note"));
   for (const st of lanes) {
     if (st.alternative === "between") st.lanes[0].push("}");
     else if (st.alternative === "in") st.lanes[0].push("} }");
@@ -1513,7 +1521,8 @@ function noteXml(lane, item, { voice, staffNo, dur, barLength, interval, drums, 
   const after = lane[i + 1]?.ev;
   const out = [];
   const staffTag = staffNo ? `<staff>${staffNo}</staff>` : "";
-  const direction = (type, placement = "below") => `<direction placement="${placement}"><direction-type>${type}</direction-type>${staffTag}</direction>`;
+  // Which voice a mark is on (<voice>), read back by this editor (#1102).
+  const direction = (type, placement = "below") => `<direction placement="${placement}"><direction-type>${type}</direction-type><voice>${voice}</voice>${staffTag}</direction>`;
   if (ev.chord && firstLane) {
     const h = harmony(ev.chord);
     out.push(h ?? direction(`<words>${xml(ev.chord)}</words>`, "above"));
@@ -1564,7 +1573,10 @@ function noteXml(lane, item, { voice, staffNo, dur, barLength, interval, drums, 
         // Its fingering: on its note in a chord, else on its first.
         const own = (g.fingers ?? []).filter((f) => (f.head == null ? k === 0 : f.head === p.d));
         const tech = own.map((f) => (f.circled ? `<string>${f.text}</string>` : `<fingering${f.dir < 0 ? ' placement="above"' : f.dir > 0 ? ' placement="below"' : ""}>${f.text}</fingering>`)).join("");
-        out.push(`<note><grace${ev.grace === "acciaccatura" || ev.grace === "slashedGrace" ? ' slash="yes"' : ev.grace === "appoggiatura" ? ' steal-time-following="50"' : ""}/>${k ? "<chord/>" : ""}${pitchXml(p)}<voice>${voice}</voice><type>${TYPE_OF[g.base] ?? "eighth"}</type>${"<dot/>".repeat(g.dots)}${staffTag}${tech ? `<notations><technical>${tech}</technical></notations>` : ""}</note>`);
+        // The last grace note tied into its note (#1102).
+        const tie = g.tie ? '<tie type="start"/>' : "";
+        const notations = (g.tie ? '<tied type="start"/>' : "") + (tech ? `<technical>${tech}</technical>` : "");
+        out.push(`<note><grace${ev.grace === "acciaccatura" || ev.grace === "slashedGrace" ? ' slash="yes"' : ev.grace === "appoggiatura" ? ' steal-time-following="50"' : ""}/>${k ? "<chord/>" : ""}${pitchXml(p)}${tie}<voice>${voice}</voice><type>${TYPE_OF[g.base] ?? "eighth"}</type>${"<dot/>".repeat(g.dots)}${staffTag}${notations ? `<notations>${notations}</notations>` : ""}</note>`);
       });
     }
   }

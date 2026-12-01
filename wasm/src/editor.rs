@@ -830,9 +830,12 @@ pub fn score(src: &str) -> Result<Value, String> {
                 unsupported.push("a chord diagram among words");
             }
             // Grace notes the editor keeps are plain notes of one kind, with
-            // their fingerings; a drum's (a flam) or one carrying more is not kept.
+            // their fingerings, the last one tied to its note if it is
+            // (`\grace { bes,16 f~ } f2.`, Träumerei's bass: #1102); a drum's
+            // (a flam) or one carrying more is not kept.
             let grace_kind = ev.graces.first().and_then(|g| g.grace);
-            if ev.graces.iter().any(|g| g.grace != grace_kind || !g.drums.is_empty() || g.tie || !g.scripts.is_empty() || g.phrase_on || g.phrase_off || g.tremolo > 0 || g.dots > 2) {
+            let last = ev.graces.len().saturating_sub(1);
+            if ev.graces.iter().enumerate().any(|(k, g)| g.grace != grace_kind || !g.drums.is_empty() || (g.tie && k != last) || !g.scripts.is_empty() || g.phrase_on || g.phrase_off || g.tremolo > 0 || g.dots > 2) {
                 unsupported.push("grace notes");
             }
             // `\afterGrace`'s notes, kept as the grace notes before a note are.
@@ -900,7 +903,7 @@ pub fn score(src: &str) -> Result<Value, String> {
                 "tempo": tempo,
                 "bar": ev.v,
                 // Its grace notes, each `[pitches, value, dots, fingers]` (fingers as on a note), and their kind.
-                "graces": ev.graces.iter().map(|g| json!([g.pitches.iter().map(|p| [p.d, p.alter]).collect::<Vec<_>>(), g.base, g.dots, g.fingers.iter().map(|f| json!([f.text, f.dir, f.head, f.circled])).collect::<Vec<_>>()])).collect::<Vec<_>>(),
+                "graces": ev.graces.iter().map(|g| json!([g.pitches.iter().map(|p| [p.d, p.alter]).collect::<Vec<_>>(), g.base, g.dots, g.fingers.iter().map(|f| json!([f.text, f.dir, f.head, f.circled])).collect::<Vec<_>>(), g.tie])).collect::<Vec<_>>(),
                 "grace": grace_kind.map(|k| match k {
                     GraceKind::Acciaccatura => "acciaccatura",
                     GraceKind::Appoggiatura => "appoggiatura",

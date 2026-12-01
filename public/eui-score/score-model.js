@@ -1638,7 +1638,9 @@ export function addGrace(score, s, i) {
   if (ev.graces.length >= 8) throw new Error(tr("eight grace notes at most"));
   const last = ev.graces[ev.graces.length - 1];
   const p = stepFrom(score, s, i, last.pitches[last.pitches.length - 1], 1);
-  ev.graces = [...ev.graces, { pitches: [p], base: 16, dots: 0 }].map((g) => ({ ...g, base: Math.max(g.base, 16) }));
+  // A tie goes from the last grace note into the note: the one added after it ends it (#1102).
+  const untied = ev.graces.map(({ tie, ...g }) => g);
+  ev.graces = [...untied, { pitches: [p], base: 16, dots: 0 }].map((g) => ({ ...g, base: Math.max(g.base, 16) }));
 }
 
 /** The last grace note before note `i` moved by `by` steps (or semitones with `how` "semitone"). */
@@ -2962,12 +2964,13 @@ function eventText(ev, beam = "", pair = 0, wholeBar = false) {
     const own = (p) => (g.pitches.length > 1 ? marks.filter((f) => f.head === p.d).map(fingerText).join("") : "");
     const heads = g.pitches.length > 1 ? `<${g.pitches.map((p) => bare(p) + own(p)).join(" ")}>` : bare(g.pitches[0]);
     const loose = marks.filter((f) => g.pitches.length === 1 || !g.pitches.some((p) => p.d === f.head));
-    return heads + g.base + ".".repeat(g.dots) + loose.map(fingerText).join("");
+    return heads + g.base + ".".repeat(g.dots) + loose.map(fingerText).join("") + (g.tie ? "~" : "");
   };
   // (Before a rest too, as a text may write them: \\grace c''8 r4.)
   if (ev.graces.length) {
     const graces = ev.graces.map(graceText);
-    out += `\\${ev.grace ?? "grace"} ${graces.length === 1 && !ev.graces[0].fingers?.length ? graces[0] : `{ ${graces.join(" ")} }`} `;
+    const bare1 = graces.length === 1 && !ev.graces[0].fingers?.length && !ev.graces[0].tie;
+    out += `\\${ev.grace ?? "grace"} ${bare1 ? graces[0] : `{ ${graces.join(" ")} }`} `;
   }
   // How the two parts of a \\partCombine are set from this note on: right before it, after its grace notes.
   if (COMBINE_MODES[ev.combineMode]) out += `\\partCombine${COMBINE_MODES[ev.combineMode]} `;
@@ -8511,9 +8514,11 @@ function sameTimes(start, a, b) {
 }
 
 /** A grace note from the parse, `[pitches, value, dots, fingers]`, as the model keeps it. */
-function graceOf([pitches, base, dots, fingers]) {
+function graceOf([pitches, base, dots, fingers, tie]) {
   const g = { pitches: pitches.map(([d, alter]) => ({ d, alter })), base, dots };
   if (fingers?.length) g.fingers = fingers.map(([text, dir, head, circled]) => ({ text, dir, head: head ?? null, circled }));
+  // The last grace note tied into its note: \grace { bes,16 f~ } f2. (#1102).
+  if (tie) g.tie = true;
   return g;
 }
 
