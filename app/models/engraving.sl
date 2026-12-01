@@ -39,7 +39,7 @@ const ENGRAVING_HEAVY = 100000
 # 2.41.2, slurs over grace notes and tuplet numbers, a tempo mark kept on its
 # line by the line breaks (#1060); 15: eui 9ecbe93, Soli 2.43.9, a piano piece in
 # several voices: pickup rests, marks over slurs, unisons, shifted voices,
-# cross-staff slurs (#1071); 16: eui c254118, engraved by the app's own module
+# cross-staff slurs (#1071); 16: eui 372e1ac, engraved by the app's own module
 # (engraver/, Soli 2.44, #1090), voices' slurs kept apart, unisons of a third
 # voice shared (#1071)).
 const ENGRAVING_FORMAT = 16

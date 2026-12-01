@@ -112,7 +112,7 @@ jobs:
       - name: The browser engraver stays under its weight
         run: |
           set -euo pipefail
-          budget=655360   # 640 KiB gzipped (607 738 bytes at eui c254118)
+          budget=655360   # 640 KiB gzipped (607 738 bytes at eui 372e1ac)
           got="$(gzip -9c public/eui-score/eui_score_web_bg.wasm | wc -c)"
           echo "eui_score_web_bg.wasm: $got bytes gzipped, budget $budget"
           [ "$got" -le "$budget" ] || { echo "the browser engraver weighs $got bytes gzipped, over its budget of $budget" >&2; exit 1; }
