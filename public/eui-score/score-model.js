@@ -59,7 +59,7 @@ export const {
 } = /** @type {typeof import("./model-write.js")} */ (Write);
 
 export const {
-  shiftMetaLanes, dropMetaLanes, instrumentOf, partList, partOf,
+  shiftMetaLanes, dropMetaLanes, instrumentOf, partList, partOf, TEXT_FONTS, setTextFont,
 } = /** @type {typeof import("./model-parts.js")} */ (Parts);
 
 export const {

@@ -1050,6 +1050,14 @@
             <% end %>
           </select>
         </label>
+        <%# The words' font (#1028): the titles, the lyrics and the words over the music. %>
+        <label class="tool-field"><%= t("app.editor.text_font") %>
+          <select data-field="text-font">
+            <option value="TeX Gyre Schola">TeX Gyre Schola <%= t("app.editor.usual") %></option>
+            <option value="TeX Gyre Pagella">TeX Gyre Pagella</option>
+            <option value="TeX Gyre Termes">TeX Gyre Termes</option>
+          </select>
+        </label>
         <label class="tool-check"><input type="checkbox" data-field="even-pages"> <%= t("app.editor.spread_the_lines_evenly_over_the_pages") %></label>
         <label class="tool-field"><%= t("app.editor.systems_a_page") %>
           <select data-field="systems-per-page">

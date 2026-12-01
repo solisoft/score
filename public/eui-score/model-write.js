@@ -1445,6 +1445,7 @@ export function pageText(score) {
   if (p.staffSize && p.staffSize !== 20) lines.push(`#(set-global-staff-size ${p.staffSize})`);
   const inside = [];
   if (p.size && p.size !== "a4") inside.push(`#(set-paper-size ${quote(p.size)})`);
+  if (p.font) inside.push(`property-defaults.fonts.serif = ${quote(p.font)}`);
   for (const [field, name] of MARGINS) if (p[field] != null) inside.push(`${name} = ${p[field]}\\mm`);
   if (p.evenPages != null) inside.push(`page-breaking = #ly:${p.evenPages ? "optimal" : "minimal"}-breaking`);
   if (p.systemsPerPage) inside.push(`systems-per-page = ${p.systemsPerPage}`);

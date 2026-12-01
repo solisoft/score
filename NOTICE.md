@@ -6,8 +6,8 @@ commercial licence (see `LICENSING.md`). It ships the components below, each und
 | Component | Where | Licence | Notice |
 |---|---|---|---|
 | eui-score, the engraver (AGPL 3.0 or later, or commercial, same author), and the Rust crates it links (serde_json, wasm-bindgen…) | `public/eui-score/eui_score_web_bg.wasm`, `engraver/eui_score_server.wasm` | AGPL-3.0-or-later; MIT / Apache-2.0 | `public/eui-score/THIRD-PARTY-NOTICES.txt`, written by `wasm/build.sh` |
-| Emmentaler, the music glyphs inside the engraver | the two modules above | SIL Open Font License 1.1, © the LilyPond authors | `public/eui-score/LICENSE-Emmentaler.txt` |
-| TeX Gyre Schola, the letters inside the engraver | the two modules above | GUST Font License | `public/eui-score/LICENSE-TeX-Gyre.txt` |
+| Emmentaler, the music glyphs inside the engraver (and inside the PDFs it writes, as EUIMusic) | the two modules above | SIL Open Font License 1.1, © the LilyPond authors | `public/eui-score/LICENSE-Emmentaler.txt` |
+| TeX Gyre Schola, Pagella and Termes, the letters inside the engraver (and inside the PDFs it writes, as EUISchola, EUIPagella and EUITermes) | the two modules above | GUST Font License, © B. Jackowski and J.M. Nowacki | `public/eui-score/LICENSE-TeX-Gyre.txt` |
 | SpessaSynth (spessasynth_lib 4.3.14, spessasynth_core 4.3.20) | `public/eui-score/vendor/` | Apache-2.0 | `public/eui-score/vendor/SPESSASYNTH_LICENSE` |
 | stb-vorbis 0.0.6 (spessasus), the Vorbis decoder inside SpessaSynth's two bundles, built from stb_vorbis.c v1.22 (Sean Barrett) | `public/eui-score/vendor/spessasynth.js`, `spessasynth_processor.min.js` | Apache-2.0 (the wrapper); MIT or public domain, at one's choice (stb_vorbis.c) | `public/eui-score/vendor/STB_VORBIS_LICENSE` |
 | fflate (Arjun Barrett), inside the same two bundles | the same | MIT | `public/eui-score/vendor/FFLATE_LICENSE` |

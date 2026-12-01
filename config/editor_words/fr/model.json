@@ -133,6 +133,7 @@
   "a header or a footer has three places at most: left | centre | right": "un en-tête ou un pied de page a trois emplacements au plus : gauche | centre | droite",
   "{field} is not a field a page prints: {fields}": "{field} n'est pas un champ qu'une page imprime : {fields}",
   "no such paper: {size}": "ce format de papier n'existe pas : {size}",
+  "no such font: {font}": "cette police n'existe pas : {font}",
   "a staff size is 11 to 26 points": "une taille de portée va de 11 à 26 points",
   "a break goes after a bar, before the last one ends": "un saut se place après une mesure, avant la fin de la dernière",
   "a break is a line's or a page's": "un saut est un saut de ligne ou de page",

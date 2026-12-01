@@ -19,7 +19,7 @@ fr:
   footer:
     label: "Le site"
     about: "<strong>Score</strong> écrit, joue et partage des partitions dans le navigateur. Son graveur, <strong>eui-score</strong>, est celui d'<a href=\"https://eui.solisoft.net\">EUI</a> : la part de LilyPond qu'il lit est gravée en tracés, jouée en MIDI et imprimée en PDF. Chaque partition de ce site est gravée à la volée par lui — sur le serveur, ou dans votre navigateur."
-    credits: "Glyphes musicaux : <a href=\"/eui-score/LICENSE-Emmentaler.txt\">Emmentaler</a> (© les auteurs de LilyPond, SIL Open Font License 1.1 ; la table de glyphes du graveur reste sous cette licence). Texte des partitions : <a href=\"/eui-score/LICENSE-TeX-Gyre.txt\">TeX Gyre Schola</a> (GUST Font License). Sons : <a href=\"/soundfonts/MuseScore_General_License.txt\">MuseScore_General</a> (MIT) et l'<a href=\"/soundfonts/orchestra_License.txt\">orchestre intégré</a>, fait à partir de VSCO 2 Community Edition de Versilian Studios (CC0) et du Salamander Grand Piano d'Alexander Holm (<a href=\"https://creativecommons.org/licenses/by/3.0/\">CC BY 3.0</a>), joués par <a href=\"https://github.com/spessasus/spessasynth_lib\">SpessaSynth</a> (Apache 2.0). <a href=\"/eui-score/THIRD-PARTY-NOTICES.txt\">Mentions des composants tiers</a>. Fait avec <a href=\"https://solisoft.net\">Soli</a>."
+    credits: "Glyphes musicaux : <a href=\"/eui-score/LICENSE-Emmentaler.txt\">Emmentaler</a> (© les auteurs de LilyPond, SIL Open Font License 1.1 ; la table de glyphes du graveur reste sous cette licence). Texte des partitions : <a href=\"/eui-score/LICENSE-TeX-Gyre.txt\">TeX Gyre Schola, Pagella et Termes</a> (GUST Font License). Sons : <a href=\"/soundfonts/MuseScore_General_License.txt\">MuseScore_General</a> (MIT) et l'<a href=\"/soundfonts/orchestra_License.txt\">orchestre intégré</a>, fait à partir de VSCO 2 Community Edition de Versilian Studios (CC0) et du Salamander Grand Piano d'Alexander Holm (<a href=\"https://creativecommons.org/licenses/by/3.0/\">CC BY 3.0</a>), joués par <a href=\"https://github.com/spessasus/spessasynth_lib\">SpessaSynth</a> (Apache 2.0). <a href=\"/eui-score/THIRD-PARTY-NOTICES.txt\">Mentions des composants tiers</a>. Fait avec <a href=\"https://solisoft.net\">Soli</a>."
   pages:
     home:
       title: "Score"
@@ -1257,6 +1257,7 @@ fr:
       us_legal: "Legal US"
       landscape: "Paysage"
       staff_size: "Taille de portée"
+      text_font: "Police du texte"
       spread_the_lines_evenly_over_the_pages: "Répartir les systèmes régulièrement sur les pages"
       systems_a_page: "Systèmes par page"
       as_many_as_fit: "Autant qu'il en tient"

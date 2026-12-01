@@ -369,6 +369,7 @@
   "Chord {pitches} · {value}": "Accord {pitches} · {value}",
   "Note {pitches} · {value}": "Note {pitches} · {value}",
   "Other: {instrument}": "Autre : {instrument}",
+  "Other: {font}": "Autre : {font}",
   "Other: {pickup}": "Autre : {pickup}",
   "Select a bar, or put the cursor in it: what changes here goes on to the next change.": "Sélectionnez une mesure, ou placez-y le curseur : ce qui change ici vaut jusqu'au changement suivant.",
   "Bar {n} is the piece's start, its pickup: its key, metre and tempo are in File ▸ Score properties, its clef under This staff.": "La mesure {n} est le début du morceau, son anacrouse : son armure, son chiffrage et son tempo sont dans Fichier ▸ Propriétés de la partition, sa clé sous Cette portée.",

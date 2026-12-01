@@ -76,6 +76,28 @@ export function paperFrom(p) {
   return out;
 }
 
+// ---- The words' font (#1028) -----------------------------------------------------------------
+//
+// `score.paper.font`: the font the titles, the lyrics and the words over the
+// music are set in — written in \paper as LilyPond 2.24 names its roman font,
+// property-defaults.fonts.serif = "TeX Gyre Pagella" — null for the
+// engraver's own, TeX Gyre Schola, which LilyPond sets its text in. Read back
+// from the text by model-read.js (paperFont); a name the engraver has not got
+// is kept as written (the engraver warns of it and sets the words in Schola).
+
+/** The fonts the engraver has for the words, its own first. */
+export const TEXT_FONTS = ["TeX Gyre Schola", "TeX Gyre Pagella", "TeX Gyre Termes"];
+
+/** The words' font: one of TEXT_FONTS; null, "" or Schola for the engraver's own. */
+export function setTextFont(score, name) {
+  const font = String(name ?? "").trim();
+  if (font && !TEXT_FONTS.includes(font)) throw new Error(tr("no such font: {font}", { font }));
+  const paper = { ...(score.paper ?? paperFrom(null)) };
+  if (font && font !== TEXT_FONTS[0]) paper.font = font;
+  else delete paper.font;
+  score.paper = paper;
+}
+
 /** The score read from a text with \\transposition: its notes and keys brought to concert pitch after each. */
 export function concertFromText(score) {
   if (!hasTranspositions(score)) return;

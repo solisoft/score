@@ -135,11 +135,11 @@ test("the PDF is made with the page settings, by any engraver; one that reads th
   const free = pdf(written(s), "Sonatina");
   M.setSystemsPerPage(s, 1);
   const doc = pdf(written(s), "Sonatina");
-  assert.match(doc, /^%PDF-1\.4/);
+  assert.match(doc, /^%PDF-1\.5/);
   assert.equal(pages(free), 1, "the piece fits a page");
-  // The engraver of #388 on: invisible text with its characters mapped back, a system a page.
-  if (doc.includes("/ToUnicode")) {
-    assert.match(doc, /3 Tr/);
-    assert.ok(pages(doc) >= 2, `a system a page: ${pages(doc)} pages`);
-  }
+  // The words are text in the fonts the file carries (#1028), their characters mapped back; a system a page.
+  assert.match(doc, /\/Subtype \/Type3/);
+  assert.match(doc, /\/ToUnicode/);
+  assert.doesNotMatch(doc, /3 Tr|\/BaseFont/);
+  assert.ok(pages(doc) >= 2, `a system a page: ${pages(doc)} pages`);
 });
