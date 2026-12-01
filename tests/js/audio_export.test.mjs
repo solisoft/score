@@ -149,7 +149,7 @@ test("Save the sound as MP3: rendered, encoded, saved; or the reason it could no
 });
 
 test("lamejs is loaded once, from a pinned version, checked by its digest", async () => {
-  assert.match(X.LAME_URL, /^https:\/\/cdn\.jsdelivr\.net\/npm\/lamejs@1\.2\.1\//);
+  assert.equal(X.LAME_URL, "/eui-score/vendor/lamejs/lame.min.js", "served here (#1112)");
   assert.match(X.LAME_SRI, /^sha384-/);
   const added = [];
   const doc = { createElement: () => ({}), head: { append: (s) => added.push(s) } };

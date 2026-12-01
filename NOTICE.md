@@ -13,8 +13,8 @@ below, each under its own licence; their notices travel with them.
 | Tailwind CSS 4 (compiled) | `public/css/application.css` | MIT | in the file's header |
 | MuseScore_General soundfont (downloaded at deploy) | `public/soundfonts/` | MIT | `public/soundfonts/MuseScore_General_License.txt` |
 | The built-in orchestra: VSCO 2 Community Edition (Versilian Studios), Salamander Grand Piano (Alexander Holm) | served from the server's `sounds/` | CC0-1.0; CC BY 3.0 | `public/soundfonts/orchestra_License.txt`, credited in the footer |
-| lamejs 1.2.1, MP3 export (loaded from jsDelivr) | `public/eui-score/audio-export.js` | LGPL-3.0 | not served here (#1112) |
-| Fraunces, Inter, JetBrains Mono (loaded from Google Fonts) | the layouts | SIL Open Font License 1.1 | served by Google (#1112) |
+| lamejs 1.2.1, the MP3 encoder, unmodified, loaded as a separate script | `public/eui-score/vendor/lamejs/` | LGPL-3.0 | `COPYING.LESSER`, `COPYING` and `README.md` (its source) beside it |
+| Fraunces, Inter, JetBrains Mono, Noto Music (latin, latin-ext, music subsets) | `public/fonts/`, `public/css/fonts.css` | SIL Open Font License 1.1 | `public/fonts/OFL.txt` |
 
 The example scores under `scores/` are public-domain works (four from the
 Mutopia Project, public domain), traditional tunes, or written for this

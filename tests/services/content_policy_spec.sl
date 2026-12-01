@@ -49,7 +49,10 @@ describe("The Content-Security-Policy") do
     test("runs the site's scripts and the engraver, never a plugin, a <base> or a frame of another site") do
       policy = ContentPolicy.policy(["'sha256-abc='"], "")
       assert_contains(policy, "default-src 'self'")
-      assert_contains(policy, "script-src 'self' 'wasm-unsafe-eval' 'sha256-abc=' #{CSP_MP3_ENCODER}")
+      assert_contains(policy, "script-src 'self' 'wasm-unsafe-eval' 'sha256-abc=';")
+      # No third party left: the MP3 encoder and the fonts are served here (#1112).
+      assert_not(policy.contains("jsdelivr"), "no CDN for the MP3 encoder")
+      assert_not(policy.contains("fonts.googleapis") || policy.contains("fonts.gstatic"), "no Google Fonts")
       assert_contains(policy, "object-src 'none'")
       assert_contains(policy, "base-uri 'none'")
       assert_contains(policy, "frame-ancestors 'self'")
@@ -84,8 +87,12 @@ describe("The Content-Security-Policy") do
       assert_eq(form_action, ["form-action 'self' https://checkout.stripe.com https://billing.stripe.com"])
     end
 
-    test("the MP3 encoder named is the one the audio export loads") do
-      assert_contains(File.read("public/eui-score/audio-export.js"), "LAME_URL = \"#{CSP_MP3_ENCODER}\"")
+    test("the MP3 encoder the audio export loads is served here, with its licence (#1112)") do
+      code = File.read("public/eui-score/audio-export.js")
+      assert_contains(code, "LAME_URL = \"/eui-score/vendor/lamejs/lame.min.js\"")
+      assert_gt(File.read("public/eui-score/vendor/lamejs/lame.min.js").length, 100000)
+      lgpl = File.read("public/eui-score/vendor/lamejs/COPYING.LESSER")
+      assert_contains(lgpl, "GNU LESSER GENERAL PUBLIC LICENSE")
     end
 
     test("hashes a script as the browser does: SHA-256 of its text, in Base64") do

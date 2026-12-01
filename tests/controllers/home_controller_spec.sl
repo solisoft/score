@@ -226,6 +226,9 @@ describe("HomeController") do
       assert_contains(body, "href=\"/eui-score/LICENSE-Emmentaler.txt\"")
       assert_contains(body, "href=\"/eui-score/LICENSE-TeX-Gyre.txt\"")
       assert_contains(body, "href=\"/eui-score/THIRD-PARTY-NOTICES.txt\"")
+      # Its faces are served here, not by Google (#1112).
+      assert_contains(body, "/css/fonts.css")
+      assert_not(body.contains("fonts.googleapis.com"), "no Google Fonts")
       assert_not(body.contains("html-midi-player"))
     end
 

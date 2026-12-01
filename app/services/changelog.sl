@@ -13,6 +13,13 @@ class Changelog
       {"date": "2026-12-01", "entries": [
         {
           "area": "site",
+          "title": "Fonts and the MP3 encoder served by the site itself",
+          "text": "The site's faces (Fraunces, Inter, JetBrains Mono, Noto Music) came from Google Fonts, which "
+          + "told Google every visitor's address; the MP3 export's encoder (lamejs) came from a CDN. Both are "
+          + "now served by the site, with their licences (#1112): no page asks a third party for anything."
+        },
+        {
+          "area": "site",
           "title": "The engraver's fonts come with their licences",
           "text": "The music glyphs (Emmentaler, by the LilyPond authors) and the letters of titles (TeX Gyre "
           + "Schola) travel inside the engraver, in the browser and on the server. Their licences now travel "

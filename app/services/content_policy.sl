@@ -42,9 +42,6 @@
 
 const CSP_VIEWS_DIR = "app/views"
 
-# The audio export's MP3 encoder (public/eui-score/audio-export.js, LAME_URL),
-# loaded only when someone exports an MP3, with its SRI hash.
-const CSP_MP3_ENCODER = "https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"
 
 # Where a form may go besides the site: Stripe's Checkout and customer
 # portal, which Upgrade and Manage billing redirect to (Billing).
@@ -71,13 +68,14 @@ class ContentPolicy
   # The policy, with the inline scripts' `hashes` ("'sha256-…'" sources),
   # for the site at `app_url` (its WebSocket's host).
   static def policy(hashes, app_url = getenv("APP_URL"))
-    script_sources = ["'self'", "'wasm-unsafe-eval'"] + hashes + [CSP_MP3_ENCODER]
+    # The MP3 encoder (lamejs) and the fonts are served here (#1112): no third party.
+    script_sources = ["'self'", "'wasm-unsafe-eval'"] + hashes
     connect_sources = ["'self'"] + ContentPolicy.socket_sources(app_url) + ["blob:"]
     [
       "default-src 'self'",
       "script-src #{script_sources.join(" ")}",
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-      "font-src 'self' https://fonts.gstatic.com data:",
+      "style-src 'self' 'unsafe-inline'",
+      "font-src 'self' data:",
       "img-src 'self' data: blob:",
       "media-src 'self' data: blob:",
       "connect-src #{connect_sources.join(" ")}",

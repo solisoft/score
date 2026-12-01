@@ -19,7 +19,8 @@
 const V = new URL(import.meta.url).search;
 const { tr } = await import(`./words.js${V}`);
 
-export const LAME_URL = "https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js";
+// lamejs 1.2.1, served here with its licence (vendor/lamejs/, #1112), checked by its digest.
+export const LAME_URL = "/eui-score/vendor/lamejs/lame.min.js";
 export const LAME_SRI = "sha384-xuasJXVcyv3hZq0eYpelEkBC8l4yufatZXDsKuyCU2rqfhDCb+ftuE/mSfZAteiK";
 
 // ---- CRC-32 and the zip ----------------------------------------------------------------
@@ -160,7 +161,7 @@ export async function encodeMp3(buffer, lame, { kbps = 192, onProgress, slice = 
 
 let lameLoading = null;
 
-/** lamejs, loaded once from its CDN (a script, checked by its digest). */
+/** lamejs, loaded once (a script, checked by its digest). */
 export function loadLame(doc = globalThis.document) {
   if (globalThis.lamejs?.Mp3Encoder) return Promise.resolve(globalThis.lamejs);
   lameLoading ??= new Promise((resolve, reject) => {
