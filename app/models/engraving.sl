@@ -37,7 +37,7 @@ const ENGRAVING_HEAVY = 100000
 # own sign and the rest of LilyPond's scripts (#1039); 13: eui 019fc24, a voice
 # beside one that only waits keeps its stems (#1039); 14: eui 1d46731, Soli
 # 2.41.2, slurs over grace notes and tuplet numbers, a tempo mark kept on its
-# line by the line breaks (#1060); 15: eui c4da311, Soli 2.43.8, a piano piece in
+# line by the line breaks (#1060); 15: eui 9ecbe93, Soli 2.43.9, a piano piece in
 # several voices: pickup rests, marks over slurs, unisons, shifted voices,
 # cross-staff slurs (#1071)).
 const ENGRAVING_FORMAT = 15

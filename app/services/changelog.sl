@@ -20,7 +20,8 @@ class Changelog
         + "grace note stands clear of another voice's rest; a voice moved aside keeps its sharps and flats "
         + "to the left of the chord, and its room in a piano staff, so a flag no longer touches what "
         + "follows; a slur from one staff to the other goes on the side the score asks for and bends "
-        + "between its notes, where it rose over the staff and crossed it.",
+        + "between its notes, where it rose over the staff and crossed it, and an inner voice going down "
+        + "to the bass is slurred under its notes, between the staves, not through the melody.",
         "link": "playground"
       }]},
       {"date": "2026-11-30", "entries": [
