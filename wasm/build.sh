@@ -33,4 +33,7 @@ for f in LICENSE-Emmentaler.txt LICENSE-TeX-Gyre.txt; do
   cp "$eui_score_dir/data/$f" "$out/$f"
   cp "$eui_score_dir/data/$f" "$here/../engraver/$f"
 done
+# The crates both modules link, with their copyright lines and licences (#1109).
+python3 "$here/../scripts/third-party-notices.py" "$here/Cargo.toml" wasm32-unknown-unknown eui-score-web eui-score-server-app > "$out/THIRD-PARTY-NOTICES.txt"
+cp "$out/THIRD-PARTY-NOTICES.txt" "$here/../engraver/THIRD-PARTY-NOTICES.txt"
 ls -l "$out" "$here/../engraver"

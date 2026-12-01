@@ -10,6 +10,11 @@ describe("PagesController") do
       assert_contains(res_body(gyre), "GUST Font License")
       # The server's engraver carries the same fonts: the same licences beside it.
       assert_eq(File.read("engraver/LICENSE-Emmentaler.txt"), File.read("public/eui-score/LICENSE-Emmentaler.txt"))
+      # The crates the engraver links, with their notices (#1109).
+      notices = get("/eui-score/THIRD-PARTY-NOTICES.txt")
+      assert_eq(res_status(notices), 200)
+      assert_contains(res_body(notices), "serde_json")
+      assert_contains(res_body(notices), "Permission is hereby granted")
       body = res_body(get("/guide"))
       assert_contains(body, "href=\"/eui-score/LICENSE-Emmentaler.txt\"")
       assert_contains(body, "href=\"/eui-score/LICENSE-TeX-Gyre.txt\"")
