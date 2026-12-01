@@ -227,8 +227,8 @@ jobs:
         working-directory: wasm
         run: cargo test --release
 
-  # The editor's model (public/eui-score/score-model.js), engraved by the
-  # WebAssembly module the site ships.
+  # The editor's model (public/eui-score/score-model.js and its modules),
+  # engraved by the WebAssembly module the site ships, and type checked.
   editor:
     name: score editor model tests
     runs-on: ubuntu-latest
@@ -240,6 +240,12 @@ jobs:
           node-version: 22
       - name: Tests
         run: node --test tests/js/*.test.mjs
+      # The model's modules and MusicXML read with their JSDoc, no build
+      # (#1100): tsconfig.json says which files and how strictly.
+      - name: Type check
+        run: |
+          npm ci --no-audit --no-fund
+          npx tsc -p tsconfig.json
 
   # The deploy's own scripts, against a server simulated in a temp directory:
   # the switch from the old layout, releases, a failed migration, a failed

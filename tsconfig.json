@@ -1,0 +1,65 @@
+{
+  // Static checking of the browser modules (#1100): the JavaScript as it is,
+  // read with its JSDoc — no build step, nothing emitted, nothing shipped.
+  //
+  //   npm ci && npx tsc -p tsconfig.json     (CI: "score editor model tests")
+  //
+  // Started loose, so that the real errors show and the noise does not:
+  // `strict` and `noImplicitAny` are off; unused locals are refused. To
+  // tighten next, in this order:
+  // - `strictNullChecks` (about 210 errors in these files today, mostly
+  //   narrowing lost inside closures; worth it for model-read.js and
+  //   musicxml.js, which read outside input);
+  // - typedefs for the score, a staff and a lane beside ScoreEvent
+  //   (model-score.js), then annotate the model's exported functions;
+  // - the modules left out below: merge.js, automation.js, feel.js,
+  //   voicings.js and undo-history.js (a few errors each, defaults that
+  //   infer too narrow a type), then the editor's DOM modules (studio*.js);
+  // - `noUnusedParameters` (14), then `noImplicitAny` (about 2,700).
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "target": "es2024",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "lib": ["es2024", "dom", "dom.iterable"],
+    "types": [],
+    "strict": false,
+    "noImplicitAny": false,
+    "noUnusedLocals": true,
+    "skipLibCheck": true
+  },
+  "files": [
+    "public/eui-score/score-model.js",
+    "public/eui-score/score-model-lite.js",
+    "public/eui-score/model-music.js",
+    "public/eui-score/model-score.js",
+    "public/eui-score/model-write.js",
+    "public/eui-score/model-parts.js",
+    "public/eui-score/model-read.js",
+    "public/eui-score/model-play.js",
+    "public/eui-score/model-layout.js",
+    "public/eui-score/model-staves.js",
+    "public/eui-score/model-edit.js",
+    "public/eui-score/model-perform.js",
+    "public/eui-score/musicxml.js",
+    "public/eui-score/midi-import.js",
+    "public/eui-score/words.js",
+    "public/eui-score/eui-score.js",
+    "public/eui-score/heard.js",
+    "public/eui-score/channels.js",
+    "public/eui-score/graces.js",
+    "public/eui-score/velocity.js",
+    "public/eui-score/orchestra.js",
+    "public/eui-score/piano-roll.js",
+    "public/eui-score/score-tools.js",
+    "public/eui-score/accompaniments.js",
+    "public/eui-score/drums.js",
+    "public/eui-score/patterns.js",
+    "public/eui-score/riffs.js",
+    "public/eui-score/cues.js",
+    "public/eui-score/review.js",
+    "public/eui-score/section-library.js"
+  ]
+}

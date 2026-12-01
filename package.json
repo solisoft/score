@@ -1,0 +1,13 @@
+{
+  "name": "score-tooling",
+  "private": true,
+  "description": "Tools for the browser modules only (public/eui-score): nothing here is built or shipped. The site needs no npm.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test:js": "node --test tests/js/"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2"
+  }
+}
