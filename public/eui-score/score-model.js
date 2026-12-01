@@ -5333,7 +5333,8 @@ const PAPER_NAMES = { a4: "A4", letter: "Letter", a3: "A3", a5: "A5", a6: "A6", 
 export function paperLabel(source) {
   const m = /set-paper-size\s+"([a-z0-9]+?)(landscape)?"(\s+'landscape)?/i.exec(String(source ?? ""));
   if (!m) return "A4";
-  const name = PAPER_NAMES[m[1].toLowerCase()] ?? m[1];
+  // A size it does not know: as written, in lower case, as the read page writes it (#1099).
+  const name = PAPER_NAMES[m[1].toLowerCase()] ?? m[1].toLowerCase();
   return m[2] || m[3] ? `${name} landscape` : name;
 }
 
@@ -5549,6 +5550,16 @@ export function setMetre(score, text) {
 // pitch) and always in a part. Which way a staff is written follows from its
 // instrument — its sound, and its name ("Clarinet in A", "Trumpet in C") —
 // so the LilyPond text needs nothing more to say it.
+
+/**
+ * A title as a downloaded file's name, before its extension: its letters and
+ * digits (accents kept), each run of anything else one dash, in lower case;
+ * "score" when nothing is left. Score#file_name (app/models/score.sl) names
+ * the server's files the same way: both are held to tests/fixtures/file_names.json (#1099).
+ */
+export function fileNameOf(title) {
+  return String(title ?? "").trim().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").toLowerCase() || "score";
+}
 
 /**
  * Where middle C of staff `staff`'s concert pitch is written, as LilyPond's

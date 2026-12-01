@@ -1,0 +1,12 @@
+[
+  ["{ c'4 }", "A4"],
+  ["", "A4"],
+  ["\\paper { #(set-paper-size \"letter\") }", "Letter"],
+  ["\\paper { #(set-paper-size \"a3landscape\") }", "A3 landscape"],
+  ["\\paper { #(set-paper-size \"a5\" 'landscape) }", "A5 landscape"],
+  ["\\paper { #(set-paper-size \"tabloid\") }", "Tabloid"],
+  ["\\paper { #(set-paper-size \"11x17\") }", "11×17"],
+  ["\\paper { #(set-paper-size \"A4\") }", "A4"],
+  ["\\paper { #(set-paper-size \"quarto\") }", "quarto"],
+  ["\\paper { #(set-paper-size \"Quarto\") }", "quarto"]
+]

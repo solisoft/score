@@ -79,6 +79,16 @@ describe("Score") do
       assert_eq(Score.title_in(Score.with_title("{ c'4 }", "   ")), SCORE_UNTITLED)
     end
 
+    test("names its files as the editor does: the cases both are held to (tests/fixtures/file_names.json, #1099)") do
+      cases = JSON.parse(File.read("tests/fixtures/file_names.json"))
+      assert_gt(cases.length, 5)
+      cases.each do |pair|
+        score = Score.new()
+        score.title = pair[0]
+        assert_eq(score.file_name, pair[1], pair[0])
+      end
+    end
+
     test("names its files: letters and digits, accents kept, nothing that ends a header or names a folder") do
       score = Score.new()
       score.title = "Für \"Elise\" / op. 59; né\r\nX"

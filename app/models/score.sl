@@ -566,7 +566,8 @@ class Score < Model
   # a saxophone, an English horn, as `midiInstrument` names it. The read
   # page offers Written pitch for it. The same list as transpositionOf in
   # public/eui-score/score-model.js, which writes the parts: a change goes
-  # to both. A staff's own `\transposition` (other than c') says it first
+  # to both, and tests/js/soli_js_parity.test.mjs fails until it does
+  # (#1099). A staff's own `\transposition` (other than c') says it first
   # (#1023), whatever its sound.
   static def transposing?(source)
     owns = Regex.find_all("\\\\transposition\\s+([a-g](?:is|es|s)*[',]*)", source.to_s).any? do |found|
@@ -583,7 +584,8 @@ class Score < Model
   # and digits (accents kept), each run of anything else one dash, in lower
   # case; "score" when nothing is left. Nothing in it can end a header's
   # quoted string or name a folder. The editor names its files the same way
-  # (fileName, public/eui-score/studio.js).
+  # (fileNameOf, public/eui-score/score-model.js): both are held to
+  # tests/fixtures/file_names.json (#1099).
   def file_name
     name = Regex.replace_all("[^\\p{L}\\p{N}]+", @title.to_s, "-")
     name = Regex.replace_all("^-+|-+$", name, "").downcase

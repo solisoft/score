@@ -341,7 +341,7 @@ export function install(ctx) {
   }
 
   function fileName() {
-    return title().trim().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").toLowerCase() || "score";
+    return M.fileNameOf(title());
   }
 
   // ---- Sound and picture, to files ---------------------------------------------------

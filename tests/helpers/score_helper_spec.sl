@@ -196,6 +196,12 @@ describe("score_snippet") do
 end
 
 describe("paper_label") do
+  test("names the paper as the editor does: the cases both are held to (tests/fixtures/paper_labels.json, #1099)") do
+    JSON.parse(File.read("tests/fixtures/paper_labels.json")).each do |pair|
+      assert_eq(paper_label(pair[0]), pair[1], pair[0])
+    end
+  end
+
   test("names the paper \\paper sets, A4 when it sets none") do
     assert_eq(paper_label("{ c'4 }"), "A4")
     assert_eq(paper_label(nil), "A4")
