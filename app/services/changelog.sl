@@ -10,6 +10,19 @@
 class Changelog
   static def days
     [
+      {"date": "2026-12-01", "entries": [{
+        "area": "engine",
+        "title": "A piano piece in several voices, drawn as an engraver would",
+        "sample": "piano-in-several-voices",
+        "text": "Schumann's Träumerei showed ten faults of the engraver at once (#1071). A rest in a pickup "
+        + "bar is drawn with its own value, not as a whole-bar rest; a hairpin, a dynamic or words over the "
+        + "staff clear a slur and the rest of another voice; two voices on the same note share one head; a "
+        + "grace note stands clear of another voice's rest; a voice moved aside keeps its sharps and flats "
+        + "to the left of the chord, and its room in a piano staff, so a flag no longer touches what "
+        + "follows; a slur from one staff to the other goes on the side the score asks for and bends "
+        + "between its notes, where it rose over the staff and crossed it.",
+        "link": "playground"
+      }]},
       {"date": "2026-11-30", "entries": [
         {
           "area": "site",
