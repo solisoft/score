@@ -1,0 +1,20 @@
+{
+  "name": "eui-score-example-vue",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "@solisoft/eui-score": "file:../../dist/solisoft-eui-score.tgz",
+    "vue": "3.5.46"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "6.1.0",
+    "typescript": "5.9.3",
+    "vite": "8.4.0",
+    "vue-tsc": "3.3.14"
+  }
+}

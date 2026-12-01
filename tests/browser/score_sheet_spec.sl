@@ -26,6 +26,80 @@ def sheet_engraved(tag, source, name)
   + " return el.querySelector('svg') ? 'svg' : el.textContent; })()")
 end
 
+# Puts a <score-sheet> with `source` and `attrs` on the /embed page (its id probe-`name`), waits for its
+# score, and lays a 2 px marker, which clicks go through, over item `item`: `click("#mark-<name>")` then
+# clicks that note with the real mouse. Clicks heard go to window.heard_<name>.
+def sheet_with_note(source, name, attrs, item)
+  visit("/embed")
+  evaluate("(async () => { const v = JSON.parse(document.getElementById('embed-data').textContent).v;"
+  + " await import(`/eui-score/eui-score.js?v=${v}`);"
+  + " const el = document.createElement('score-sheet'); el.id = 'probe-#{name}'; #{attrs}"
+  + " el.textContent = #{JSON.stringify(source)}; window.heard_#{name} = [];"
+  + " el.addEventListener('noteclick', (e) => window.heard_#{name}.push(e.detail));"
+  + " document.body.prepend(el); return 1; })()")
+  sheet_wait("document.querySelector('#probe-#{name} > svg')")
+  evaluate("(() => { const want = #{item};"
+  + " const el = document.getElementById('probe-' + #{JSON.stringify(name)});"
+  + " const box = el.querySelector('svg').getBoundingClientRect();"
+  + " const was = el.hasAttribute('note-events'); el.setAttribute('note-events', '');"
+  + " for (let x = box.left; x < box.right; x += 1) for (let y = box.top; y < box.bottom; y += 1) {"
+  + "   const note = el.noteAt(x, y); if (note && note.item === want) {"
+  + "     if (!was) el.removeAttribute('note-events');"
+  + "     const mark = document.createElement('div'); mark.id = 'mark-' + el.id.slice(6);"
+  + "     mark.style.cssText = `position:fixed;left:${x - 1}px;top:${y - 1}px;`"
+  + "       + 'width:2px;height:2px;pointer-events:none';"
+  + "     document.body.appendChild(mark); return 1; } }"
+  + " return 0; })()")
+  wait_for("#mark-#{name}")
+end
+
+describe("<score-sheet>'s notes, for a page that embeds it (#1104)") do
+  test("with note-events, a click on a note says which, and marks draws it in its colour") do
+    sheet_with_note("{ c'4 d' e' f' }", "click", "el.setAttribute('note-events', '');", 2)
+    click("#mark-click")
+    sheet_wait("window.heard_click.length === 1")
+    assert_eq(evaluate("window.heard_click[0].item"), 2)
+    assert_eq(evaluate("window.heard_click[0].kind"), "note")
+    assert_eq(evaluate("window.heard_click[0].text"), "e'")
+    assert_eq(evaluate("JSON.stringify(window.heard_click[0].span)"), "[9,11]")
+    # Over the note, then off the score: notehover says which, then null, and the cursor follows.
+    evaluate("(() => { const el = document.getElementById('probe-click');"
+    + " const r = document.getElementById('mark-click').getBoundingClientRect();"
+    + " window.hovered = []; el.addEventListener('notehover', (e) => window.hovered.push(e.detail && e.detail.text));"
+    + " const move = (x) => el.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: r.top + 1 }));"
+    + " move(r.left + 1); move(r.left + 1.5); return 1; })()")
+    assert_eq(evaluate("JSON.stringify(window.hovered)"), "[\"e'\"]", "once a note, not once a move")
+    assert_eq(evaluate("getComputedStyle(document.getElementById('probe-click')).cursor"), "pointer")
+    evaluate("document.getElementById('probe-click').dispatchEvent(new PointerEvent('pointerleave'))")
+    assert_eq(evaluate("JSON.stringify(window.hovered)"), "[\"e'\",null]")
+    assert_eq(evaluate("getComputedStyle(document.getElementById('probe-click')).cursor"), "auto")
+    assert_eq(evaluate("document.querySelector('#probe-click > svg').innerHTML.includes('#d33')"), false)
+    evaluate("document.getElementById('probe-click').marks = { 2: '#d33' }")
+    sheet_wait("document.querySelector('#probe-click > svg').innerHTML.includes('#d33')")
+    assert_no_page_errors()
+  end
+
+  test("without note-events, a click on a note fires nothing") do
+    sheet_with_note("{ c'4 d' e' f' }", "quiet", "", 1)
+    click("#mark-quiet")
+    sleep(0.3)
+    assert_eq(evaluate("window.heard_quiet.length"), 0)
+    assert_eq(evaluate("getComputedStyle(document.getElementById('probe-quiet')).cursor"), "auto")
+    assert_no_page_errors()
+  end
+
+  test("a refused source has no notes to point at") do
+    sheet_with_note("{ c'4 d' e' f' }", "gone", "el.setAttribute('note-events', '');", 0)
+    evaluate("document.getElementById('probe-gone').source = \"{ c'4 \\\\nope }\"")
+    sheet_wait("document.querySelector('#probe-gone > .eui-score-error')")
+    assert_eq(
+      evaluate("(() => { const r = document.getElementById('mark-gone').getBoundingClientRect();"
+      + " return document.getElementById('probe-gone').noteAt(r.left + 1, r.top + 1); })()"),
+      nil
+    )
+  end
+end
+
 describe("<score-sheet> and its first name (#834)") do
   test("the embed page's scores are <score-sheet> elements, drawn") do
     visit("/embed")

@@ -1,0 +1,43 @@
+{
+  "name": "@solisoft/eui-score",
+  "version": "0.1.0",
+  "private": true,
+  "description": "LilyPond engraved to SVG in the browser or in Node, by eui-score (WebAssembly): a <score-sheet> element, render(), MIDI, PDF, MusicXML import and playback. No server.",
+  "license": "AGPL-3.0-or-later",
+  "author": "Olivier Bonnaure (https://solisoft.net)",
+  "homepage": "https://score.solisoft.net/embed",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/solisoft/score.git",
+    "directory": "sdk"
+  },
+  "bugs": "https://github.com/solisoft/score/issues",
+  "keywords": [
+    "music",
+    "notation",
+    "lilypond",
+    "sheet-music",
+    "score",
+    "svg",
+    "musicxml",
+    "midi",
+    "webassembly",
+    "web-component"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "pack": "node build.mjs --pack",
+    "test": "node --test test/",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "typescript": "5.9.3"
+  }
+}

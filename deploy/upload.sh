@@ -36,11 +36,12 @@ on_server "set -e; mkdir -p '$RELEASES_DIR'; mkdir '$release'"
 
 # The exclusions keep out what lives only on the server (carried over by
 # release.sh) and what has no business there (the Rust crate, tests, agent
-# notes). public/ is served as is: an agent note `soli update docs` writes
-# back into public/js/ must never reach it (#544).
+# notes, the npm package's sources and builds in sdk/). public/ is served
+# as is: an agent note `soli update docs` writes back into public/js/ must
+# never reach it (#544).
 rsync -rlz --checksum --link-dest="$SITES_DIR/$DOMAIN/" \
   --exclude='.git/' --exclude='.github/' --exclude='.claude/' \
-  --exclude='wasm/' --exclude='tests/' --exclude='coverage/' --exclude='tmp/' \
+  --exclude='wasm/' --exclude='tests/' --exclude='coverage/' --exclude='tmp/' --exclude='/sdk/' \
   --exclude='.env' --exclude='.env.*' --exclude='app.infos' --exclude='restart.txt' \
   --exclude='/public/js/CLAUDE.md' \
   ./ "$target"

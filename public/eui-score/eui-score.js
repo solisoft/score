@@ -106,21 +106,47 @@ export function download(data, fileName, type) {
 
 const STYLE = `
   score-sheet, eui-score { display: block; color: inherit; }
+  :is(score-sheet, eui-score).eui-score-over-note { cursor: pointer; }
   :is(score-sheet, eui-score) > svg { display: block; max-width: 100%; height: auto; }
   :is(score-sheet, eui-score) > .eui-score-error { font: 13px/1.5 ui-monospace, monospace; color: #8b2b2c; margin: 0; white-space: pre-wrap; }
 `;
 
 /**
+ * The note or rest drawn at (x, y), in an SVG's own units, among `items`
+ * (the engraver's `editor_view` items, each with its `box` [x0, y0, x1, y1]):
+ * the smallest box that holds the point, `slack` units around each, or null.
+ */
+export function itemAt(items, x, y, slack = 1.5) {
+  let best = null;
+  let bestArea = Infinity;
+  for (const item of items ?? []) {
+    const [x0, y0, x1, y1] = item.box;
+    if (x < x0 - slack || x > x1 + slack || y < y0 - slack || y > y1 + slack) continue;
+    const area = (x1 - x0) * (y1 - y0);
+    if (area < bestArea) {
+      best = item;
+      bestArea = area;
+    }
+  }
+  return best;
+}
+
+/**
  * <score-sheet>: engraves its source at its own width, again when it is
  * resized. Attributes: `src` (a .ly file to fetch), `staff-space` (px,
- * default 7), `width` (px; default: the element's width). Property
- * `source` reads and replaces the LilyPond; the element fires `render`
+ * default 7), `width` (px; default: the element's width), `note-events`
+ * (fire `noteclick` and `notehover`, below). Property `source` reads and
+ * replaces the LilyPond; property `marks` (an item's number → a CSS colour)
+ * draws those notes again in their colour. The element fires `render`
  * after each engraving (detail: `width`, and `ms` it took) and `refuse`
- * (detail: the message) on a refusal.
+ * (detail: the message) on a refusal. With `note-events`, it fires
+ * `noteclick` on a click on a note or rest and `notehover` when the pointer
+ * comes onto one (null when it leaves it): detail `{ item, kind, span, text,
+ * heads }`, `span` and `text` being where it is written in the source.
  */
 class ScoreSheet extends HTMLElement {
   static get observedAttributes() {
-    return ["src", "staff-space", "width"];
+    return ["src", "staff-space", "width", "note-events"];
   }
 
   constructor() {
@@ -128,6 +154,20 @@ class ScoreSheet extends HTMLElement {
     this._source = null;
     this._width = 0;
     this._queued = false;
+    this._marks = {};
+    // What was engraved last, and its notes' boxes, measured at the first pointer that asks.
+    this._engraved = null;
+    this._items = null;
+    this._hovered = null;
+    this.addEventListener("click", (event) => {
+      if (!this.hasAttribute("note-events")) return;
+      const note = this.noteAt(event.clientX, event.clientY);
+      if (note) this.dispatchEvent(new CustomEvent("noteclick", { detail: note }));
+    });
+    this.addEventListener("pointermove", (event) => {
+      if (this.hasAttribute("note-events")) this._hover(this.noteAt(event.clientX, event.clientY));
+    });
+    this.addEventListener("pointerleave", () => this._hover(null));
   }
 
   connectedCallback() {
@@ -153,7 +193,7 @@ class ScoreSheet extends HTMLElement {
   }
 
   attributeChangedCallback(name, before, after) {
-    if (before === after || !this.isConnected) return;
+    if (before === after || !this.isConnected || name === "note-events") return;
     if (name === "src") this._fetch();
     else this._schedule();
   }
@@ -165,6 +205,49 @@ class ScoreSheet extends HTMLElement {
   set source(value) {
     this._source = String(value);
     this._schedule();
+  }
+
+  get marks() {
+    return this._marks;
+  }
+
+  set marks(value) {
+    this._marks = value ?? {};
+    this._schedule();
+  }
+
+  /**
+   * The note or rest under the point (`clientX`, `clientY`), as `noteclick`
+   * gives it, or null. Measured with a second, lazy engraving: only a page
+   * that asks pays for it.
+   */
+  noteAt(clientX, clientY) {
+    const svg = this.querySelector(":scope > svg");
+    if (!svg || !this._engraved) return null;
+    const view = svg.viewBox.baseVal;
+    const rect = svg.getBoundingClientRect();
+    if (!view || !rect.width || !rect.height) return null;
+    const x = view.x + ((clientX - rect.left) * view.width) / rect.width;
+    const y = view.y + ((clientY - rect.top) * view.height) / rect.height;
+    const { source, width, staffSpace } = this._engraved;
+    if (!this._items) {
+      try {
+        this._items = JSON.parse(engine.editor_view(source, width, staffSpace, -1, -1)).items ?? [];
+      } catch {
+        this._items = [];
+      }
+    }
+    const item = itemAt(this._items, x, y);
+    if (!item) return null;
+    const span = item.span ?? null;
+    return { item: item.item, kind: item.kind, span, text: span ? source.slice(span[0], span[1]) : "", heads: item.heads ?? [] };
+  }
+
+  _hover(note) {
+    if ((note?.item ?? null) === (this._hovered?.item ?? null)) return;
+    this._hovered = note;
+    this.classList.toggle("eui-score-over-note", Boolean(note));
+    this.dispatchEvent(new CustomEvent("notehover", { detail: note }));
   }
 
   _targetWidth() {
@@ -199,10 +282,13 @@ class ScoreSheet extends HTMLElement {
     const staffSpace = parseFloat(this.getAttribute("staff-space")) || 7;
     try {
       const started = performance.now();
-      const markup = await render(this._source, { width, staffSpace });
+      const source = this._source;
+      const markup = await render(source, { width, staffSpace, marks: this._marks });
       const ms = performance.now() - started;
       this._width = width;
       this.innerHTML = markup;
+      this._engraved = { source, width, staffSpace };
+      this._items = null;
       this.dispatchEvent(new CustomEvent("render", { detail: { width, ms } }));
     } catch (error) {
       const message = error?.message ?? String(error);
@@ -212,6 +298,8 @@ class ScoreSheet extends HTMLElement {
   }
 
   _show(message) {
+    this._engraved = null;
+    this._items = null;
     const line = Object.assign(document.createElement("p"), { className: "eui-score-error", textContent: message });
     this.replaceChildren(line);
   }
