@@ -204,6 +204,17 @@ class AppAccountController < AppBaseController
     redirect(app_account_path() + "#push")
   end
 
+  # PUT /app/account/shortcuts — the editor's keys of one's own (#1030), as
+  # JSON `{"shortcuts": {action: combo}}`: kept whole, or refused, 422
+  def shortcuts
+    body = req["json"] ?? params
+    user = current_user()
+    refused = user.keep_shortcuts(body["shortcuts"])
+    return render_json({"error": refused}, 422) unless refused.nil?
+
+    render_json({"shortcuts": EditorShortcuts.of(User.find(user._key))})
+  end
+
   # DELETE /app/account — the password confirms it, and a code with two-step
   # sign-in on (#538), as turning that off asks
   def destroy

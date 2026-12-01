@@ -13,6 +13,17 @@ class Changelog
       {"date": "2026-12-01", "entries": [
         {
           "area": "site",
+          "title": "Compressed MusicXML, and keyboard shortcuts of your own",
+          "text": "File ▸ Save as compressed MusicXML writes a .mxl, the file MuseScore, Finale, Sibelius and "
+          + "Dorico save by default: the same MusicXML, zipped: a whole piece often ten times smaller (#1030). And the "
+          + "shortcuts sheet (?) now ends on Change the shortcuts: give an action such as tie, slur, undo or "
+          + "play a key of your own, by pressing it. A key that already does something is refused, with what "
+          + "it does; the usual key comes back one action at a time or all at once. Your keys show in the "
+          + "sheet and in the menus, stay in your browser, and on your account when you are signed in.",
+          "app": true
+        },
+        {
+          "area": "site",
           "title": "A score is named after its title, not its subtitle",
           "text": "A score whose header gave its subtitle before its title, as the editor can write it, was "
           + "listed under its subtitle: \"Tonnerre et Éclairs\" showed as \"Scherzo\" in Your scores (#468). "

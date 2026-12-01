@@ -136,6 +136,8 @@ const PALETTE = () => [
  *   makes a new score of it, leaving the open one as it is.
  * - `greeting`: the first status line.
  * - `examples`: where the gallery's sources are served.
+ * - `shortcuts`: `{ bindings, url }`, the keys of one's own the account keeps
+ *   and where to keep them (#1030, shortcuts-ui.js); without it, this browser keeps them.
  * - `shareUrl`: where Share goes (the app's sharing page, for the owner)
  *   instead of copying a link that holds the score.
  * - `scoreUrl`: without `shareUrl`, the link Share copies (the score's page

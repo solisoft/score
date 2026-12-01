@@ -1171,6 +1171,20 @@
   .studio-keys dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: 13.5px; }
   .studio-keys dt { font-family: var(--font-mono); color: var(--accent-ink); white-space: nowrap; }
   .studio-keys dd { margin: 0; color: var(--ink-soft); }
+  /* Keys of one's own (#1030): marked in the sheet, changed in the list under it. */
+  .studio-keys dd strong { font-weight: 600; color: var(--accent-ink); }
+  .studio-keys-custom { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .studio-keys-custom > summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+  .studio-keys-note { font-size: 12.5px; color: var(--ink-soft); margin: 8px 0; }
+  .studio-keys-rebind { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
+  .studio-keys-rebind li { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 8px; padding: 2px 0; }
+  .studio-keys-rebind li > span { color: var(--ink-soft); }
+  .studio-keys-rebind li.studio-keys-mine > span { color: var(--ink); font-weight: 600; }
+  .studio-keys-rebind kbd { font-family: var(--font-mono); color: var(--accent-ink); white-space: nowrap; }
+  .studio-keys-rebind .tool { height: 26px; min-width: 0; padding: 0 8px; font-size: 12px; }
+  .studio-keys-rebind .tool[aria-pressed="true"] { outline: 2px solid var(--accent); }
+  .studio-keys-said { min-height: 1.4em; font-size: 12.5px; margin: 8px 0; }
+  .studio-keys-custom > .tool { height: 28px; padding: 0 10px; font-size: 12.5px; }
   /* Find a command (#919): a box, and under it the commands by that name. */
   .studio-find { margin-top: 12vh; padding: 12px; width: min(520px, calc(100vw - 24px)); }
   .studio-find-box { width: 100%; font: 16px/1.3 var(--font-sans); padding: 10px 12px; border-radius: 9px; border: 1px solid var(--line-strong); background: var(--paper); color: var(--ink); }

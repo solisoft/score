@@ -6,6 +6,7 @@ const V = new URL(import.meta.url).search;
 const { tr } = await import(`./words.js${V}`);
 // The tools on many notes at once (#1024): several staves, staves moved, transposing to a key…
 const T = await import(`./score-tools.js${V}`);
+const { installShortcuts } = await import(`./shortcuts-ui.js${V}`);
 /** The drum grid, the arpeggiator, the chord track and the accompaniment (Edit menu), loaded the first time one is opened. */
 const patternTools = () => import(`./pattern-tools.js${V}`);
 /** Quantize, swing and humanize (Edit and Play menus), loaded the first time one is opened. */
@@ -173,6 +174,13 @@ export function install(ctx) {
         if (!st.score) return say(tr("MusicXML is written from the score the editor reads; this text holds what it does not edit."), true);
         return musicXml()
           .then((X) => download(X.toMusicXML(st.score), `${fileName()}.musicxml`, "application/vnd.recordare.musicxml+xml"))
+          .catch((error) => say(error.message ?? String(error), true));
+      }
+      case "save-mxl": {
+        // The same MusicXML, compressed (#1030): what MuseScore, Finale, Sibelius and Dorico save by default.
+        if (!st.score) return say(tr("MusicXML is written from the score the editor reads; this text holds what it does not edit."), true);
+        return musicXml()
+          .then(async (X) => download(await X.zipMxl(X.toMusicXML(st.score)), `${fileName()}.mxl`, "application/vnd.recordare.musicxml"))
           .catch((error) => say(error.message ?? String(error), true));
       }
       case "save-pdf": return toPdf(st.text, title()).then((pdf) => download(pdf, `${fileName()}.pdf`, "application/pdf")).catch((e) => refuse(e));
@@ -698,14 +706,9 @@ export function install(ctx) {
     act(name, data);
   });
 
-  // The shortcuts sheet, written from the table the keys are found in.
-  const keysList = root.querySelector("[data-keys-list]");
-  if (keysList) {
-    keysList.replaceChildren(...K.SHORTCUTS.flatMap(({ keys, does }) => [
-      Object.assign(document.createElement("dt"), { textContent: K.keyLabel(K.keysShown(keys), mac) }),
-      Object.assign(document.createElement("dd"), { textContent: K.keyLabel(does, mac) }),
-    ]));
-  }
+  // The shortcuts sheet, written from the table the keys are found in, and
+  // the keys of one's own under it (#1030): shortcuts-ui.js.
+  installShortcuts({ root, options, mac });
 
   // The shortcuts sheet closes on a click outside it, as on Esc.
   root.querySelector("[data-keys]")?.addEventListener("click", (event) => {

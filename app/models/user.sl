@@ -1287,6 +1287,17 @@ class User < Model
     {"key": WebPush.public_key, "devices": PushSubscription.count_of(this)}
   end
 
+  # The editor's keys of their own (#1030): `wanted` kept whole, or the
+  # sentence that says why not (EditorShortcuts.refusal), nothing kept.
+  def keep_shortcuts(wanted)
+    refused = EditorShortcuts.refusal(wanted)
+    return refused unless refused.nil?
+
+    @shortcuts = wanted
+    @save_changes
+    nil
+  end
+
   # The push notifications they want: the kinds in `wanted`, the others off.
   def keep_push_prefs(wanted)
     chosen = wanted ?? []

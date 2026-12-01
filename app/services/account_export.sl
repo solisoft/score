@@ -363,6 +363,7 @@ class AccountExport
         "model": user.ai_model
       } : nil,
       "notification_emails": AccountExport.mail_prefs(user),
+      "editor_shortcuts": EditorShortcuts.of(user),
       "exported_at": AccountExport.iso(at)
     }
   end

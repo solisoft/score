@@ -20,6 +20,7 @@ const SCORE_STUDIO_MODULES = [
   "player.js",
   "piano-roll.js",
   "shortcuts.js",
+  "shortcuts-ui.js",
   "midi-sync.js",
   "mixer.js",
   "velocity.js",
