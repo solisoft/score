@@ -629,10 +629,10 @@
   "Ties under": "Liaisons en dessous",
   "Ties as the voice wants": "Liaisons selon la voix",
   "Select the tied notes whose ties to turn": "Sélectionnez les notes liées dont retourner les liaisons",
-  "Select the note to tie": "Sélectionnez la note à lier",
   "a tie goes over, under, or as the voice wants": "une liaison va au-dessus, en dessous, ou selon la voix",
   "turn the ties: over, under, as the voice wants": "retourner les liaisons : au-dessus, en dessous, selon la voix",
   "turn the ties": "retourner les liaisons",
-  "tie under": "liaison de prolongation en dessous",
-  "tie / tie under / slur / phrasing slur": "liaison de prolongation / liaison de prolongation en dessous / liaison / liaison de phrasé"
+  "tie / tie under or over / slur / phrasing slur": "liaison de prolongation / liaison de prolongation en dessous ou au-dessus / liaison / liaison de phrasé",
+  "turn the tie: under, over": "retourner la liaison : en dessous, au-dessus",
+  "Select the tied note whose tie to turn": "Sélectionnez la note liée dont retourner la liaison"
 }

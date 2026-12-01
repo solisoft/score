@@ -100,11 +100,11 @@ export const SHORTCUTS = [
   },
   {
     keys: "T / Shift+T / S / Shift+S",
-    does: tr("tie / tie under / slur / phrasing slur"),
+    does: tr("tie / tie under or over / slur / phrasing slur"),
     match: (k) => {
       if (k.mod) return null;
       if (lower(k) === "s" && k.shiftKey) return ["phrase"];
-      if (lower(k) === "t" && k.shiftKey) return ["tie-down"];
+      if (lower(k) === "t" && k.shiftKey) return ["tie-turn"];
       return { t: ["tie"], s: ["slur"] }[lower(k)] ?? null;
     },
   },
@@ -217,7 +217,7 @@ export const REBINDABLE = [
   { id: "phrase", combo: "Shift+S", does: tr("phrasing slur") },
   { id: "dot", combo: ".", does: tr("dot") },
   { id: "stem-flip", combo: "X", does: tr("flip the stems") },
-  { id: "tie-down", combo: "Shift+T", does: tr("tie under") },
+  { id: "tie-turn", combo: "Shift+T", does: tr("turn the tie: under, over") },
   { id: "tie-flip", combo: "Shift+X", does: tr("turn the ties") },
   { id: "beam", combo: "Alt+B", does: tr("beam the selection by hand") },
   { id: "beam-break", combo: "Alt+Shift+B", does: tr("break the beam here") },

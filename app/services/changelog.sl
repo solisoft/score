@@ -15,9 +15,10 @@ class Changelog
           "area": "editor",
           "title": "Ties turned over or under",
           "text": "Format ▸ Ties over, Ties under and Ties as the voice wants set the side the selected notes' "
-          + "ties arch to, and Shift+X turns them in turn, as X turns the stems; Shift+T ties a note with its tie "
-          + "under (#1128). The score says it as LilyPond does, \\tieUp or \\tieDown, and the notes after keep the "
-          + "side they had. In Träumerei's first bar, the chord's ties can now arch the way the low F's does.",
+          + "ties arch to, and Shift+X turns them in turn, as X turns the stems; Shift+T turns a tie under, "
+          + "then over, while T ties and unties (#1128). The score says it as LilyPond does, \\tieUp or \\tieDown, "
+          + "and the notes after keep the side they had. In Träumerei's first bar, the chord's ties can now arch "
+          + "the way the low F's does.",
           "app": true
         },
         {

@@ -1,6 +1,6 @@
-# The side of the ties (#1128), in a real browser: Shift+T ties a note with
-# its tie under, Shift+X turns the ties over, under and back, Format ▸ Ties
-# over says the same, and X still turns the stems.
+# The side of the ties (#1128), in a real browser: T ties, Shift+T turns the
+# tie under then over, Shift+X turns the ties over, under and back, Format ▸
+# Ties under says the same, and X still turns the stems.
 
 const TIE_SOURCE = "{ \\time 4/4 c''2 d'' | e''1 }"
 
@@ -25,10 +25,23 @@ def tie_source
 end
 
 describe("Ties turned over or under (#1128), in a browser") do
-  test("Shift+T ties under, Shift+X turns, the menu sets, X still turns stems") do
+  test("T ties, Shift+T turns under and over, Shift+X turns, the menu sets, X still turns stems") do
     visit("/playground")
     tie_type_source(TIE_SOURCE)
     tie_caret_on("d''")
+    # Untied, Shift+T has no tie to turn: nothing written.
+    press("Shift+T")
+    sleep(0.4)
+    assert_not(tie_source().contains("\\tie"), "no tie, nothing turned")
+    press("t")
+    sleep(0.4)
+    assert_contains(tie_source(), "d''2~")
+    press("Shift+T")
+    sleep(0.4)
+    assert_contains(tie_source(), "\\tieDown d''2~")
+    press("Shift+T")
+    sleep(0.4)
+    assert_contains(tie_source(), "\\tieUp d''2~")
     press("Shift+T")
     sleep(0.4)
     assert_contains(tie_source(), "\\tieDown d''2~")

@@ -328,14 +328,14 @@ export function install(ctx) {
         M.setStem(score, r.s, r.a, r.b, dir);
         say([tr("Stems down"), tr("Stems as the voice wants"), tr("Stems up")][dir + 1]);
       });
-      // Shift+T: the selected note tied, if it is not, and its tie under (\\tieDown, #1128).
-      case "tie-down": return edit((score) => {
-        const r = range() ?? (() => { throw new Error(tr("Select the note to tie")); })();
+      // Shift+T: the selected tie turned, under ↔ over (#1128); T ties and unties.
+      case "tie-turn": return edit((score) => {
+        const r = range() ?? (() => { throw new Error(tr("Select the tied note whose tie to turn")); })();
         const ev = score.staves[r.s].events[r.a];
-        if (!ev?.pitches?.length) throw new Error(tr("Select the note to tie"));
-        if (!ev.tie) M.toggleTie(score, r.s, r.a);
-        M.setTie(score, r.s, r.a, r.b, -1);
-        say(tr("Ties under"));
+        if (!ev?.tie) throw new Error(tr("Select the tied note whose tie to turn"));
+        const dir = M.tieAt(score, r.s, r.a) === -1 ? 1 : -1;
+        M.setTie(score, r.s, r.a, r.b, dir);
+        say(dir < 0 ? tr("Ties under") : tr("Ties over"));
       });
       // Ties over, under or as the voice wants from the selection; Shift+X turns them: over, under, back (#1128).
       case "tie-side": case "tie-flip": return edit((score) => {
