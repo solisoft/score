@@ -122,4 +122,7 @@ soli db:seed generate demo_users
 
 ## License
 
-MIT
+Score is under the GNU AGPL 3.0 or later, or a commercial licence: see
+`LICENSING.md`. Versions up to the commit before this change remain MIT.
+Third-party components keep their own licences (`NOTICE.md`). Read
+`CONTRIBUTING.md` before contributing.

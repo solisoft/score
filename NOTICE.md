@@ -1,11 +1,11 @@
 # Third-party components
 
-Score is © 2026 Olivier Bonnaure (see `LICENSE`). It ships the components
-below, each under its own licence; their notices travel with them.
+Score is © 2026 Olivier Bonnaure, under the GNU AGPL 3.0 or later or a
+commercial licence (see `LICENSING.md`). It ships the components below, each under its own licence; their notices travel with them.
 
 | Component | Where | Licence | Notice |
 |---|---|---|---|
-| eui-score, the engraver, and the Rust crates it links (serde_json, wasm-bindgen…) | `public/eui-score/eui_score_web_bg.wasm`, `engraver/eui_score_server.wasm` | MIT / Apache-2.0 | `public/eui-score/THIRD-PARTY-NOTICES.txt`, written by `wasm/build.sh` |
+| eui-score, the engraver (AGPL 3.0 or later, or commercial, same author), and the Rust crates it links (serde_json, wasm-bindgen…) | `public/eui-score/eui_score_web_bg.wasm`, `engraver/eui_score_server.wasm` | AGPL-3.0-or-later; MIT / Apache-2.0 | `public/eui-score/THIRD-PARTY-NOTICES.txt`, written by `wasm/build.sh` |
 | Emmentaler, the music glyphs inside the engraver | the two modules above | SIL Open Font License 1.1, © the LilyPond authors | `public/eui-score/LICENSE-Emmentaler.txt` |
 | TeX Gyre Schola, the letters inside the engraver | the two modules above | GUST Font License | `public/eui-score/LICENSE-TeX-Gyre.txt` |
 | SpessaSynth (spessasynth_lib, spessasynth_core) | `public/eui-score/vendor/` | Apache-2.0 | `public/eui-score/vendor/SPESSASYNTH_LICENSE` |

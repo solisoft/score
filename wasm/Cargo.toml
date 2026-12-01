@@ -3,7 +3,7 @@ name = "eui-score-web"
 description = "eui-score in the browser: LilyPond engraved to SVG, played as MIDI, printed as PDF, with no server."
 version = "0.1.0"
 edition = "2021"
-license = "MIT"
+license = "AGPL-3.0-or-later"
 publish = false
 
 # Its own workspace: the crate sits beside the Soli app, not inside EUI's.
