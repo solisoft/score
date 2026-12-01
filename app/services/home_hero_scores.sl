@@ -66,18 +66,33 @@ class HomeHeroScores
     File.read(score["path"])
   end
 
-  # Compact first-page engravings for the hero's fanned stack.
-  static def previews
-    HomeHeroScores.all.map do |score|
-      engraved = ScoreSvg.engrave(
-        HomeHeroScores.source(score),
-        HOME_HERO_PREVIEW_WIDTH,
-        HOME_HERO_PREVIEW_STAFF,
-        HOME_HERO_PREVIEW_MAX_HEIGHT,
-        {}
-      )
-      score.merge({"svg": engraved["svg"]})
-    end
+  # Each hero score's LilyPond source, in their order.
+  static def sources
+    HomeHeroScores.all.map { |score| HomeHeroScores.source(score) }
+  end
+
+  # The digests `previews` reads, to be read with a page's others.
+  static def preview_digests
+    ScoreSvg.digests_all(
+      HomeHeroScores.sources,
+      HOME_HERO_PREVIEW_WIDTH,
+      HOME_HERO_PREVIEW_STAFF,
+      HOME_HERO_PREVIEW_MAX_HEIGHT
+    )
+  end
+
+  # Compact first-page engravings for the hero's fanned stack, the kept
+  # ones read in one query, or taken from `kept` (Engraving.recall_many).
+  static def previews(kept = nil)
+    scores = HomeHeroScores.all
+    engraved = ScoreSvg.engrave_all(
+      HomeHeroScores.sources,
+      HOME_HERO_PREVIEW_WIDTH,
+      HOME_HERO_PREVIEW_STAFF,
+      HOME_HERO_PREVIEW_MAX_HEIGHT,
+      kept
+    )
+    (0 .. scores.length).map { |i| scores[i].merge({"svg": engraved[i]["svg"]}) }
   end
 
   # Complete engraving and MIDI for the fullscreen viewer.

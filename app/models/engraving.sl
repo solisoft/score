@@ -59,6 +59,27 @@ class Engraving < Model
     }
   end
 
+  # The engravings kept under each of `digests`, in one query: digest to
+  # what `recall` answers, for those kept and still in their time. A page
+  # that shows several scores reads them all at once, not one query each.
+  static def recall_many(digests)
+    return {} if digests.length == 0 || !AppSetup.ready?
+
+    rows = Engraving.where("doc._key IN @keys", {"keys": digests}).all rescue []
+    cutoff = Engraving.cutoff
+    kept = {}
+    rows.each do |row|
+      next if row.created_at < cutoff
+
+      kept[row._key] = {
+        "svg": row.svg,
+        "file": row.file,
+        "error": row.error
+      }
+    end
+    kept
+  end
+
   # `engraved` kept under `digest` (its _key), with its weight, unless its
   # file weighs more than ENGRAVED_FILE_KEPT or its drawing more than
   # ENGRAVED_SVG_KEPT. Two requests engraving the same score at once both

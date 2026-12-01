@@ -282,6 +282,16 @@ describe("HomeController") do
     end
   end
 
+  describe("GET / and its engravings") do
+    test("reads the hero's kept engravings in one query, not one per score") do
+      get("/")
+      response = get("/")
+      assert_eq(res_status(response), 200)
+      assert_no_n_plus_one(response)
+      assert_max_queries(response, 3)
+    end
+  end
+
   describe("GET /hero/scores/:slug") do
     test("returns the full-resolution engraving and MIDI for a known hero score") do
       response = get("/hero/scores/traumerei")

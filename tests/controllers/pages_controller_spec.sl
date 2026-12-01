@@ -12,6 +12,14 @@ describe("PagesController") do
   end
 
   describe("GET /syntax") do
+    test("reads its snippets' kept engravings and MIDI files in one query, not two per snippet") do
+      get("/syntax")
+      response = get("/syntax")
+      assert_eq(res_status(response), 200)
+      assert_no_n_plus_one(response)
+      assert_max_queries(response, 2)
+    end
+
     test("engraves every snippet, none refused") do
       response = get("/syntax")
       assert_eq(res_status(response), 200)

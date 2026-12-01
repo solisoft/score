@@ -175,4 +175,47 @@ describe("Engraving") do
       end
     end
   end
+
+  describe("Engraving.recall_many") do
+    test("reads every kept engraving of a list in one query, and leaves out the unknown and the expired") do
+      fresh = engraving_made(60)
+      other = engraving_made(120)
+      old = engraving_made(ENGRAVING_DAYS * 86400 + 60)
+      unknown = Crypto.sha256(uuid_v4)
+      kept = Engraving.recall_many([
+        fresh._key,
+        other._key,
+        old._key,
+        unknown
+      ])
+      assert_eq(kept.keys().length, 2)
+      assert_eq(kept[fresh._key]["svg"], "<svg/>")
+      assert_hash_has_key(kept, other._key)
+      assert_not(kept.has_key(old._key), "an engraving past its time is not read back")
+      assert_not(kept.has_key(unknown), "nothing for a digest never kept")
+      assert_eq(Engraving.recall_many([]), {})
+    end
+  end
+
+  describe("ScoreSvg.engrave_all and ScoreSvg.figures") do
+    test("answer what engrave and figure answer, one after the other") do
+      sources = ["\\header { title = \"All #{uuid_v4}\" }\n{ c'4 d' e' f' }", "{ g'2 a'2 }", "{ c'4 d' }"]
+      together = ScoreSvg.engrave_all(sources, 560, 5.2, 440)
+      assert_eq(together.length, 3)
+      (0 .. 3).each do |i|
+        assert_eq(together[i]["svg"], ScoreSvg.engrave(sources[i], 560, 5.2, 440, {})["svg"])
+      end
+      named = {"one": sources[0], "two": sources[1]}
+      figures = ScoreSvg.figures(named, 700, 7)
+      assert_eq(figures["one"]["svg"], ScoreSvg.figure(sources[0], 700, 7)["svg"])
+      assert_eq(figures["two"]["midi"], ScoreSvg.figure(sources[1], 700, 7)["midi"])
+      assert(figures["two"]["midi"].starts_with?("data:audio/midi;base64,"))
+    end
+
+    test("a refused source keeps its error and gets no MIDI") do
+      figures = ScoreSvg.figures({"bad": "{ c'4 \\nosuchthing }"}, 700, 7)
+      assert_not(figures["bad"]["error"].nil?, "the engraver's refusal")
+      assert_null(figures["bad"]["midi"])
+    end
+  end
 end

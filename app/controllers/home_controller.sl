@@ -12,8 +12,12 @@ class HomeController < Controller
     @feature_groups = HomeFeatures.groups(@features)
     @shot_width = HOME_SHOT_WIDTH
     @shot_height = HOME_SHOT_HEIGHT
-    @hero_scores = HomeHeroScores.previews
-    @engraved = ScoreSvg.figure(ScoreLibrary.source_named("syntax/home"), 520, 8)
+    # Every engraving the page shows, read in one query: the hero's scores,
+    # and the example's drawing and MIDI file.
+    example = {"home": ScoreLibrary.source_named("syntax/home")}
+    kept = Engraving.recall_many(HomeHeroScores.preview_digests + ScoreSvg.figure_digests(example, 520, 8))
+    @hero_scores = HomeHeroScores.previews(kept)
+    @engraved = ScoreSvg.figures(example, 520, 8, kept)["home"]
     @example_count = ScoreLibrary.examples.length
   end
 

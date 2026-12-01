@@ -49,13 +49,34 @@ class ScoreSvg
   # "throttled": true}, kept nowhere.
   static def engrave(src, width, staff_space, max_height, marks, sender = nil)
     digest = ScoreSvg.digest(src, width, staff_space, max_height, marks)
-    kept = Engraving.recall(digest)
+    ScoreSvg.engrave_kept(src, width, staff_space, max_height, marks, Engraving.recall(digest), sender)
+  end
+
+  # `engrave`, `kept` being what the cache already gave for it (nil: none):
+  # several scores on a page are read from it in one query (`engrave_all`).
+  static def engrave_kept(src, width, staff_space, max_height, marks, kept, sender = nil)
     return ScoreSvg.said(kept) unless kept.nil?
     return ScoreSvg.throttled("svg") unless ScoreSvg.allowed?(sender)
 
     engraved = ScoreSvg.draw(src, width, staff_space, max_height, marks)
-    Engraving.remember(digest, engraved)
+    Engraving.remember(ScoreSvg.digest(src, width, staff_space, max_height, marks), engraved)
     ScoreSvg.said(engraved)
+  end
+
+  # The digests `engrave_all` reads for `sources`.
+  static def digests_all(sources, width, staff_space, max_height)
+    sources.map { |src| ScoreSvg.digest(src, width, staff_space, max_height, {}) }
+  end
+
+  # Each of `sources` engraved at the same size and cut, as `engrave`
+  # answers, the kept ones read in one query — or taken from `kept`
+  # (Engraving.recall_many), read with a page's others.
+  static def engrave_all(sources, width, staff_space, max_height, kept = nil)
+    digests = ScoreSvg.digests_all(sources, width, staff_space, max_height)
+    kept ||= Engraving.recall_many(digests)
+    (0 .. sources.length).map do |i|
+      ScoreSvg.engrave_kept(sources[i], width, staff_space, max_height, {}, kept[digests[i]])
+    end
   end
 
   # `answer` with its error said in the app's language when it is one of
@@ -238,6 +259,18 @@ class ScoreSvg
   static def marked_figure(src, width, staff_space, marks, sender = nil)
     engraved = ScoreSvg.engrave(src, width, staff_space, 0, marks, sender)
     midi = engraved["error"].nil? ? ScoreSvg.midi(src, 100, sender) : {"file": nil}
+    ScoreSvg.with_midi(engraved, src, midi)
+  end
+
+  # The digests `figures` reads for `sources`: their engravings and MIDI files.
+  static def figure_digests(sources, width, staff_space)
+    names = sources.keys()
+    drawn = names.map { |name| ScoreSvg.digest(sources[name], width, staff_space, 0, {}) }
+    drawn + names.map { |name| ScoreSvg.file_digest("midi", 100, sources[name]) }
+  end
+
+  # An engraving with its source and its MIDI file, as a figure.
+  static def with_midi(engraved, src, midi)
     engraved.merge({
       "src": src,
       "midi": midi["file"].nil? ? nil : "data:audio/midi;base64," + midi["file"],
@@ -245,13 +278,24 @@ class ScoreSvg
     })
   end
 
-  # Each source of `sources` (a hash, name to LilyPond) as a figure.
-  static def figures(sources, width, staff_space)
-    by_name = {}
+  # Each source of `sources` (a hash, name to LilyPond) as a figure: their
+  # engravings and their MIDI files kept are read in one query, not two
+  # queries a snippet.
+  # `kept`: what Engraving.recall_many gave for them with a page's others.
+  static def figures(sources, width, staff_space, kept = nil)
+
     # `keys()`: a snippet is named "keys" (scores/syntax/keys.ly), and a bare
     # `sources.keys` reads that entry (Soli 2.30, C603: a key outranks a method).
-    sources.keys().each do |name|
-      by_name[name] = ScoreSvg.figure(sources[name], width, staff_space)
+    names = sources.keys()
+    drawn = names.map { |name| ScoreSvg.digest(sources[name], width, staff_space, 0, {}) }
+    played = names.map { |name| ScoreSvg.file_digest("midi", 100, sources[name]) }
+    kept ||= Engraving.recall_many(drawn + played)
+    by_name = {}
+    (0 .. names.length).each do |i|
+      src = sources[names[i]]
+      engraved = ScoreSvg.engrave_kept(src, width, staff_space, 0, {}, kept[drawn[i]])
+      midi = engraved["error"].nil? ? ScoreSvg.midi_kept(src, 100, kept[played[i]]) : {"file": nil}
+      by_name[names[i]] = ScoreSvg.with_midi(engraved, src, midi)
     end
     by_name
   end
@@ -321,8 +365,12 @@ class ScoreSvg
   # engravings. Kept as an engraving is (Engraving), so a read page seen
   # again does not write it again.
   static def midi(src, bpm, sender = nil)
+    ScoreSvg.midi_kept(src, bpm, Engraving.recall(ScoreSvg.file_digest("midi", bpm, src)), sender)
+  end
+
+  # `midi`, `kept` being what the cache already gave for it (nil: none).
+  static def midi_kept(src, bpm, kept, sender = nil)
     digest = ScoreSvg.file_digest("midi", bpm, src)
-    kept = Engraving.recall(digest)
     return ScoreSvg.said(kept) unless kept.nil?
     return ScoreSvg.throttled("file") unless ScoreSvg.allowed?(sender)
 
