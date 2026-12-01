@@ -53,6 +53,7 @@
             <button type="button" role="menuitem" data-act="save-pdf"><%= t("app.editor.print_as_pdf") %> <kbd data-pdf-paper><%= paper_label(source) %></kbd></button>
             <button type="button" role="menuitem" data-act="save-midi"><%= t("app.editor.save_as_midi") %> <kbd><%= t("app.editor.mid_as_played") %></kbd></button>
             <button type="button" role="menuitem" data-act="save-musicxml"><%= t("app.editor.save_as_musicxml") %> <kbd>.musicxml</kbd></button>
+            <button type="button" role="menuitem" data-act="save-mxl"><%= t("app.editor.save_as_compressed_musicxml") %> <kbd>.mxl</kbd></button>
             <button type="button" role="menuitem" data-act="save-wav"><%= t("app.editor.save_the_sound") %> <kbd>.wav</kbd></button>
             <button type="button" role="menuitem" data-act="save-mp3"><%= t("app.editor.save_the_sound_as_mp3") %> <kbd>.mp3</kbd></button>
             <button type="button" role="menuitem" data-act="save-stems"><%= t("app.editor.save_the_stems") %> <kbd><%= t("app.editor.zip_a_wav_a_staff") %></kbd></button>
@@ -979,6 +980,14 @@
     <%# Written by studio.js from the table its keys are found in
         (public/eui-score/shortcuts.js): a key handled is a key listed. %>
     <dl data-keys-list></dl>
+    <%# Keys of one's own (#1030): the list is written by shortcuts-ui.js. %>
+    <details class="studio-keys-custom" data-keys-custom>
+      <summary><%= t("app.editor.change_the_shortcuts") %></summary>
+      <p class="studio-keys-note"><%= t("app.editor.change_the_shortcuts_note") %></p>
+      <p class="studio-keys-said" role="status" aria-live="polite" data-keys-said></p>
+      <ul class="studio-keys-rebind" data-keys-rebind></ul>
+      <button type="button" class="tool" data-keys-reset-all><%= t("app.editor.shortcuts_back_to_usual") %></button>
+    </details>
   </dialog>
 
   <%# Score properties (File ▸ Score properties…): the fields studio.js fills

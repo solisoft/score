@@ -20,6 +20,7 @@ const Vel = await import(`./velocity.js${new URL(import.meta.url).search}`);
 // The dialogs' words in the page's language (#508).
 const V = new URL(import.meta.url).search;
 const { tr } = await import(`./words.js${V}`);
+const { withHeaderField } = await import(`./header-fields.js${V}`);
 
 const KEY_NAMES = ["C♭", "G♭", "D♭", "A♭", "E♭", "B♭", "F", "C", "G", "D", "A", "E", "B", "F♯", "C♯"];
 
@@ -327,7 +328,7 @@ export function install(studio) {
     problem.hidden = true;
     const title = titleField.value.trim();
     // The source's title is the name given.
-    const source = shared.source.replace(/title = "[^"]*"/, `title = ${JSON.stringify(title)}`);
+    const source = withHeaderField(shared.source, "title", title);
     try {
       const response = await fetch(options.sectionsUrl, {
         method: "POST",

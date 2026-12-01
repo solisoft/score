@@ -5,6 +5,7 @@
 //   fromMusicXML(text)  → { source, warnings }   partwise MusicXML → LilyPond
 //   toMusicXML(score)   → text                   the editor's model → MusicXML
 //   unzipMxl(bytes)     → text                   a compressed .mxl's score
+//   zipMxl(text)        → bytes                  MusicXML text as a compressed .mxl
 //
 // Nothing leaves the page. What a file holds that the editor does not
 // write (a fifth voice on a staff, quarter tones…) is left out, and each
@@ -1790,6 +1791,54 @@ export async function unzipMxl(bytes) {
   name ??= [...entries.keys()].find((n) => !n.startsWith("META-INF/") && /\.(xml|musicxml)$/i.test(n));
   if (!name) throw new Error(tr("This .mxl file holds no score."));
   return read(name);
+}
+
+// The name of the score inside a .mxl this page writes, and its media types.
+export const MXL_SCORE = "score.musicxml";
+const MXL_MIMETYPE = "application/vnd.recordare.musicxml";
+
+/** `bytes` deflated (raw, as a zip keeps them) by the browser, or null where it cannot. */
+async function deflate(bytes) {
+  if (typeof CompressionStream !== "function") return null;
+  try {
+    const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * MusicXML `text` as a compressed .mxl (#1030), as MusicXML 4.0 has it: a
+ * zip whose first entry, `mimetype`, is stored and says what it is, whose
+ * META-INF/container.xml names the score, and the score. The container and
+ * the score are deflated where the browser can (CompressionStream); stored
+ * otherwise, which every reader opens too.
+ */
+export async function zipMxl(text, { compress = true, date = new Date() } = {}) {
+  const { zip } = await import(`./audio-export.js${V}`);
+  const encoder = new TextEncoder();
+  const container = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    "<container>",
+    "  <rootfiles>",
+    `    <rootfile full-path="${MXL_SCORE}" media-type="${MXL_MIMETYPE}+xml"/>`,
+    "  </rootfiles>",
+    "</container>",
+    "",
+  ].join("\n");
+  const files = [
+    { name: "mimetype", bytes: encoder.encode(MXL_MIMETYPE) },
+    { name: "META-INF/container.xml", bytes: encoder.encode(container) },
+    { name: MXL_SCORE, bytes: encoder.encode(text) },
+  ];
+  if (compress) {
+    for (const file of files.slice(1)) {
+      const deflated = await deflate(file.bytes);
+      if (deflated && deflated.length < file.bytes.length) file.deflated = deflated;
+    }
+  }
+  return zip(files, date);
 }
 
 /** A file's MusicXML text, whichever form it comes in: plain or compressed. */

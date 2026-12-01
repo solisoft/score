@@ -110,6 +110,8 @@
   "examples": examples_path(),
   "share": owner ? app_score_share_path(score) : nil,
   "sections": app_sections_path(),
+  "shortcuts": shortcuts,
+  "shortcuts_url": app_account_shortcuts_path(),
   "sections_page": sections_path(),
   "import_section": import_section.to_s,
   "takes": app_score_takes_path(score),
@@ -409,6 +411,8 @@
 
   const studio = startStudio(root, {
     examples: page.examples,
+    // The editor's keys of one's own (#1030), kept on the account.
+    shortcuts: { bindings: page.shortcuts, url: page.shortcuts_url },
     shareUrl: page.share,
     scoreUrl: page.score,
     // The shared library of sections (#444): where to publish, and its page.

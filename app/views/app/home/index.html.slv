@@ -167,7 +167,6 @@
       document.getElementById("start-title").value = title;
       startForm.submit();
     };
-    const titleOf = (source) => /\\header\s*\{[^}]*?title\s*=\s*"([^"]*)"/.exec(source)?.[1] || words.untitled;
 
     // Import: the file's text, titled after the file when it has no title.
     // MusicXML and MIDI are read as LilyPond first; what they hold that the editor does not write is named before going on.
@@ -206,6 +205,9 @@
     importInput.dataset.ready = "";
 
     const M = await import(`/eui-score/score-model.js?v=${page.v}`);
+    // The header's own title, never its subtitle (#468).
+    const { headerField } = await import(`/eui-score/header-fields.js?v=${page.v}`);
+    const titleOf = (source) => headerField(source, "title") || words.untitled;
 
     // New: a template, its settings, the model's LilyPond.
     const box = document.querySelector("[data-templates]");

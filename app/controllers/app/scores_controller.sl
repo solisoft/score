@@ -81,6 +81,8 @@ class AppScoresController < AppBaseController
     @_ai_entry(current_user())
     @ai_last = ScoreSuggestion.last_of(current_user(), @score)
     @ai_request_limit = SCORE_SUGGESTION_REQUEST_LIMIT
+    # The editor's keys of their own (#1030).
+    @shortcuts = EditorShortcuts.of(current_user())
     # A section of the library to add after its bars (#451): its data, which the editor fetches.
     section_key = params["section"].to_s
     wanted = Regex.matches("^[A-Za-z0-9-]{1,64}$", section_key)

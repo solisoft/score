@@ -41,6 +41,7 @@ const { automationLane } = await import(`./automation-ui.js${V}`);
 const { audioTracks } = await import(`./audio-ui.js${V}`);
 // The undo history kept in this browser, and Undo across others' changes (#387).
 const H = await import(`./undo-history.js${V}`);
+const { headerField } = await import(`./header-fields.js${V}`);
 const { mergeScores, conflictLines } = await import(`./merge.js${V}`);
 const { editor_view_lit, score_json, source_spans } = engine;
 
@@ -135,6 +136,8 @@ const PALETTE = () => [
  *   makes a new score of it, leaving the open one as it is.
  * - `greeting`: the first status line.
  * - `examples`: where the gallery's sources are served.
+ * - `shortcuts`: `{ bindings, url }`, the keys of one's own the account keeps
+ *   and where to keep them (#1030, shortcuts-ui.js); without it, this browser keeps them.
  * - `shareUrl`: where Share goes (the app's sharing page, for the owner)
  *   instead of copying a link that holds the score.
  * - `scoreUrl`: without `shareUrl`, the link Share copies (the score's page
@@ -431,7 +434,7 @@ export function startStudio(root, options = {}) {
    */
   function askShared(sharedText) {
     const ask = $("[data-shared-ask]");
-    const titleIn = (text) => /\\header\s*\{[^}]*?title\s*=\s*"([^"]*)"/.exec(text)?.[1] || ask.dataset.untitled || "";
+    const titleIn = (text) => headerField(text, "title") || ask.dataset.untitled || "";
     ask.querySelector("[data-shared-ask-shared]").textContent = titleIn(sharedText);
     ask.querySelector("[data-shared-ask-draft]").textContent = titleIn(st.text);
     let opened = false;

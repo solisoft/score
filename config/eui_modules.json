@@ -64,6 +64,7 @@
   "score-model-lite.js",
   "feel.js"
  ],
+ "header-fields.js": [],
  "heard.js": [
   "score-model-lite.js",
   "feel.js",
@@ -249,7 +250,12 @@
   "score-model.js",
   "feel.js",
   "velocity.js",
-  "words.js"
+  "words.js",
+  "header-fields.js"
+ ],
+ "shortcuts-ui.js": [
+  "words.js",
+  "shortcuts.js"
  ],
  "shortcuts.js": [
   "words.js"
@@ -278,13 +284,15 @@
  ],
  "studio-commands.js": [
   "words.js",
-  "score-tools.js"
+  "score-tools.js",
+  "shortcuts-ui.js"
  ],
  "studio-draw.js": [
   "words.js"
  ],
  "studio-files.js": [
-  "words.js"
+  "words.js",
+  "header-fields.js"
  ],
  "studio-ghost.js": [
   "ghost.js"
@@ -365,6 +373,7 @@
   "automation-ui.js",
   "audio-ui.js",
   "undo-history.js",
+  "header-fields.js",
   "merge.js",
   "studio-toolbox.js",
   "studio-files.js",

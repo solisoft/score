@@ -141,6 +141,8 @@ middleware("require_app_database", fn() {
     post("/app/account/language", "app/account#language", name: "app_account_language")
     # Push notifications on a device (#400): AppPushController, JSON.
     post("/app/account/push", "app/account#push_prefs", name: "app_account_push")
+    # The editor's keys of one's own (#1030), JSON.
+    put("/app/account/shortcuts", "app/account#shortcuts", name: "app_account_shortcuts")
     post("/app/push/subscriptions", "app/push#create", name: "app_push_subscriptions")
     post("/app/push/subscriptions/remove", "app/push#destroy", name: "app_push_subscriptions_remove")
     post("/app/push/test", "app/push#test", name: "app_push_test")

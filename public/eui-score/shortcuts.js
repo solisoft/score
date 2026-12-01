@@ -198,15 +198,175 @@ export function keysShown(keys) {
   return KEY_WORDS()[keys] ?? keys;
 }
 
-/** What a keydown does: [action, data], or null for a key the editor leaves alone. */
-export function resolveKey(event, ctx = {}) {
-  const k = { key: event.key ?? "", code: event.code ?? "", mod: !!(event.ctrlKey || event.metaKey), shiftKey: !!event.shiftKey, altKey: !!event.altKey };
-  const context = { inputOn: !!ctx.inputOn, alter: ctx.alter ?? 0, onButton: !!ctx.onButton, sign: !!ctx.sign };
-  for (const entry of SHORTCUTS) {
-    const found = entry.match(k, context);
-    if (found) return [found[0], found[1] ?? {}];
+// ---- Keys of one's own (#1030) --------------------------------------------------------
+//
+// An action of one key (a tie, undo, play…) can be given another key. Given
+// one, it answers to that key only: its usual keys are let go, and fall
+// through to whatever else takes them. A key is written as a "combo":
+// "Ctrl+Alt+Shift+K" — Ctrl for Ctrl or ⌘, the modifiers in that order, the
+// letter upper case, a digit by its key, Space, a key's own name (F2,
+// Insert, ArrowUp) or the character it types ("]", "?": Shift is then part
+// of the character, not written).
+
+/** The actions that can be given a key of one's own: `id` (the action), its usual `combo`, what it `does`. */
+export const REBINDABLE = [
+  { id: "tie", combo: "T", does: tr("tie") },
+  { id: "slur", combo: "S", does: tr("slur") },
+  { id: "phrase", combo: "Shift+S", does: tr("phrasing slur") },
+  { id: "dot", combo: ".", does: tr("dot") },
+  { id: "stem-flip", combo: "X", does: tr("flip the stems") },
+  { id: "beam", combo: "Alt+B", does: tr("beam the selection by hand") },
+  { id: "beam-break", combo: "Alt+Shift+B", does: tr("break the beam here") },
+  { id: "enharmonic", combo: "J", does: tr("spell the other way: C♯ ↔ D♭") },
+  { id: "lyrics", combo: "L", does: tr("lyrics") },
+  { id: "chord", combo: "K", does: tr("chord symbol") },
+  { id: "comment", combo: "Ctrl+Alt+M", does: tr("comment on the selection (in the app)") },
+  { id: "add-bar", combo: "]", does: tr("a bar at the end") },
+  { id: "insert-bar", combo: "Insert", does: tr("a bar before the selection") },
+  { id: "delete-bars", combo: "Ctrl+Delete", does: tr("take the selected bars away") },
+  { id: "copy", combo: "Ctrl+C", does: tr("copy") },
+  { id: "cut", combo: "Ctrl+X", does: tr("cut") },
+  { id: "paste", combo: "Ctrl+V", does: tr("paste") },
+  { id: "paste-special", combo: "Ctrl+Alt+Shift+V", does: tr("paste special: the notes, the rhythm or the marks only") },
+  { id: "insert-copied", combo: "Ctrl+Shift+V", does: tr("insert the copied bars before the selection") },
+  { id: "undo", combo: "Ctrl+Z", does: tr("undo") },
+  { id: "redo", combo: "Ctrl+Y", does: tr("redo") },
+  { id: "zoom-in", combo: "Ctrl+=", does: tr("larger") },
+  { id: "zoom-out", combo: "Ctrl+-", does: tr("smaller") },
+  { id: "play", combo: "Space", does: tr("play / pause") },
+  { id: "record", combo: "R", does: tr("record from the MIDI keyboard (out of note input)") },
+  { id: "find", combo: "/", does: tr("find a command by its name") },
+  { id: "keys", combo: "?", does: tr("this sheet") },
+];
+
+const REBINDABLE_BY_ID = new Map(REBINDABLE.map((action) => [action.id, action]));
+const MODIFIER_KEYS = new Set(["Control", "Alt", "Shift", "Meta", "AltGraph", "OS", "Hyper", "Super", "CapsLock", "Fn", "Dead", "Unidentified", "Process", ""]);
+const COMBO = /^(?:Ctrl\+)?(?:Alt\+)?(?:Shift\+)?(?:[A-Z0-9]|Space|[A-Z][A-Za-z0-9]{1,15}|[^\sA-Za-z0-9])$/u;
+// Keys that are not to be taken: the way about the page, and the browser's own windows and tabs.
+const RESERVED = new Set(["Escape", "Tab", "Shift+Tab", "Enter", "Shift+Enter", "Ctrl+W", "Ctrl+T", "Ctrl+N", "Ctrl+Q", "Ctrl+Shift+W", "Ctrl+Shift+T", "Ctrl+Shift+N", "Ctrl+Shift+Q", "Ctrl+Tab", "Ctrl+Shift+Tab"]);
+
+let own = {};
+
+/** A keydown as a combo ("Ctrl+Shift+K"), or null for a modifier pressed alone. */
+export function comboOf(event) {
+  const key = event.key ?? "";
+  if (MODIFIER_KEYS.has(key)) return null;
+  const code = event.code ?? "";
+  let main;
+  let shift = !!event.shiftKey;
+  if (/^[a-z]$/i.test(key)) main = key.toUpperCase();
+  else if (/^Key[A-Z]$/.test(code)) main = code.slice(3);
+  else if (/^(Digit|Numpad)[0-9]$/.test(code)) main = code.slice(-1);
+  else if (key === " ") main = "Space";
+  else if ([...key].length === 1) {
+    // A character typed: Shift made it, and is not said apart.
+    main = key;
+    shift = false;
+  } else main = key;
+  return `${event.ctrlKey || event.metaKey ? "Ctrl+" : ""}${event.altKey ? "Alt+" : ""}${shift ? "Shift+" : ""}${main}`;
+}
+
+/** A keydown that gives `combo` (the reverse of comboOf), for asking what a combo already does. */
+export function eventOfCombo(combo) {
+  const ctrlKey = combo.startsWith("Ctrl+");
+  let rest = ctrlKey ? combo.slice(5) : combo;
+  const altKey = rest.startsWith("Alt+") && rest.length > 4;
+  if (altKey) rest = rest.slice(4);
+  const shiftKey = rest.startsWith("Shift+") && rest.length > 6;
+  if (shiftKey) rest = rest.slice(6);
+  if (/^[A-Z]$/.test(rest)) return { key: shiftKey ? rest : rest.toLowerCase(), code: `Key${rest}`, ctrlKey, altKey, shiftKey };
+  if (/^[0-9]$/.test(rest)) return { key: rest, code: `Digit${rest}`, ctrlKey, altKey, shiftKey };
+  return { key: rest === "Space" ? " " : rest, code: "", ctrlKey, altKey, shiftKey };
+}
+
+/** Whether `combo` is one a key can be given: well formed, and not the page's or the browser's own. */
+export function comboAllowed(combo) {
+  return typeof combo === "string" && COMBO.test(combo) && !RESERVED.has(combo);
+}
+
+/** `wanted` ({ id: combo }) with what is not a known action given an allowed key, or is its usual key, left out. */
+export function cleanBindings(wanted) {
+  const clean = {};
+  if (!wanted || typeof wanted !== "object") return clean;
+  for (const [id, combo] of Object.entries(wanted)) {
+    const action = REBINDABLE_BY_ID.get(id);
+    if (action && comboAllowed(combo) && combo !== action.combo) clean[id] = combo;
+  }
+  return clean;
+}
+
+/** The keys of one's own the editor answers to from now: { id: combo }. */
+export function setBindings(wanted) {
+  own = cleanBindings(wanted);
+  return { ...own };
+}
+
+/** The keys of one's own: { id: combo }. */
+export function bindings() {
+  return { ...own };
+}
+
+/** The key an action answers to: its own, else its usual one. */
+export function comboFor(id, map = own) {
+  return map[id] ?? REBINDABLE_BY_ID.get(id)?.combo ?? null;
+}
+
+/** What an action does, as the sheet says it: a key's own action, or the entry that takes `event`. */
+function doesOf(action, event) {
+  const known = REBINDABLE_BY_ID.get(action);
+  if (known) return known.does;
+  const k = { key: event.key, code: event.code, mod: !!event.ctrlKey, shiftKey: !!event.shiftKey, altKey: !!event.altKey };
+  for (const context of [{ inputOn: false }, { inputOn: true }]) {
+    const entry = SHORTCUTS.find((one) => one.match(k, { alter: 0, onButton: false, sign: false, ...context }));
+    if (entry) return entry.does;
+  }
+  return action;
+}
+
+/**
+ * Why `combo` cannot be `id`'s key, or null when it can: { reserved: true }
+ * for a key that is not to be taken, else { action, does } — what the key
+ * already does, in or out of note input, the other keys of one's own
+ * counted. Its own usual key is never a conflict.
+ */
+export function conflictOf(id, combo, map = own) {
+  if (!comboAllowed(combo)) return { reserved: true };
+  if (REBINDABLE_BY_ID.get(id)?.combo === combo) return null;
+  const others = { ...map };
+  delete others[id];
+  const event = eventOfCombo(combo);
+  for (const context of [{ inputOn: false }, { inputOn: true }]) {
+    const found = resolveKey(event, context, others);
+    if (found && found[0] !== id) return { action: found[0], does: doesOf(found[0], event) };
   }
   return null;
+}
+
+/** What a keydown does: [action, data], or null for a key the editor leaves alone. Keys of one's own first. */
+export function resolveKey(event, ctx = {}, map = own) {
+  const k = { key: event.key ?? "", code: event.code ?? "", mod: !!(event.ctrlKey || event.metaKey), shiftKey: !!event.shiftKey, altKey: !!event.altKey };
+  const context = { inputOn: !!ctx.inputOn, alter: ctx.alter ?? 0, onButton: !!ctx.onButton, sign: !!ctx.sign };
+  const ids = Object.keys(map);
+  if (ids.length) {
+    const combo = comboOf(event);
+    const mine = ids.find((id) => map[id] === combo);
+    if (mine) return [mine, {}];
+  }
+  for (const entry of SHORTCUTS) {
+    const found = entry.match(k, context);
+    // An action given a key of its own no longer answers to its usual ones.
+    if (found && !Object.prototype.hasOwnProperty.call(map, found[0])) return [found[0], found[1] ?? {}];
+  }
+  return null;
+}
+
+/** The sheet's entry an action given a key of its own was found in, by its usual key: its index in SHORTCUTS. */
+export function entryOfAction(id) {
+  const action = REBINDABLE_BY_ID.get(id);
+  if (!action) return -1;
+  const event = eventOfCombo(action.combo);
+  const k = { key: event.key, code: event.code, mod: event.ctrlKey, shiftKey: event.shiftKey, altKey: event.altKey };
+  return SHORTCUTS.findIndex((entry) => entry.match(k, { inputOn: false, alter: 0, onButton: false, sign: false })?.[0] === id);
 }
 
 /** Whether the browser runs on a Mac (or an iPad, whose keyboards have ⌘). */

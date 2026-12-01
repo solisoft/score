@@ -5,6 +5,7 @@
 // Served immutable: this module's version goes to the ones it loads.
 const V = new URL(import.meta.url).search;
 const { tr } = await import(`./words.js${V}`);
+const { headerField } = await import(`./header-fields.js${V}`);
 /** The MP3 and the stems (audio-export.js), loaded the first time one is saved. */
 const audioExport = () => import(`./audio-export.js${V}`);
 const isMusicXmlName = (name) => /\.(musicxml|mxl|xml)$/i.test(name ?? "");
@@ -337,7 +338,7 @@ export function install(ctx) {
   }
 
   function title() {
-    return st.score?.header.title || (st.text.match(/title\s*=\s*"([^"]*)"/)?.[1] ?? "score");
+    return st.score?.header.title || (headerField(st.text, "title") ?? "score");
   }
 
   function fileName() {

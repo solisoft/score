@@ -288,6 +288,7 @@ describe("AccountExport") do
       account = JSON.parse(files["account.json"])
       assert_eq(account["notification_emails"]["reply"], true)
       assert_eq(account["notification_emails"]["changed"], false)
+      assert_eq(account["editor_shortcuts"], {}, "no keys of their own: none listed (#1030)")
       everything = files.keys.map do |name|
         files[name]
       end.join("\n")
