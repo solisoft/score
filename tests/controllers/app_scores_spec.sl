@@ -244,6 +244,24 @@ describe("AppScoresController") do
     assert_not(res_body(refused).contains("data-field=\"page-oddFooter\""))
   end
 
+  test("Score properties offers the words' font, the engraver's own first (#1028)") do
+    owner = library_user()
+    score = Score.start(owner, "\\paper { property-defaults.fonts.serif = \"TeX Gyre Pagella\" }\n{ c'1 }")
+    library_sign_in(owner)
+    page = res_body(get("/app/scores/#{score._key}"))
+    assert_contains(page, "<select data-field=\"text-font\">")
+    assert_contains(page, "<option value=\"TeX Gyre Schola\">TeX Gyre Schola (usual)</option>")
+    assert_contains(page, "<option value=\"TeX Gyre Pagella\">TeX Gyre Pagella</option>")
+    assert_contains(page, "<option value=\"TeX Gyre Termes\">TeX Gyre Termes</option>")
+    # The choice is the score's text: kept as written.
+    assert_contains(Score.find(score._key).source, "property-defaults.fonts.serif = \"TeX Gyre Pagella\"")
+    # A stranger sees neither the score nor the menu.
+    library_sign_in(library_user())
+    refused = get("/app/scores/#{score._key}")
+    assert_eq(res_status(refused), 403)
+    assert_not(res_body(refused).contains("data-field=\"text-font\""))
+  end
+
   test("renames, copies, trashes, restores, then deletes for good") do
     owner = library_user()
     score = Score.start(owner, Score.blank_source("Prelude"))

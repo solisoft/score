@@ -68,6 +68,12 @@ describe("ExamplesController") do
       assert_contains(res_header(response, "Content-Type"), "application/pdf")
       assert(res_body(response).starts_with?("%PDF-"))
       assert_contains(res_header(response, "Content-Disposition"), "minuet-in-g.pdf")
+      # Its fonts are in the file (#1028): Type 3 fonts of the engraver's outlines, none looked for elsewhere.
+      body = res_body(response)
+      assert_contains(body, "/Subtype /Type3")
+      assert_contains(body, "+EUIMusic ")
+      assert_contains(body, "+EUISchola-Regular ")
+      assert_not(body.contains("/BaseFont"), "no font left to the reader")
     end
 
     test("answers 404 for an unknown piece") do

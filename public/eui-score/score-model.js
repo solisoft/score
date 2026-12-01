@@ -4984,6 +4984,43 @@ function paperFrom(p) {
   return out;
 }
 
+// ---- The words' font (#1028) -----------------------------------------------------------------
+//
+// `score.paper.font`: the font the titles, the lyrics and the words over the
+// music are set in — written in \paper as LilyPond 2.24 names its roman font,
+// property-defaults.fonts.serif = "TeX Gyre Pagella" — null for the
+// engraver's own, TeX Gyre Schola, which LilyPond sets its text in. Read back
+// from the text, in that form or as LilyPond 2.20 wrote it, #(define fonts
+// (set-global-fonts #:roman "…")); a name the engraver has not got is kept as
+// written (the engraver warns of it and sets the words in Schola).
+
+/** The fonts the engraver has for the words, its own first. */
+export const TEXT_FONTS = ["TeX Gyre Schola", "TeX Gyre Pagella", "TeX Gyre Termes"];
+
+/** The words' font: one of TEXT_FONTS; null, "" or Schola for the engraver's own. */
+export function setTextFont(score, name) {
+  const font = String(name ?? "").trim();
+  if (font && !TEXT_FONTS.includes(font)) throw new Error(tr("no such font: {font}", { font }));
+  const paper = { ...(score.paper ?? paperFrom(null)) };
+  if (font && font !== TEXT_FONTS[0]) paper.font = font;
+  else delete paper.font;
+  score.paper = paper;
+}
+
+/** The roman font the first \paper block of `text` names, or null. */
+function paperFont(text) {
+  const at = /\\paper\s*\{/.exec(text);
+  if (!at) return null;
+  const open = text.indexOf("{", at.index);
+  const block = text.slice(open, balancedEnd(text, open, "{", "}"));
+  const named =
+    /property-defaults\.fonts\.(?:serif|roman)\s*=\s*#?"((?:[^"\\]|\\.)*)"/.exec(block) ??
+    /#:roman\s+"((?:[^"\\]|\\.)*)"/.exec(block) ??
+    /make-pango-font-tree\s+"((?:[^"\\]|\\.)*)"/.exec(block);
+  const font = named?.[1].replace(/\\(.)/g, "$1").trim();
+  return font || null;
+}
+
 // ---- Headers and footers, systems per page (#388) ------------------------------------------
 //
 // `score.paper.systemsPerPage` (null: as many as fit) and `score.paper.marks`
@@ -5158,12 +5195,16 @@ function lineOf(toks, i, end) {
 }
 
 /**
- * What a source's \\paper says of the headers, the footers and the systems a
- * page: `{ systemsPerPage, marks }` as `score.paper` keeps them.
+ * What a source's \\paper says of the headers, the footers, the systems a
+ * page and the words' font: `{ systemsPerPage, marks, font }` as
+ * `score.paper` keeps them.
  */
 export function readPage(source) {
   const text = String(source ?? "");
   const out = { systemsPerPage: null, marks: null };
+  // The words' font (#1028), only where the text names one.
+  const font = paperFont(text);
+  if (font) out.font = font;
   const toks = markupTokens(text);
   const start = toks.findIndex((t, k) => t.t === "cmd" && t.v === "paper" && toks[k + 1]?.t === "{");
   if (start < 0) return out;
@@ -5508,6 +5549,7 @@ function pageText(score) {
   if (p.staffSize && p.staffSize !== 20) lines.push(`#(set-global-staff-size ${p.staffSize})`);
   const inside = [];
   if (p.size && p.size !== "a4") inside.push(`#(set-paper-size ${quote(p.size)})`);
+  if (p.font) inside.push(`property-defaults.fonts.serif = ${quote(p.font)}`);
   for (const [field, name] of MARGINS) if (p[field] != null) inside.push(`${name} = ${p[field]}\\mm`);
   if (p.evenPages != null) inside.push(`page-breaking = #ly:${p.evenPages ? "optimal" : "minimal"}-breaking`);
   if (p.systemsPerPage) inside.push(`systems-per-page = ${p.systemsPerPage}`);
@@ -7217,7 +7259,7 @@ function layoutBlocks(source) {
 }
 
 // What \\paper says that the model writes itself (see pageText, readPage).
-const PAPER_WRITTEN = /^(left-margin|right-margin|top-margin|bottom-margin|indent|page-breaking|(max-)?systems-per-page|(odd|even)(Header|Footer)Markup)$/;
+const PAPER_WRITTEN = /^(left-margin|right-margin|top-margin|bottom-margin|indent|page-breaking|(max-)?systems-per-page|(odd|even)(Header|Footer)Markup|property-defaults\.fonts\.(serif|roman))$/;
 
 /** What the first \\paper block of `source` says beside what the model writes: each setting's text. */
 function paperMore(source) {
@@ -7233,7 +7275,9 @@ function paperMore(source) {
     if (text[k] === "#") {
       k = schemeEnd(text, k);
       const said = text.slice(start, k);
-      if (!/^#\(set-paper-size\b/.test(said)) out.push(said.replace(/\s+/g, " "));
+      // The paper's size, and the words' font where it names one (#1028): the model writes them.
+      const font = /^#\(define\s+fonts\b/.test(said) && /#:roman\s+"|make-pango-font-tree\s+"/.test(said);
+      if (!/^#\(set-paper-size\b/.test(said) && !font) out.push(said.replace(/\s+/g, " "));
     } else {
       // A setting's name, a key of its alist with it: system-system-spacing.basic-distance (#1025).
       const name = /^[A-Za-z][A-Za-z0-9-]*(?:\.[A-Za-z][A-Za-z0-9-]*)*/.exec(text.slice(k, k + 80))?.[0];

@@ -36,9 +36,12 @@
           A score, in EUI, is not an image: it is a list of paths. Staff lines, stems and bar lines are
           rectangles; everything curved — noteheads, clefs, accidentals, flags, beams, slurs that thicken towards
           the middle — is an outline cut from <strong>Emmentaler</strong>, LilyPond's music font. Titles and tempo
-          marks are drawn the same way, from the letters of <strong>TeX Gyre Schola</strong>. No font travels and
+          marks are drawn the same way, from the letters of <strong>TeX Gyre Schola</strong> — or of TeX Gyre
+          Pagella or Termes, when the score's <code>\paper</code> names one in
+          <code>property-defaults.fonts.serif</code>. No font travels and
           no text node is involved: every glyph lands at the size and the place the engraving wants, to the
-          hundredth of a pixel. Both fonts' outlines travel inside the engraver, under their own licences:
+          hundredth of a pixel. A PDF carries the glyphs it uses as fonts of its own, made of the same outlines,
+          so it reads the same anywhere. The fonts' outlines travel inside the engraver, under their own licences:
           <a href="/eui-score/LICENSE-Emmentaler.txt">Emmentaler's</a> (SIL Open Font License 1.1) and
           <a href="/eui-score/LICENSE-TeX-Gyre.txt">TeX Gyre's</a> (GUST Font License).
         </p>

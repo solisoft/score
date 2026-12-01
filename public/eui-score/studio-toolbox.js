@@ -508,6 +508,7 @@ export function install(ctx) {
     set("paper-size", paper.replace(/landscape$/, ""));
     set("paper-orientation", paper.endsWith("landscape") ? "landscape" : "portrait");
     set("staff-size", String(st.score.paper?.staffSize ?? 20));
+    fillTextFont();
     const even = root.querySelector('[data-field="even-pages"]');
     if (even) even.checked = st.score.paper?.evenPages === true;
     set("systems-per-page", st.score.paper?.systemsPerPage ? String(st.score.paper.systemsPerPage) : "");
@@ -534,6 +535,22 @@ export function install(ctx) {
   }
 
   /** The pickup field: its value as \\partial writes it, a length the menu does not offer shown as itself. */
+  /** The words' font (#1028): one the menu offers, or the one the text names, shown as itself. */
+  function fillTextFont() {
+    const field = root.querySelector('[data-field="text-font"]');
+    if (!field || document.activeElement === field) return;
+    const font = st.score.paper?.font ?? M.TEXT_FONTS[0];
+    field.querySelector("[data-other]")?.remove();
+    if (!M.TEXT_FONTS.includes(font)) {
+      const other = new Option(tr("Other: {font}", { font }), "other");
+      other.dataset.other = "";
+      field.append(other);
+      field.value = "other";
+      return;
+    }
+    field.value = font;
+  }
+
   function fillPickup() {
     const field = root.querySelector('[data-field="pickup"]');
     if (!field || document.activeElement === field) return;
@@ -608,6 +625,7 @@ export function install(ctx) {
           break;
         }
         case "staff-size": M.setPaper(score, { size: score.paper?.size ?? "a4", staffSize: Number(value) }); break;
+        case "text-font": if (value !== "other") M.setTextFont(score, value); break;
         case "even-pages": M.setEvenPages(score, el.checked); break;
         case "staff-name": staff.name = value; break;
         case "staff-short": staff.short = value; break;

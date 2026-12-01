@@ -13,6 +13,22 @@ class Changelog
       {"date": "2026-12-01", "entries": [
         {
           "area": "engine",
+          "title": "PDFs carry their own fonts",
+          "text": "A score's PDF now holds the music signs and the letters it uses inside the file (#1028), "
+          + "so it looks and prints the same in any PDF reader, on any computer, with no font installed. "
+          + "The words stay text you can select, copy and search, and the file is about half as heavy."
+        },
+        {
+          "area": "editor",
+          "title": "Titles and lyrics in another typeface",
+          "text": "File ▸ Score properties ▸ Text font sets the titles, the lyrics and the words over the "
+          + "music in TeX Gyre Pagella (a Palatino) or TeX Gyre Termes (a Times) instead of TeX Gyre Schola, "
+          + "LilyPond's own (#1028). The choice is saved with the score as LilyPond writes it, "
+          + "\\paper { property-defaults.fonts.serif = \"TeX Gyre Pagella\" }, so a LilyPond file that "
+          + "names one of them opens in it, and its PDF carries it."
+        },
+        {
+          "area": "engine",
           "title": "Two voices' ties no longer cross",
           "text": "When the upper voice holds a low note under the lower voice's note just above it, as "
           + "Träumerei's bass does in its first bar, both ties arched into the same small gap and crossed. "

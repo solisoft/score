@@ -149,6 +149,26 @@ describe("Sharing") do
       assert_contains(Score.find(score._key).source, layout)
     end
 
+    test("the words' font a score names (#1028) is the one its PDF carries; one the engraver has not got is Schola") do
+      owner = share_user()
+      music = "\\header { title = \"Romance\" }\n{ c'4 d' e' f' }"
+      pagella = Score.start(owner, "\\paper { property-defaults.fonts.serif = \"TeX Gyre Pagella\" }\n#{music}")
+      unknown = Score.start(owner, "\\paper { property-defaults.fonts.serif = \"Comic Sans MS\" }\n#{music}")
+      pagella.make_visible("link")
+      unknown.make_visible("link")
+      clear_cookies()
+      chosen = get("/s/#{pagella.share_token}/score.pdf")
+      assert_eq(res_status(chosen), 200)
+      assert_contains(res_body(chosen), "+EUIPagella-Bold ")
+      assert_contains(res_body(chosen), "+EUIPagella-Regular ")
+      assert_not(res_body(chosen).contains("EUISchola"))
+      # Refused by the engraver as a font, not as a score: the PDF is made, in Schola.
+      fallback = get("/s/#{unknown.share_token}/score.pdf")
+      assert_eq(res_status(fallback), 200)
+      assert_contains(res_body(fallback), "+EUISchola-Regular ")
+      assert_not(res_body(fallback).contains("Comic"))
+    end
+
     test("a guest takes the score away: PDF under its title, MIDI, MusicXML, LilyPond, parts; nothing edits") do
       owner = share_user()
       score = Score.start(owner, Score.blank_source("Für Elise / op. 59"))

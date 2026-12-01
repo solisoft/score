@@ -19,7 +19,7 @@ en:
   footer:
     label: "The site"
     about: "<strong>Score</strong> writes, plays and shares scores in the browser. Its engraver, <strong>eui-score</strong>, is the engraver of <a href=\"https://eui.solisoft.net\">EUI</a>: the LilyPond subset it reads is engraved into paths, played as MIDI and printed as PDF. Every score on this site is engraved on the fly by it — on the server, or in your browser."
-    credits: "Music glyphs: <a href=\"/eui-score/LICENSE-Emmentaler.txt\">Emmentaler</a> (© the LilyPond authors, SIL Open Font License 1.1; the engraver's glyph table stays under it). Score text: <a href=\"/eui-score/LICENSE-TeX-Gyre.txt\">TeX Gyre Schola</a> (GUST Font License). Sounds: <a href=\"/soundfonts/MuseScore_General_License.txt\">MuseScore_General</a> (MIT) and the <a href=\"/soundfonts/orchestra_License.txt\">built-in orchestra</a>, made from VSCO 2 Community Edition by Versilian Studios (CC0) and the Salamander Grand Piano by Alexander Holm (<a href=\"https://creativecommons.org/licenses/by/3.0/\">CC BY 3.0</a>), played by <a href=\"https://github.com/spessasus/spessasynth_lib\">SpessaSynth</a> (Apache 2.0). <a href=\"/eui-score/THIRD-PARTY-NOTICES.txt\">Third-party notices</a>. Built with <a href=\"https://solisoft.net\">Soli</a>."
+    credits: "Music glyphs: <a href=\"/eui-score/LICENSE-Emmentaler.txt\">Emmentaler</a> (© the LilyPond authors, SIL Open Font License 1.1; the engraver's glyph table stays under it). Score text: <a href=\"/eui-score/LICENSE-TeX-Gyre.txt\">TeX Gyre Schola, Pagella and Termes</a> (GUST Font License). Sounds: <a href=\"/soundfonts/MuseScore_General_License.txt\">MuseScore_General</a> (MIT) and the <a href=\"/soundfonts/orchestra_License.txt\">built-in orchestra</a>, made from VSCO 2 Community Edition by Versilian Studios (CC0) and the Salamander Grand Piano by Alexander Holm (<a href=\"https://creativecommons.org/licenses/by/3.0/\">CC BY 3.0</a>), played by <a href=\"https://github.com/spessasus/spessasynth_lib\">SpessaSynth</a> (Apache 2.0). <a href=\"/eui-score/THIRD-PARTY-NOTICES.txt\">Third-party notices</a>. Built with <a href=\"https://solisoft.net\">Soli</a>."
   pages:
     home:
       title: "Score"
@@ -1253,6 +1253,7 @@ en:
       us_legal: "US Legal"
       landscape: "Landscape"
       staff_size: "Staff size"
+      text_font: "Text font"
       spread_the_lines_evenly_over_the_pages: "Spread the lines evenly over the pages"
       systems_a_page: "Systems a page"
       as_many_as_fit: "As many as fit"
