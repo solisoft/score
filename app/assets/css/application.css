@@ -1805,7 +1805,7 @@
     .studio-menus .studio-menu { padding: 7px 6px; }
     .studio-tools-toggle { padding: 7px 8px; }
     .studio-menu-group { gap: 2px; }
-    .studio-menu-group [data-sections-button], .studio-menu-group [data-zoom-label] { display: none; }
+    .studio-menu-group [data-sections-button], .studio-menu-group [data-highway-button], .studio-menu-group [data-zoom-label] { display: none; }
     .studio-zoom { margin-left: 0; }
     /* The first gestures over the score, where a first visit looks (#926). */
     .studio-canvas { display: flex; flex-direction: column; }
@@ -2058,7 +2058,7 @@
     html, body, .app-body, .studio, .studio-canvas, .studio-sheet, .score-sheet { background: #fff !important; }
     body { color: #000; }
     .site-header, .site-footer, .app-header, .app-flash, .playground-banner, .page-head,
-    .studio-menubar, .studio-progress, .studio-toolbox, .studio-source, .studio-notice, .studio-statusbar, .studio-panel, .studio-roll,
+    .studio-menubar, .studio-progress, .studio-toolbox, .studio-source, .studio-notice, .studio-statusbar, .studio-panel, .studio-roll, .studio-highway,
     .studio-overlay, .studio-ghost, .studio-palette, .studio-playhead, .studio-words, .studio-fret-grid, dialog,
     .score-actions, .score-source, .score-figure figcaption, .read-exports,
     .studio-comments, .studio-review, .read-comments, .read-takes { display: none !important; }

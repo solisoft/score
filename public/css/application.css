@@ -7779,7 +7779,7 @@
     .studio-menu-group {
       gap: 2px;
     }
-    .studio-menu-group [data-sections-button], .studio-menu-group [data-zoom-label] {
+    .studio-menu-group [data-sections-button], .studio-menu-group [data-highway-button], .studio-menu-group [data-zoom-label] {
       display: none;
     }
     .studio-zoom {
@@ -8835,7 +8835,7 @@
     body {
       color: #000;
     }
-    .site-header, .site-footer, .app-header, .app-flash, .playground-banner, .page-head, .studio-menubar, .studio-progress, .studio-toolbox, .studio-source, .studio-notice, .studio-statusbar, .studio-panel, .studio-roll, .studio-overlay, .studio-ghost, .studio-palette, .studio-playhead, .studio-words, .studio-fret-grid, dialog, .score-actions, .score-source, .score-figure figcaption, .read-exports, .studio-comments, .studio-review, .read-comments, .read-takes {
+    .site-header, .site-footer, .app-header, .app-flash, .playground-banner, .page-head, .studio-menubar, .studio-progress, .studio-toolbox, .studio-source, .studio-notice, .studio-statusbar, .studio-panel, .studio-roll, .studio-highway, .studio-overlay, .studio-ghost, .studio-palette, .studio-playhead, .studio-words, .studio-fret-grid, dialog, .score-actions, .score-source, .score-figure figcaption, .read-exports, .studio-comments, .studio-review, .read-comments, .read-takes {
       display: none !important;
     }
     .wrap, .app-main, .studio, .studio-body, .studio-canvas {
