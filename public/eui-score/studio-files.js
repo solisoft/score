@@ -14,6 +14,8 @@ const midiImport = () => import(`./midi-import.js${V}`);
 const isMidiName = (name) => /\.(mid|midi|smf|kar)$/i.test(name ?? "");
 /** The polyphonic audio transcriber (Basic Pitch ONNX), loaded on demand. */
 const audioImport = () => import(`./audio-import.js${V}`);
+/** What the last audio import heard, kept to write it again with other settings (#1213). */
+const audioSettings = () => import(`./audio-settings.js${V}`);
 const isAudioName = (name) => /\.(mp3|wav|wave|flac|ogg|oga|opus|m4a|aac|webm)$/i.test(name ?? "");
 
 /** A template's name and what it holds (score-model.js's TEMPLATES), in the page's language. */
@@ -37,7 +39,12 @@ function templateWords(template) {
 /** The File menu's dialogs set up; answers what opens, shares and saves files. */
 export function install(ctx) {
   const { root, options, sheet, status, st, quantizeBox, loaded, toPdf, download, engine, M, P, X, musicXml } = ctx;
-  const { open, refuse, say, mixHeard, soundMidi, instrumentName, edit, barNo } = ctx.call;
+  const { open: openScore, load, refuse, say, mixHeard, soundMidi, instrumentName, edit, barNo } = ctx.call;
+  /** Another score in this one's place (the playground): what an import heard is not its own. */
+  const open = (...args) => {
+    if (!options.onOpen) forgetAudio();
+    return openScore(...args);
+  };
 
   // "New…": a dialog to start from a template, its title, key, metre, tempo and bars set.
   const newDialog = root.querySelector("[data-new]");
@@ -287,8 +294,34 @@ export function install(ctx) {
   const audioFileLabel = audioDialog?.querySelector("[data-audio-import-file]");
   const audioStatus = audioDialog?.querySelector("[data-audio-import-status]");
   const audioSubmit = audioDialog?.querySelector("[data-audio-import-go]");
+  const audioFound = audioDialog?.querySelector("[data-audio-import-found]");
+  const audioAgain = audioDialog?.querySelector("[data-audio-import-again]");
+  const audioTempos = [...(audioDialog?.querySelectorAll("[data-audio-tempo]") ?? [])];
   let pendingAudioFile = null;
   let audioBusy = false;
+  // The open score's import, when its settings are what the dialog asks: `audioEntry` while it is known.
+  let audioEntry = null;
+  let audioRedoing = false;
+  const tabStorage = () => {
+    try {
+      return globalThis.sessionStorage;
+    } catch {
+      return null;
+    }
+  };
+  function forgetAudio() {
+    audioEntry = null;
+    audioSettings().then((A) => A.forget(tabStorage())).catch(() => {});
+  }
+  // The app gave the import a page of its own: what was heard is found again there, before any change.
+  const audioReady = options.source == null
+    ? Promise.resolve()
+    : audioSettings().then((A) => {
+      const entry = A.kept(tabStorage(), { path: location.pathname, source: options.source });
+      if (!entry) return;
+      audioEntry = entry;
+      A.keep(tabStorage(), entry);
+    }).catch(() => {});
 
   const setAudioStatus = (text, isError = false) => {
     if (!audioStatus) return;
@@ -305,58 +338,117 @@ export function install(ctx) {
     if (event.target === audioDialog) closeAudioDialog();
   });
 
+  /** The dialog for a file to import, or (`entry`) for the settings of the one imported. */
+  function showAudioDialog(name, entry) {
+    audioRedoing = Boolean(entry);
+    if (audioFileLabel) audioFileLabel.textContent = name;
+    if (audioFound) {
+      audioFound.hidden = !entry;
+      audioFound.textContent = entry ? tr("Written now: {metre}, {bpm} BPM.", { metre: entry.found.time.join("/"), bpm: entry.found.bpm }) : "";
+    }
+    if (audioAgain) audioAgain.hidden = !entry;
+    for (const button of audioTempos) button.hidden = !entry;
+    if (audioSubmit) {
+      audioSubmit.textContent = entry ? audioSubmit.dataset.again : audioSubmit.dataset.go;
+      audioSubmit.disabled = false;
+    }
+    audioForm.reset();
+    for (const [field, value] of Object.entries(entry?.choices ?? {})) {
+      const control = audioForm.elements.namedItem(field);
+      if (control) control.value = value;
+    }
+    setAudioStatus("");
+    audioDialog.showModal();
+  }
+
   function askAudioImport(file) {
     if (!audioDialog) return;
     pendingAudioFile = file;
-    if (audioFileLabel) audioFileLabel.textContent = file.name;
-    setAudioStatus("");
-    if (audioSubmit) audioSubmit.disabled = false;
-    audioDialog.showModal();
+    showAudioDialog(file.name, null);
+  }
+
+  /** File ▸ Audio import settings…: the import's settings, its score written again from what was heard. */
+  async function askAudioSettings() {
+    if (!audioDialog) return;
+    await audioReady;
+    if (!audioEntry) {
+      // The playground, read again: its draft is still this page's import.
+      const A = await audioSettings();
+      audioEntry = options.source == null ? A.kept(tabStorage(), { path: location.pathname, source: null }) : null;
+    }
+    if (!audioEntry) return say(tr("This score was not imported from audio in this tab: File ▸ Import audio… first."), true);
+    showAudioDialog(audioEntry.file, audioEntry);
+  }
+
+  for (const button of audioTempos) {
+    button.addEventListener("click", async () => {
+      if (!audioEntry) return;
+      const A = await audioSettings();
+      const { bpm, time } = audioForm.elements;
+      const next = A.tempoTimes(Number(bpm.value) || audioEntry.found.bpm, Number(button.dataset.audioTempo));
+      if (next === null) return setAudioStatus(tr("The tempo must be between 30 and 240."), true);
+      setAudioStatus("");
+      bpm.value = next;
+      // The metre found goes with it: a tempo alone would have it found again.
+      const metre = audioEntry.found.time.join("/");
+      if (time.value === "auto" && [...time.options].some((option) => option.value === metre)) time.value = metre;
+    });
+  }
+
+  /** What an import wrote, said. */
+  function audioSummary(name, result) {
+    const left = result.warnings.length ? tr("Left out: {what}.", { what: result.warnings.join("; ") }) : "";
+    const summary = tr("{file} transcribed ({notes} notes, {metre}, {bpm} BPM).", { file: name, notes: result.noteCount, metre: result.time.join("/"), bpm: result.bpm });
+    return left ? `${summary} ${left}` : summary;
+  }
+
+  const foundIn = (result) => ({ bpm: result.bpm, time: result.time, kind: result.kind });
+
+  async function redoAudio(choices) {
+    const [I, A] = await Promise.all([audioImport(), audioSettings()]);
+    const result = I.scoreOf(audioEntry.analysis, { ...A.optionsOf(choices), title: title() });
+    audioEntry = { ...audioEntry, choices, found: foundIn(result), source: result.source, path: location.pathname };
+    A.keep(tabStorage(), audioEntry);
+    audioDialog.close();
+    load(result.source, `${audioSummary(audioEntry.file, result)} ${tr("Undo brings back the score as it was.")}`);
+  }
+
+  async function importAudio(file, choices) {
+    const name = file.name.replace(/\.[^.]+$/, "");
+    const [I, A] = await Promise.all([audioImport(), audioSettings()]);
+    const result = await I.fromAudioFile(file, {
+      ...A.optionsOf(choices),
+      title: name,
+      onProgress: (fraction, stage) => {
+        if (stage === "loading") setAudioStatus(tr("Loading the audio transcriber (once)…"));
+        else if (stage === "transcribing") setAudioStatus(tr("Transcribing audio… {percent} %", { percent: Math.round(fraction * 100) }));
+        else if (stage === "drums") setAudioStatus(tr("Listening for drums… {percent} %", { percent: Math.round(fraction * 100) }));
+        else if (stage === "quantizing") setAudioStatus(tr("Fitting notes to bars…"));
+      },
+    });
+    const entry = { file: file.name, title: name, analysis: result.analysis, choices, found: foundIn(result), source: result.source, path: options.onOpen ? null : location.pathname };
+    A.keep(tabStorage(), entry);
+    if (!options.onOpen) audioEntry = entry;
+    audioBusy = false;
+    pendingAudioFile = null;
+    audioDialog.close();
+    openScore(result.source, `${audioSummary(file.name, result)} ${tr("File ▸ Audio import settings… changes them.")}`);
   }
 
   audioForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (audioBusy || !pendingAudioFile) return;
-    const file = pendingAudioFile;
-    const form = new FormData(event.target);
-    const layout = String(form.get("layout") ?? "auto");
-    const keyRaw = String(form.get("key") ?? "auto");
-    const key = keyRaw === "auto" ? null : Number(keyRaw);
-    const bpm = Number(form.get("bpm")) || 0;
-    const grid = String(form.get("grid") ?? "auto");
-    const metre = String(form.get("time") ?? "auto");
-    const time = metre === "auto" ? null : M.metreOf(metre).time;
-    const title = file.name.replace(/\.[^.]+$/, "");
-
+    if (audioBusy || (audioRedoing ? !audioEntry : !pendingAudioFile)) return;
+    const choices = Object.fromEntries(new FormData(event.target));
     audioBusy = true;
     if (audioSubmit) audioSubmit.disabled = true;
-    setAudioStatus(tr("Decoding audio…"));
+    setAudioStatus(audioRedoing ? tr("Fitting notes to bars…") : tr("Decoding audio…"));
     try {
-      const I = await audioImport();
-      const result = await I.fromAudioFile(file, {
-        title,
-        layout,
-        key,
-        bpm,
-        grid,
-        time,
-        onProgress: (fraction, stage) => {
-          if (stage === "loading") setAudioStatus(tr("Loading the audio transcriber (once)…"));
-          else if (stage === "transcribing") setAudioStatus(tr("Transcribing audio… {percent} %", { percent: Math.round(fraction * 100) }));
-          else if (stage === "drums") setAudioStatus(tr("Listening for drums… {percent} %", { percent: Math.round(fraction * 100) }));
-          else if (stage === "quantizing") setAudioStatus(tr("Fitting notes to bars…"));
-        },
-      });
-      audioBusy = false;
-      pendingAudioFile = null;
-      audioDialog.close();
-      const left = result.warnings.length ? tr("Left out: {what}.", { what: result.warnings.join("; ") }) : "";
-      const summary = tr("{file} transcribed ({notes} notes, {metre}, {bpm} BPM).", { file: file.name, notes: result.noteCount, metre: result.time.join("/"), bpm: result.bpm });
-      open(result.source, left ? `${summary} ${left}` : summary);
+      await (audioRedoing ? redoAudio(choices) : importAudio(pendingAudioFile, choices));
     } catch (error) {
+      setAudioStatus(error?.message ?? String(error), true);
+    } finally {
       audioBusy = false;
       if (audioSubmit) audioSubmit.disabled = false;
-      setAudioStatus(error?.message ?? String(error), true);
     }
   });
 
@@ -518,5 +610,5 @@ export function install(ctx) {
     }
   }
 
-  return { newDialog, openParts, openSpacing, share, title, fileName, openChosen, saveWav, saveSound, saveImage };
+  return { newDialog, askAudioSettings, openParts, openSpacing, share, title, fileName, openChosen, saveWav, saveSound, saveImage };
 }

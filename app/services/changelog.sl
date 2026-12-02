@@ -13,6 +13,14 @@ class Changelog
       {"date": "2026-12-02", "entries": [
         {
           "area": "editor",
+          "title": "Audio import: settings changed without listening again",
+          "text": "File ▸ Audio import settings… writes an imported score again in an instant, from what was heard "
+          + "(#1213): half or twice the tempo, another metre, other staves, with or without drums. It replaces the "
+          + "open score and the changes made to it; Undo brings them back. It works in the tab of the import, for "
+          + "the last file imported."
+        },
+        {
+          "area": "editor",
           "title": "Audio import: instruments, drums, metre and rhythm found",
           "text": "File ▸ Import audio… now finds the beats, follows a tempo that sways, and reads the metre "
           + "(4/4, 3/4, 6/8…), the triplets and the sixteenths beat by beat, so that far fewer ties are written "

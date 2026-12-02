@@ -59,6 +59,7 @@ export function install(ctx) {
   function doAct(name, data = {}) {
     switch (name) {
       case "new": return newDialog.showModal();
+      case "audio-settings": return ctx.call.askAudioSettings();
       case "properties": return root.querySelector("[data-properties]")?.showModal();
       case "midi-view": {
         if (!st.score) return say(tr("The MIDI view needs the score tools: this piece is edited in its text."), true);

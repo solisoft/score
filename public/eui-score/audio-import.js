@@ -11,7 +11,9 @@
 //   estimateKey(notes)                  → estimated key signature in fifths (−5..+6)
 //   cleanNotes(notes, onsets)           → the notes, pieces joined, harmonics left out
 //   notesToScore(notes, opts)           → { source, score, warnings, bpm, key, time, kind, noteCount }
-//   transcribePcm(pcm, sampleRate, opts)→ Promise<score result>
+//   analysePcm(pcm, sampleRate, opts)   → Promise<{ notes, hits, kit, warnings }>, what is heard
+//   scoreOf(analysis, opts)             → its score, as notesToScore's, with no listening
+//   transcribePcm(pcm, sampleRate, opts)→ Promise<score result, and its analysis>
 //   fromAudioFile(file, opts)           → Promise<score result> (browser Web Audio)
 //
 // No DOM here: tests/js/audio_import.test.mjs tests both the pure DSP / music
@@ -654,7 +656,7 @@ function pickOutputs(session, results) {
  * Transcribes raw PCM `channels` (Float32Array or Float32Array[]) at `sampleRate`
  * into an editable Score document using Basic Pitch.
  */
-export async function transcribePcm(channels, sampleRate, opts = {}) {
+export async function analysePcm(channels, sampleRate, opts = {}) {
   const { onProgress, baseUrl = MODEL_BASE_URL, runtime = null } = opts;
   const warnings = [];
 
@@ -689,11 +691,29 @@ export async function transcribePcm(channels, sampleRate, opts = {}) {
   const heard = cleanNotes(framesToNotes(frames, onsets, { onsetThreshold: 0.6, ...opts }), onsets);
   const notes = P.soundsOf(heard, pcm);
   onProgress?.(0.75, "drums");
-  const { hits } = D.findDrums(await D.splitSpectrum(pcm, (part) => onProgress?.(0.75 + 0.2 * part, "drums")));
-  onProgress?.(0.96, "quantizing");
-  const result = notesToScore(notes, { ...opts, hits, warnings });
-  onProgress?.(1, "done");
-  return result;
+  const spectrum = await D.splitSpectrum(pcm, (part) => onProgress?.(0.75 + 0.2 * part, "drums"));
+  // Every strike that may be a drum's, and whether there is a kit: drums may be asked for after.
+  const { measure, hits } = D.findDrums(spectrum, { force: true });
+  return { notes, hits, kit: D.hasKit(measure), warnings };
+}
+
+/**
+ * The score of what was heard (`analysis`, as analysePcm answers it), written
+ * as `opts` say (notesToScore's): again and again, with no listening. `drums`:
+ * "auto" (written when there is a kit), "none" or "force".
+ */
+export function scoreOf(analysis, { drums = "auto", ...opts } = {}) {
+  const drummed = drums === "force" || (drums !== "none" && analysis.kit);
+  return notesToScore(analysis.notes, { ...opts, hits: drummed ? analysis.hits : [], warnings: analysis.warnings });
+}
+
+/** analysePcm, then scoreOf; the score answered with its `analysis`, to write it again otherwise. */
+export async function transcribePcm(channels, sampleRate, opts = {}) {
+  const analysis = await analysePcm(channels, sampleRate, opts);
+  opts.onProgress?.(0.96, "quantizing");
+  const result = scoreOf(analysis, opts);
+  opts.onProgress?.(1, "done");
+  return { ...result, analysis };
 }
 
 /**

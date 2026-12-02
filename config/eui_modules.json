@@ -24,6 +24,9 @@
  "audio-rhythm.js": [
   "score-model.js"
  ],
+ "audio-settings.js": [
+  "score-model.js"
+ ],
  "audio-ui.js": [
   "score-model.js",
   "player.js",
