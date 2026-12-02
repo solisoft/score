@@ -36,11 +36,24 @@ export const NUM_PITCHES = 88;
 export const MAX_AUDIO_SECONDS = 300;
 export const MAX_BARS = 500;
 
+// A window's 172 frames last a little longer than its samples: each one
+// after the first starts this much earlier than its frames, counted on, say.
+const FRAMES_A_WINDOW = 172;
+const KEPT_FRAMES = FRAMES_A_WINDOW - N_OVERLAPPING_FRAMES;
+const WINDOW_DRIFT = (FRAMES_A_WINDOW - AUDIO_N_SAMPLES / FFT_HOP) / ANNOTATIONS_FPS;
+
+/** Frame `f` of the stitched output, in seconds of the recording. */
+export function frameSeconds(f) {
+  return Math.max(0, f / ANNOTATIONS_FPS - WINDOW_DRIFT * Math.floor(f / KEPT_FRAMES));
+}
+
 /** Where the self-hosted ONNX Runtime Web and Basic Pitch model live. */
 export const MODEL_BASE_URL = "/models/basic-pitch/";
 
 // Krumhansl-Schmuckler major key profile (C, C#, D, ..., B).
 const MAJOR_PROFILE = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
+// The same for a minor key.
+const MINOR_PROFILE = [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
 // Pitch class (0=C .. 11=B) to circle-of-fifths signature (−5=Db .. +6=F#).
 const PC_TO_FIFTHS = [0, -5, 2, -3, 4, -1, 6, 1, -4, 3, -2, 5];
 
@@ -198,8 +211,8 @@ export function framesToNotes(
     if (endF - startF < minNoteLenFrames) return;
     notes.push({
       key: MIDI_OFFSET + p,
-      startSec: startF / ANNOTATIONS_FPS,
-      endSec: endF / ANNOTATIONS_FPS,
+      startSec: frameSeconds(startF),
+      endSec: frameSeconds(endF),
       velocity: Math.max(32, Math.min(120, Math.round(35 + Math.min(1, peakAmp) * 85))),
     });
   };
@@ -319,8 +332,8 @@ export function estimateBpm(notes) {
 }
 
 /**
- * Estimates the major key signature in fifths (−5..+6) from pitch-class
- * durations using Krumhansl-Schmuckler correlation.
+ * Estimates the key signature in fifths (−5..+6), of a major key or a minor
+ * one, from pitch-class durations using Krumhansl-Schmuckler correlation.
  */
 export function estimateKey(notes) {
   if (!notes.length) return 0;
@@ -333,25 +346,28 @@ export function estimateKey(notes) {
   }
   if (total === 0) return 0;
 
+  // A minor key is signed as the major one three semitones up.
   let bestPc = 0;
   let bestCorr = -Infinity;
-  const meanP = MAJOR_PROFILE.reduce((a, b) => a + b, 0) / 12;
   const meanH = total / 12;
-  for (let tonic = 0; tonic < 12; tonic++) {
-    let num = 0;
-    let denH = 0;
-    let denP = 0;
-    for (let pc = 0; pc < 12; pc++) {
-      const h = hist[(tonic + pc) % 12] - meanH;
-      const p = MAJOR_PROFILE[pc] - meanP;
-      num += h * p;
-      denH += h * h;
-      denP += p * p;
-    }
-    const corr = denH > 0 ? num / Math.sqrt(denH * denP) : 0;
-    if (corr > bestCorr) {
-      bestCorr = corr;
-      bestPc = tonic;
+  for (const [profile, up] of [[MAJOR_PROFILE, 0], [MINOR_PROFILE, 3]]) {
+    const meanP = profile.reduce((a, b) => a + b, 0) / 12;
+    for (let tonic = 0; tonic < 12; tonic++) {
+      let num = 0;
+      let denH = 0;
+      let denP = 0;
+      for (let pc = 0; pc < 12; pc++) {
+        const h = hist[(tonic + pc) % 12] - meanH;
+        const p = profile[pc] - meanP;
+        num += h * p;
+        denH += h * h;
+        denP += p * p;
+      }
+      const corr = denH > 0 ? num / Math.sqrt(denH * denP) : 0;
+      if (corr > bestCorr) {
+        bestCorr = corr;
+        bestPc = (tonic + up) % 12;
+      }
     }
   }
   return PC_TO_FIFTHS[bestPc];

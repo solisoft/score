@@ -1329,7 +1329,7 @@
           <select name="grid">
             <option value="eighth"><%= t("app.editor.import_audio_grid_eighth") %></option>
             <option value="sixteenth" selected><%= t("app.editor.import_audio_grid_sixteenth") %></option>
-            <option value="triplet"><%= t("app.editor.import_audio_grid_triplet") %></option>
+            <option value="eighth-triplet"><%= t("app.editor.import_audio_grid_triplet") %></option>
           </select>
         </label>
         <p class="muted" data-audio-import-status role="status" aria-live="polite"></p>

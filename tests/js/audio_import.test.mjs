@@ -24,6 +24,7 @@ import {
   framesToNotes,
   estimateBpm,
   estimateKey,
+  frameSeconds,
   splitPianoHands,
   notesToScore,
   transcribePcm,
@@ -134,6 +135,47 @@ test("estimateKey detects major key signatures in fifths", () => {
   assert.equal(estimateKey(fromKeys([67, 71, 74, 67, 66, 67, 62, 67])), 1);
   // F major: F, A, C, Bb, A, G, F
   assert.equal(estimateKey(fromKeys([65, 69, 72, 70, 69, 67, 65, 65])), -1);
+});
+
+test("estimateKey signs a minor key as its relative major", () => {
+  const fromKeys = (keys) => keys.map((key, i) => ({ key, startSec: i * 0.5, endSec: i * 0.5 + 0.45, velocity: 90 }));
+  // B minor, its leading note sharp: two sharps, not the six F sharp major would have.
+  assert.equal(estimateKey(fromKeys([59, 62, 66, 71, 64, 67, 70, 66, 59, 62, 61, 59, 66, 59])), 2);
+  // G minor: two flats, as B flat major.
+  assert.equal(estimateKey(fromKeys([55, 58, 62, 67, 63, 60, 66, 62, 55, 58, 57, 55, 62, 55])), -2);
+});
+
+test("a window's notes are timed as they sound, however long the recording", () => {
+  // Every 43,844-sample window after the first starts 36,164 samples later, and keeps 142 frames.
+  const kept = 172 - 2 * HALF_OVERLAP_FRAMES;
+  for (const w of [0, 1, 10, 182]) {
+    const real = (w * 36164) / AUDIO_SAMPLE_RATE;
+    assert.ok(Math.abs(frameSeconds(w * kept) - real) < 0.002, `window ${w}: ${frameSeconds(w * kept)} s, really ${real}`);
+  }
+  // Uncorrected, five minutes in, a note would be written a second and a half late.
+  assert.ok((182 * kept) / ANNOTATIONS_FPS - frameSeconds(182 * kept) > 1.5);
+
+  const frames = Array.from({ length: 1500 }, () => new Float32Array(NUM_PITCHES));
+  const onsets = Array.from({ length: 1500 }, () => new Float32Array(NUM_PITCHES));
+  onsets[1420][39] = 0.9;
+  for (let f = 1420; f < 1450; f++) frames[f][39] = 0.9;
+  const [note] = framesToNotes(frames, onsets);
+  assert.equal(note.startSec, frameSeconds(1420));
+});
+
+test("every grid the import dialog offers is one the score can be fitted to", async () => {
+  const { RECORDING_GRIDS } = await import("../../public/eui-score/score-model.js");
+  const page = await readFile(new URL("app/views/shared/_studio.html.slv", root), "utf8");
+  const form = page.slice(page.indexOf("<form data-audio-import-form>"));
+  const select = form.slice(form.indexOf('<select name="grid">'), form.indexOf("</select>", form.indexOf('<select name="grid">')));
+  const grids = [...select.matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(grids.length, 3);
+  for (const grid of grids) assert.ok(RECORDING_GRIDS[grid], `${grid} is a grid`);
+
+  const thirds = Array.from({ length: 12 }, (_, i) => ({ key: 60 + (i % 5), startSec: i / 6, endSec: (i + 1) / 6, velocity: 90 }));
+  const { source } = notesToScore(thirds, { bpm: 120, layout: "single", grid: "eighth-triplet" });
+  assert.match(source, /\\tuplet 3\/2/);
+  assert.equal(engine.check(source), "");
 });
 
 test("splitPianoHands keeps compact chords intact and splits wide piano textures", () => {

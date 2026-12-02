@@ -10,6 +10,13 @@
 class Changelog
   static def days
     [
+      {"date": "2026-12-02", "entries": [{
+        "area": "editor",
+        "title": "Audio import: notes in time, minor keys, triplets",
+        "text": "File ▸ Import audio… wrote the notes later and later in a long recording, a second and a half "
+        + "late after five minutes: they now stay in time to the end (#1204). A piece in a minor key gets its "
+        + "own key signature, and the triplet grid writes triplets: it wrote sixteenths."
+      }]},
       {"date": "2026-12-01", "entries": [
         {
           "area": "editor",
