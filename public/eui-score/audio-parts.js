@@ -251,11 +251,15 @@ export function partsOf(notes, hits, layout, splitHands, splitPoint = 60) {
   } else if (kind === "band") {
     const bass = bassLine(notes, 52);
     const low = new Set(bass);
+    // What is low and not the bass's is the guitar's, but for a short one on a kick: the kick's own thump.
+    const kicks = hits.filter((h) => h.key === 36);
+    const thump = (n) => n.key < 48 && n.endSec - n.startSec < 0.2 && kicks.some((h) => Math.abs(h.startSec - n.startSec) < 0.05);
+    const under = notes.filter((n) => !low.has(n) && n.key < 48 && !thump(n));
     const rest = notes.filter((n) => !low.has(n) && n.key >= 48);
     const [melody, ...others] = splitVoices(rest, 3);
     parts = [
       { name: "Voice", short: "V.", instrument: SUNG, clef: "treble", sung: true, notes: melody },
-      { name: "Guitar", short: "Gtr.", instrument: "acoustic guitar (steel)", clef: "treble_8", notes: others.flat() },
+      { name: "Guitar", short: "Gtr.", instrument: "acoustic guitar (steel)", clef: "treble_8", notes: [...others.flat(), ...under] },
       { name: "Bass guitar", short: "B.Gtr.", instrument: "electric bass (finger)", clef: "bass_8", notes: bass },
     ];
   } else if (kind === "single") {

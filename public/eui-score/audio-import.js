@@ -462,6 +462,26 @@ function placeHits(hits, rhythm) {
   return placed.map((n) => ({ ...n, t1: Math.min(next.get(n.t0), n.t0 + rhythm.unit) }));
 }
 
+/** A staff's dynamics by their times. */
+function dynamicsOf(staff) {
+  const found = new Map();
+  let t = 0;
+  for (const ev of staff.events) {
+    if (ev.dynamic) found.set(t, ev.dynamic);
+    t += M.ticksOf(ev);
+  }
+  return found;
+}
+
+/** Puts back the dynamics of notes written over, where a note starts at their time. */
+function keepDynamics(staff, found) {
+  let t = 0;
+  for (const ev of staff.events) {
+    if (!ev.rest && !ev.dynamic && found.has(t)) ev.dynamic = found.get(t);
+    t += M.ticksOf(ev);
+  }
+}
+
 /** A note held over a beat in three's edge, tied: the two were written apart. */
 function tieOver(score, s, notes, edges) {
   const events = score.staves[s].events;
@@ -545,11 +565,10 @@ export function notesToScore(
     const played = lane.played.filter((n) => n.t0 < length);
     count += played.length;
     M.writeRecording(score, s, 0, length, played, rhythm.compound ? M.WHOLE / 16 : step, { dynamics: !lane.drums });
-    // A voice played by a trumpet is not one in B♭: it sounds as written.
-    if (lane.sung) score.staves[s].events[0].before = [...(score.staves[s].events[0].before ?? []), "\\transposition c'"];
     if (lane.drums) return;
-    // The beats in three, written over: their own grid, the notes around them tied in.
+    // The beats in three, written over: their own grid, the notes around them tied in. Their dynamics stay.
     const edges = new Set();
+    const dynamics = dynamicsOf(score.staves[s]);
     for (const u of [...threes].sort((x, y) => x - y)) {
       if (u + rhythm.unit > length || !played.some((n) => n.t0 > u && n.t0 < u + rhythm.unit)) continue;
       const inside = played.filter((n) => n.t1 > u && n.t0 < u + rhythm.unit);
@@ -558,7 +577,12 @@ export function notesToScore(
       edges.add(u);
       edges.add(u + rhythm.unit);
     }
-    if (edges.size) tieOver(score, s, played, edges);
+    if (edges.size) {
+      tieOver(score, s, played, edges);
+      keepDynamics(score.staves[s], dynamics);
+    }
+    // A voice played by a trumpet is not one in B♭: it sounds as written.
+    if (lane.sung) score.staves[s].events[0].before = [...(score.staves[s].events[0].before ?? []), "\\transposition c'"];
   });
 
   return {

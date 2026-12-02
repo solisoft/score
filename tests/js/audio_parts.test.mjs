@@ -102,6 +102,27 @@ test("a band has its drums on a percussion staff, no note lost to it; no drums, 
   assert.ok(alone.score.staves.some((s) => s.drums));
 });
 
+test("a band's low notes over its bass go to the guitar, but for a kick's own thump", () => {
+  const note = (key, startSec, length = 0.5) => ({ key, startSec, endSec: startSec + length, velocity: 80, struck: 0.9, long: true });
+  const notes = [note(33, 0), note(45, 0.02), note(40, 1, 0.1), note(36, 1), note(64, 0), note(71, 1)];
+  const { parts } = P.partsOf(notes, [{ key: 36, startSec: 1, velocity: 90 }], "band", (some) => splitPianoHands(some, 60));
+  const [guitar, bass] = ["Guitar", "Bass guitar"].map((name) => parts.find((p) => p.name === name).notes.map((n) => n.key));
+  assert.deepEqual(bass, [33, 36]);
+  assert.ok(guitar.includes(45), "the power chord's fifth");
+  assert.ok(!guitar.includes(40), "the thump");
+});
+
+test("a first beat in three keeps the trumpet at concert pitch, and the dynamics", () => {
+  const list = [];
+  for (let b = 0; b < 16; b++) for (let k = 0; k < (b % 4 ? 2 : 3); k++) list.push({ key: 72 + k, startSec: b * 0.6 + (k * 0.6) / (b % 4 ? 2 : 3), endSec: b * 0.6 + ((k + 0.9) * 0.6) / (b % 4 ? 2 : 3), velocity: b < 4 ? 40 : 110, struck: 0.1, long: true });
+  const { score, source } = notesToScore([...list, ...list.map((n) => ({ ...n, key: n.key - 12 })), ...list.map((n) => ({ ...n, key: n.key - 17 })), ...list.map((n) => ({ ...n, key: n.key - 24 }))], { layout: "satb", bpm: 100, time: [4, 4] });
+  assert.match(source, /\\tuplet 3\/2/);
+  for (const staff of score.staves) assert.equal(M.transpositionOf(staff), null, staff.name);
+  // The second bar's level starts on a beat in three.
+  assert.ok(score.staves[0].events.some((ev) => ev.tuplet && ev.dynamic), "a dynamic on a triplet");
+  assert.equal(engine.check(source), "");
+});
+
 test("the dialog offers no layout the import does not know", async () => {
   const page = await readFile(new URL("app/views/shared/_studio.html.slv", root), "utf8");
   const form = page.slice(page.indexOf("<form data-audio-import-form>"));

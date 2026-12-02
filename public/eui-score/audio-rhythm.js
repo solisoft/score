@@ -281,8 +281,9 @@ export function findMetre(strength, only = 0) {
 export function findRhythm(notes, hits = [], { bpm = 0, time = null } = {}) {
   const attacks = attacksOf(notes, hits);
   const compoundAsked = time ? time[1] === 8 && time[0] % 3 === 0 && time[0] > 3 : null;
-  // A tempo said is the quarter's: a dotted quarter's beat is slower.
-  const found = findBeats(attacks, { bpm: bpm && compoundAsked ? (bpm * 2) / 3 : bpm });
+  // A tempo said is the quarter's: a half note's beat is slower, an eighth's faster.
+  const beatTicks = compoundAsked ? (3 * M.WHOLE) / 8 : time ? M.WHOLE / time[1] : M.WHOLE / 4;
+  const found = findBeats(attacks, { bpm: (bpm * (M.WHOLE / 4)) / beatTicks });
   const beats = settle(found.beats, attacks, found.period);
   // A tempo said is the quarter's: its beats are not dotted.
   const compound = compoundAsked ?? (bpm ? false : found.inThree);
@@ -385,7 +386,9 @@ export function settleLengths(part, rhythm, { threes = new Set(), chords = true 
       let length;
       if (Number.isFinite(gap) && (raw >= gap * 0.55 || gap - raw <= unit * 0.5)) length = gap;
       else {
-        const step = raw < unit * 0.75 ? (compound ? unit / 3 : unit / 2) : compound ? unit / 3 : unit / 2;
+        // Half a beat (a third, in compound time); half of that for a note that short.
+        const half = compound ? unit / 3 : unit / 2;
+        const step = raw < half * 0.75 ? half / 2 : half;
         length = Math.max(step, Math.round(raw / step) * step);
         if (Number.isFinite(gap)) length = Math.min(length, gap);
       }

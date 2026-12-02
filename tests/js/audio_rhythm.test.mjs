@@ -87,3 +87,24 @@ test("too little music to find a beat in is still placed", () => {
     assert.ok(R.placeNotes(notes, rhythm).notes.every((n) => Number.isFinite(n.t0)));
   }
 });
+
+test("a tempo said is the quarter's, whatever the beat: 2/2 and 3/8 fall on their own beats", () => {
+  for (const [time, beat] of [[[2, 2], 1.2], [[3, 8], 0.3], [[4, 4], 0.6]]) {
+    const { beats, bpm } = R.findRhythm(play(dance(4, 10), 100), [], { bpm: 100, time });
+    const gaps = beats.slice(1).map((b, k) => b - beats[k]).sort((a, b) => a - b);
+    const gap = gaps[gaps.length >> 1];
+    assert.ok(Math.abs(gap - beat) < beat * 0.06, `${time.join("/")}: beats ${gap.toFixed(3)} s apart, not ${beat}`);
+    assert.equal(bpm, 100);
+  }
+});
+
+test("a short note alone is a sixteenth, not an eighth", () => {
+  const rhythm = { beats: Array.from({ length: 12 }, (_, k) => k * 0.5), unit: QUARTER, compound: false };
+  const { notes } = R.placeNotes([
+    { key: 60, startSec: 0, endSec: 0.1, velocity: 90 },
+    { key: 62, startSec: 2, endSec: 2.25, velocity: 90 },
+    { key: 64, startSec: 4, endSec: 4.5, velocity: 90 },
+  ], rhythm);
+  const out = R.settleLengths(notes, rhythm);
+  assert.deepEqual(out.map((n) => (n.t1 - n.t0) / QUARTER), [0.25, 0.5, 1]);
+});
