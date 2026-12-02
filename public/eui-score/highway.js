@@ -68,10 +68,10 @@ export function extractEvents(score, { staff = null } = {}) {
   const barCount = M.barsOf(score);
 
   // Collect every bar's fermata sustain across ALL staves (matching eui-score's
-  // MIDI: when any staff holds a fermata at written tick `endOffset`, every
-  // note ending at `endOffset` sustains by `floor(maxTicks * maxExtra)` before
-  // the silent breath, even when viewing a single filtered staff).
-  const rawSustains = Array.from({ length: barCount }, () => new Map());
+  // MIDI: simultaneous fermatas sharing a start tick hold once at the shortest
+  // note's end; fermatas from different beats ending together take the longest
+  // duration and widest shape).
+  const byStartByBar = Array.from({ length: barCount }, () => new Map());
   for (const st of score.staves) {
     const at = M.starts(st);
     for (let i = 0; i < st.events.length; i++) {
@@ -83,18 +83,27 @@ export function extractEvents(score, { staff = null } = {}) {
       const dur = M.ticksOf(ev);
       const bar = M.barAt(score, t0);
       if (bar < 0 || bar >= barCount) continue;
-      const endOffset = t0 + dur - M.barStart(score, bar);
-      const prev = rawSustains[bar].get(endOffset);
-      rawSustains[bar].set(endOffset, {
-        ticks: Math.max(prev?.ticks ?? 0, dur),
+      const startOffset = t0 - M.barStart(score, bar);
+      const prev = byStartByBar[bar].get(startOffset);
+      byStartByBar[bar].set(startOffset, {
+        ticks: prev ? Math.min(prev.ticks, dur) : dur,
         extra: Math.max(prev?.extra ?? 0, shape.extra),
       });
     }
   }
-  const sustainByBar = rawSustains.map((m) => {
-    if (!m.size) return null;
+  const sustainByBar = byStartByBar.map((startsMap) => {
+    if (!startsMap.size) return null;
+    const byEnd = new Map();
+    for (const [startOffset, { ticks, extra }] of startsMap) {
+      const endOffset = startOffset + ticks;
+      const prev = byEnd.get(endOffset);
+      byEnd.set(endOffset, {
+        ticks: Math.max(prev?.ticks ?? 0, ticks),
+        extra: Math.max(prev?.extra ?? 0, extra),
+      });
+    }
     const out = new Map();
-    for (const [endOffset, { ticks, extra }] of m) out.set(endOffset, Math.floor(ticks * extra));
+    for (const [endOffset, { ticks, extra }] of byEnd) out.set(endOffset, Math.floor(ticks * extra));
     return out;
   });
 

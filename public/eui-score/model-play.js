@@ -76,18 +76,30 @@ export const FERMATA_SHAPES = {
 };
 
 /**
- * Where bar `b`'s fermatas hold, as eui-score's MIDI holds them (#977): when
- * a note under a fermata ends, it sounds past its written end by its shape's
- * fraction (the longest duration and widest shape when several end together),
- * then the music breathes at the bar's speed. [{ at, ticks }]: `at` ticks
- * into the bar, `ticks` the whole wait.
+ * Where bar `b`'s fermatas hold, as eui-score's MIDI holds them (#977):
+ * - Several fermatas starting on the same beat (e.g. a melody dotted quarter
+ *   over a sustained dotted-half chord, both marked `\fermata`) are one
+ *   musical fermata: they hold once, at the shortest note's end.
+ * - When fermatas from different beats end together, the longest duration and
+ *   widest shape hold.
+ * Returns [{ at, ticks }]: `at` ticks into the bar, `ticks` the whole wait.
  */
 function holdsIn(score, b, fermatas = fermataNotes(score), marks = tempoMarks(score)) {
   const from = barStart(score, b);
   const to = from + barLength(score, b);
-  const byEnd = new Map();
+  const byStart = new Map();
   for (const { at, ticks, extra, breath } of fermatas.get(b) ?? []) {
     if (at < from || at >= to) continue;
+    const prev = byStart.get(at);
+    byStart.set(at, {
+      ticks: prev ? Math.min(prev.ticks, ticks) : ticks,
+      extra: Math.max(prev?.extra ?? 0, extra),
+      breath: Math.max(prev?.breath ?? 0, breath),
+    });
+  }
+  if (!byStart.size) return [];
+  const byEnd = new Map();
+  for (const [at, { ticks, extra, breath }] of byStart) {
     const end = at + ticks - from;
     const prev = byEnd.get(end);
     byEnd.set(end, {
@@ -96,7 +108,6 @@ function holdsIn(score, b, fermatas = fermataNotes(score), marks = tempoMarks(sc
       breath: Math.max(prev?.breath ?? 0, breath),
     });
   }
-  if (!byEnd.size) return [];
   const speed = speedAt(score, b, marks);
   return [...byEnd]
     .map(([at, { ticks, extra, breath }]) => ({ at, ticks: Math.floor(ticks * extra) + breathTicks(speed, breath) }))

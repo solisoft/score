@@ -141,6 +141,7 @@ export function install(ctx) {
   /** Play; pause; play on. A second press while the sounds load gives up. */
   async function togglePlay() {
     const playing = st.playing;
+    if (playing?.leadIn) return stopPlay();
     if (playing?.handle) {
       // A take being recorded is not paused: it ends.
       if (st.taking) return stopPlay();
@@ -215,16 +216,22 @@ export function install(ctx) {
       if (!P.isReady()) say(tr("Loading the sounds…"));
       await P.prepare(progress);
       if (st.playing !== state) return;
-      // Apply the mixer before the first note fires so channels are unmuted and warmed up.
+      const needsCountIn = (st.recording || st.taking || playOption("count-in")?.checked) && passes.length;
+      const needsHighwayLeadIn = !needsCountIn && st.mode === "highway";
+      const preloadPaused = needsCountIn || needsHighwayLeadIn;
+      // Apply the mixer and preload the MIDI + SoundFont presets into the worklet
+      // BEFORE any countdown so starting beat 1 is an instant resume with zero freeze.
       applyMix();
-      // A recording always counts a bar in; the Piano Waterfall / Guitar Hero view
-      // gets a 2-second visual and audio lead-in so notes fall into place and the
-      // very first note sounds cleanly.
-      if ((st.recording || st.taking || playOption("count-in")?.checked) && passes.length) await countIn(state, at);
-      else if (st.mode === "highway") await highwayLeadIn(state, at);
+      state.handle = await P.play(bytes, { at, paused: preloadPaused, onStop: () => st.playing === state && stopPlay() });
+      if (state.handle && st.playing !== state) state.handle.stop();
+      if (!state.handle || st.playing !== state) return;
+      const startRate = state.ramp ? Pr.rampPercent(state.ramp, 0) / 100 : rate();
+      state.handle.rate = startRate;
+      if (needsCountIn) await countIn(state, at);
+      else if (needsHighwayLeadIn) await highwayLeadIn(state, at, Math.min(0.4, (state.handle.latency || 0) * startRate));
       if (st.playing !== state) return;
-      state.handle = await P.play(bytes, { at, onStop: () => st.playing === state && stopPlay() });
       state.leadIn = null;
+      if (preloadPaused) state.handle.resume();
     } catch (error) {
       if (st.playing === state) stopPlay();
       return say(tr("The sounds could not be loaded."), true);
@@ -237,7 +244,6 @@ export function install(ctx) {
       state.keyswitches = { times: Snd.keyswitchTimes(played, { passes }), velocity: Snd.optionsOf(played).velocity };
       if (at > 0) chaseKeyswitches(state, at);
     }
-    state.handle.rate = state.ramp ? Pr.rampPercent(state.ramp, 0) / 100 : rate();
     if (state.ramp) showRamp(Pr.rampText(state.ramp, 0));
     if (notes.length) {
       state.voices = new Sy.Scheduler({
@@ -316,16 +322,22 @@ export function install(ctx) {
     });
   }
 
-  /** Two-second lead-in for Piano Waterfall / Guitar Hero so notes descend and audio warms up cleanly. */
-  function highwayLeadIn(state, at) {
+  /**
+   * Two-second lead-in for Piano Waterfall / Guitar Hero so notes descend smoothly
+   * and audio warms up cleanly. Resolves `earlySec` (the audio output latency)
+   * early so `handle.resume()` hands off seamlessly into `handle.heardRaw` right
+   * as note 1 reaches the keys — zero freeze at 0.0 s.
+   */
+  function highwayLeadIn(state, at, earlySec = 0) {
     const duration = 2;
+    const wait = Math.max(0.2, duration - earlySec);
     state.leadIn = { from: at - duration, to: at, startMs: performance.now(), duration };
     say(tr("Starting in 2 seconds…"));
     return new Promise((resolve) => {
       state.leadTimer = setTimeout(() => {
         state.leadTimer = 0;
         resolve();
-      }, duration * 1000);
+      }, wait * 1000);
     });
   }
 

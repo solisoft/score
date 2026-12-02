@@ -23,7 +23,7 @@ const KEY_TO_LANE = {
 
 /** Installs the Guitar Hero / Piano Waterfall view beside the score and MIDI roll. */
 export function install(ctx) {
-  const { root, sheet, rollHost, st } = ctx;
+  const { root, sheet, rollHost, playhead, st } = ctx;
 
   const host = Object.assign(document.createElement("div"), { className: "studio-highway", hidden: true, tabIndex: 0 });
   host.innerHTML =
@@ -120,15 +120,6 @@ export function install(ctx) {
   }
 
   function currentSec() {
-    if (st.playing?.handle) {
-      const t = st.playing.handle.heard;
-      if (Number.isFinite(t)) {
-        if (t < lastNow - 0.5) resetPlayAlong();
-        scrubSec = t;
-        lastNow = t;
-        return t;
-      }
-    }
     if (st.playing?.leadIn) {
       const { from, to, startMs, duration } = st.playing.leadIn;
       const elapsed = Math.max(0, (performance.now() - startMs) / 1000);
@@ -138,10 +129,25 @@ export function install(ctx) {
       lastNow = t;
       return t;
     }
+    if (st.playing?.handle) {
+      const t = st.playing.handle.heardRaw ?? st.playing.handle.heard;
+      if (Number.isFinite(t)) {
+        if (t < lastNow - 0.5) resetPlayAlong();
+        scrubSec = Math.max(0, t);
+        lastNow = t;
+        return t;
+      }
+    }
     return scrubSec;
   }
 
-  /** Smoothly centres the engraved score strip above on `bar`'s full system. */
+  /**
+   * Positions the engraved score strip above on `bar`:
+   * - In 2-line vertical mode: pins `bar`'s system at the TOP instantly so the
+   *   next system stays visible underneath for look-ahead.
+   * - In 1-line horizontal strip mode: centres the single line vertically and
+   *   positions `bar` around 26% from the left edge.
+   */
   let lastScrolledBar = -1;
   function scrollSheetToBar(bar, { force = false, instant = false } = {}) {
     if (!force && bar === lastScrolledBar) return;
@@ -153,18 +159,33 @@ export function install(ctx) {
     const sysBars = entry.system != null ? st.view.bars.filter((b) => b.system === entry.system) : [entry];
     const y0 = Math.min(...sysBars.map((b) => b.box[1]));
     const y1 = Math.max(...sysBars.map((b) => b.box[3]));
-    const top = g.at(entry.box[0], y0 - 12).y;
-    const bot = g.at(entry.box[2], y1 + 12).y;
-    const target = Math.max(0, top - (sheet.clientHeight - (bot - top)) / 2);
-    if (instant || Math.abs(sheet.scrollTop - target) > 16) {
-      sheet.scrollTo({ top: target, behavior: instant ? "instant" : "smooth" });
+    const top = g.at(entry.box[0], y0 - 10).y;
+    const bot = g.at(entry.box[2], y1 + 10).y;
+    if (st.highwayStrip) {
+      const vTarget = Math.max(0, top - (sheet.clientHeight - (bot - top)) / 2);
+      if (instant || Math.abs(sheet.scrollTop - vTarget) > 12) sheet.scrollTop = vTarget;
+      const hTarget = Math.max(0, g.at(entry.box[0], y0).x - sheet.clientWidth * 0.26);
+      if (instant || Math.abs(sheet.scrollLeft - hTarget) > sheet.clientWidth * 0.65) {
+        sheet.scrollLeft = hTarget;
+      } else {
+        sheet.scrollTo({ left: hTarget, behavior: "smooth" });
+      }
+      return;
     }
+    const target = Math.max(0, top - 14);
+    if (instant || Math.abs(sheet.scrollTop - target) > 12) sheet.scrollTop = target;
   }
 
   /**
-   * Auto-fits `st.zoom` so one complete system (all staves + slurs/chords)
-   * fills the top 50% score viewport legibly without getting clipped.
+   * Adaptive score layout for the top 50% viewport:
+   * - If 2 full systems fit legibly (`zoom >= 0.72`), auto-zoom so 2 lines are
+   *   always visible together (current line on top, next line underneath) and
+   *   snap instantly on line turns so reading never loses track.
+   * - If the screen is too short or the score has too many staves for 2 legible
+   *   lines, switch to 1 continuous horizontal line (`st.highwayStrip = true`)
+   *   that glides smoothly left-to-right.
    */
+  const MIN_TWO_LINE_ZOOM = 0.72;
   function autoZoomSheet() {
     if (st.mode !== "highway" || !st.view?.bars?.length) return;
     const availH = sheet.clientHeight;
@@ -174,23 +195,42 @@ export function install(ctx) {
     if (autoZoomKey === key) return;
     const g = ctx.call.geometry?.();
     if (!g) return;
-    // Measure system 0 (or the tallest system) in CSS pixels at current zoom.
+
     const firstSys = st.view.bars[0].system ?? 0;
-    const sysBars = st.view.bars.filter((b) => (b.system ?? 0) === firstSys);
-    const y0 = Math.min(...sysBars.map((b) => b.box[1]));
-    const y1 = Math.max(...sysBars.map((b) => b.box[3]));
+    const sys0Bars = st.view.bars.filter((b) => (b.system ?? 0) === firstSys);
+    const y0 = Math.min(...sys0Bars.map((b) => b.box[1]));
+    const y1 = Math.max(...sys0Bars.map((b) => b.box[3]));
     const sysPx = (y1 - y0) * g.scale;
     if (!(sysPx > 12)) return;
-    // Aim for one system to occupy ~64% of the top half height (leaving comfortable room for slurs, chords & lyrics).
-    const targetPx = Math.max(84, (availH - 24) * 0.64);
-    const ideal = Math.max(0.6, Math.min(1.8, Math.round((st.zoom * (targetPx / sysPx)) * 20) / 20));
+
+    // Measure actual system-to-system pitch when 2+ systems are laid out;
+    // otherwise estimate stride including slurs, chords and inter-system margin.
+    const nextBar = st.view.bars.find((b) => (b.system ?? 0) > firstSys);
+    let stridePx = sysPx * 1.42;
+    if (nextBar) {
+      const sys1Bars = st.view.bars.filter((b) => b.system === nextBar.system);
+      const nextY0 = Math.min(...sys1Bars.map((b) => b.box[1]));
+      const measured = (nextY0 - y0) * g.scale;
+      if (measured > sysPx * 0.9) stridePx = measured;
+    }
+
+    const strideAt1 = stridePx / st.zoom;
+    const sysAt1 = sysPx / st.zoom;
+    const twoLineZoom = (availH - 18) / (2 * strideAt1);
+    const wantStrip = twoLineZoom < MIN_TWO_LINE_ZOOM;
+    const rawZoom = wantStrip ? (availH - 24) / (sysAt1 * 1.42) : twoLineZoom;
+    const ideal = Math.max(wantStrip ? 0.65 : MIN_TWO_LINE_ZOOM, Math.min(1.35, Math.round(rawZoom * 20) / 20));
+
+    const wasStrip = Boolean(st.highwayStrip);
+    st.highwayStrip = wantStrip;
+    root.classList.toggle("studio-highway-strip", wantStrip);
     autoZoomKey = key;
-    if (Math.abs(ideal - st.zoom) >= 0.08) {
+
+    if (wantStrip !== wasStrip || Math.abs(ideal - st.zoom) >= 0.08) {
       st.zoom = ideal;
       ctx.call.draw?.();
       return;
     }
-    // Already at the right zoom: scroll past any title block straight onto the active bar.
     const bar = currentBarIndex(Math.max(0, currentSec()));
     if (bar >= 0) scrollSheetToBar(bar, { force: true, instant: true });
   }
@@ -886,10 +926,16 @@ export function install(ctx) {
     const now = currentSec();
     if (style === "waterfall") renderWaterfall(g, w, h, now, dt);
     else renderHighway(g, w, h, now, dt);
-    if (st.playing?.leadIn && !st.playing.handle) {
+    if (st.playing?.leadIn) {
       renderCountdown(g, w, h, st.playing.leadIn);
       const startBar = currentBarIndex(st.playing.leadIn.to);
-      if (startBar >= 0) scrollSheetToBar(startBar);
+      if (startBar >= 0) scrollSheetToBar(startBar, { instant: true });
+    } else if (st.highwayStrip && st.playing && !playhead.hidden) {
+      // Silky 60 FPS horizontal glide in 1-line strip mode, keeping ~74% look-ahead ahead.
+      const hTarget = Math.max(0, playhead.offsetLeft - sheet.clientWidth * 0.26);
+      const diff = hTarget - sheet.scrollLeft;
+      if (Math.abs(diff) > sheet.clientWidth * 0.65) sheet.scrollLeft = hTarget;
+      else if (Math.abs(diff) > 0.5) sheet.scrollLeft += diff * Math.min(1, dt * 8);
     }
     g.restore();
 
@@ -939,14 +985,13 @@ export function install(ctx) {
       if (wasOpen) {
         wasOpen = false;
         autoZoomKey = "";
-        if (savedZoom != null && Math.abs(st.zoom - savedZoom) >= 0.01) {
-          const restore = savedZoom;
-          savedZoom = null;
-          st.zoom = restore;
-          requestAnimationFrame(() => ctx.call.draw?.());
-        } else {
-          savedZoom = null;
-        }
+        const wasStrip = Boolean(st.highwayStrip);
+        st.highwayStrip = false;
+        root.classList.remove("studio-highway-strip");
+        const needsZoomRestore = savedZoom != null && Math.abs(st.zoom - savedZoom) >= 0.01;
+        if (needsZoomRestore) st.zoom = savedZoom;
+        savedZoom = null;
+        if (needsZoomRestore || wasStrip) requestAnimationFrame(() => ctx.call.draw?.());
       }
     }
   }

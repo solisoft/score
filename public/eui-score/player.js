@@ -220,7 +220,7 @@ async function sounds() {
  * seconds; answers a handle, or null when another Play came first.
  * `onStop()` is called once, when the piece ends or is stopped.
  */
-export async function play(midi, { at = 0, onStop, onProgress } = {}) {
+export async function play(midi, { at = 0, paused = false, onStop, onProgress } = {}) {
   stop();
   const token = { onStop };
   current = token;
@@ -245,7 +245,7 @@ export async function play(midi, { at = 0, onStop, onProgress } = {}) {
   else seq.connectMIDIOutput();
   seq.currentTime = at;
   seq.recalculateStartTime?.(at);
-  seq.play();
+  if (!paused) seq.play();
   token.stop = () => {
     seq.pause();
     synth.stopAll(true);
@@ -257,6 +257,18 @@ export async function play(midi, { at = 0, onStop, onProgress } = {}) {
     },
     set time(sec) {
       seq.currentTime = Math.max(0, Math.min(sec, seq.duration));
+    },
+    /** Audio output latency in seconds (speakers / headphones / MIDI device). */
+    get latency() {
+      return outputDelay(ctx, Boolean(output), deviceDelay);
+    },
+    /**
+     * Unclamped heard time (may be slightly negative for the first `latency`
+     * seconds right after resume) so visual animations hand off seamlessly
+     * from a lead-in countdown without freezing at 0.0 s.
+     */
+    get heardRaw() {
+      return seq.currentHighResolutionTime - outputDelay(ctx, Boolean(output), deviceDelay) * seq.playbackRate;
     },
     /**
      * Where the music is as it reaches the ear: the time above, less what

@@ -31,7 +31,7 @@
 // asked for by: a new engraver is never taken from the cache of an old one,
 // whatever address loaded this module, and it changes this file — and so
 // this file's address — too.
-const WASM = "10814dadcfc71a4e";
+const WASM = "e285d07d9ea111ff";
 const V = `?v=${WASM}`;
 
 /** The WebAssembly binding itself: every function the module exports. */

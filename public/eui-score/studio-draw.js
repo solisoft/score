@@ -64,7 +64,14 @@ export function install(ctx) {
     let shown = st.text;
     let items = st.items;
     if (st.score) ({ source: shown, items } = M.toLilyPond(st.score, { open: openBars(), written: st.written }));
-    const width = Math.max(320, Math.floor(sheet.clientWidth - 2));
+    // In Piano Waterfall / Guitar Hero horizontal 1-line strip mode, remove explicit
+    // line breaks and give the engraver enough width to lay the whole piece out on
+    // one continuous horizontal system.
+    const strip = st.mode === "highway" && Boolean(st.highwayStrip) && Boolean(st.score);
+    if (strip) shown = shown.replace(/\\(?:page)?[Bb]reak\b/g, "");
+    const width = strip
+      ? Math.min(48000, Math.max(Math.floor(sheet.clientWidth - 2) * 2, M.barsOf(st.score) * Math.round(260 * st.zoom)))
+      : Math.max(320, Math.floor(sheet.clientWidth - 2));
     const space = 8 * st.zoom;
     const colours = st.score ? lit(items) : "{}";
     const same = checked && checked.shown === shown && checked.width === width && checked.space === space && checked.colours === colours;
@@ -416,10 +423,20 @@ export function install(ctx) {
     const lit = playhead.hidden ? null : playhead;
     if (!lit) return;
     if (st.mode === "highway") {
-      // Inside Piano Waterfall / Guitar Hero mode, scroll only the compact
-      // score strip above the canvas so the outer page stays steady.
-      const target = Math.max(0, lit.offsetTop - (sheet.clientHeight - lit.offsetHeight) / 2);
-      if (Math.abs(sheet.scrollTop - target) > 20) sheet.scrollTo({ top: target, behavior: "smooth" });
+      if (st.highwayStrip) {
+        // 1-line horizontal strip: keep the single staff vertically centred
+        // instantly; studio-highway.js glides scrollLeft smoothly at 60 FPS.
+        const vTarget = Math.max(0, lit.offsetTop - (sheet.clientHeight - lit.offsetHeight) / 2);
+        if (Math.abs(sheet.scrollTop - vTarget) > 12) sheet.scrollTop = vTarget;
+        const hTarget = Math.max(0, lit.offsetLeft - sheet.clientWidth * 0.26);
+        if (Math.abs(sheet.scrollLeft - hTarget) > sheet.clientWidth * 0.65) sheet.scrollLeft = hTarget;
+        return;
+      }
+      // 2-line vertical mode: pin the active system at the top of the sheet so
+      // the NEXT system is always visible below for look-ahead, and snap
+      // instantly on line changes so reading never blurs.
+      const target = Math.max(0, lit.offsetTop - 14);
+      if (Math.abs(sheet.scrollTop - target) > 12) sheet.scrollTop = target;
       return;
     }
     const box = lit.getBoundingClientRect();

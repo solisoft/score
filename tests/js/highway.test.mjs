@@ -193,6 +193,27 @@ test("extractEvents matches all fermata shapes, multi-staff holds, ties and temp
   assert.ok(Math.abs(tied.events[0].endSec - 1.75) < 1e-6, `tied end=${tied.events[0].endSec}`);
   assert.ok(Math.abs(tied.events[1].startSec - 3.75) < 1e-6, `after tied=${tied.events[1].startSec}`);
 
+  // Simultaneous fermatas of different durations on the same beat (Träumerei bar 22):
+  // RH dotted quarter + three eighths over LH dotted half, both marked \fermata.
+  // Only ONE hold fires (after the dotted quarter); the final eighth flows straight into bar 2.
+  const traumerei = extractEvents(parseScore(`
+    \\new PianoStaff <<
+      \\new Staff { \\tempo 4 = 60 \\time 3/4 a''4.\\fermata g''8 f''8 d''8 | c''2. }
+      \\new Staff { \\clef bass \\time 3/4 c2.\\fermata | g2. }
+    >>
+  `));
+  const a5 = traumerei.events.find((e) => e.key === 81);
+  const d5 = traumerei.events.find((e) => e.key === 74);
+  const c5 = traumerei.events.find((e) => e.key === 72);
+  const bassC = traumerei.events.find((e) => e.key === 48);
+  // a''4. = 1.5 s * 1.5 = 2.25 s; breath = 2.0 s -> g''8 at 4.25 s, f''8 at 4.75 s, d''8 at 5.25..5.75 s -> c''2. at 5.75 s!
+  assert.ok(Math.abs(a5.endSec - 2.25) < 1e-6, `a5 end=${a5.endSec}`);
+  assert.ok(Math.abs(d5.startSec - 5.25) < 1e-6, `d5 start=${d5.startSec}`);
+  assert.ok(Math.abs(d5.endSec - 5.75) < 1e-6, `d5 end=${d5.endSec}`);
+  assert.equal(d5.fermata, false);
+  assert.ok(Math.abs(c5.startSec - 5.75) < 1e-6, `bar 2 starts immediately after d5: ${c5.startSec}`);
+  assert.ok(Math.abs(bassC.endSec - 5.75) < 1e-6, `bass chord sustains through d5: ${bassC.endSec}`);
+
   // Tempo ramp (rit.): beats inside the gliding bar decelerate smoothly (not linearly).
   const rit = extractEvents(parseScore('{ \\tempo 4 = 120 c\'1 | \\tempo "rit." c\'4 d\'4 e\'4 f\'4 | \\tempo 4 = 60 g\'1 }'));
   const ritNotes = rit.events.filter((e) => e.bar === 1);

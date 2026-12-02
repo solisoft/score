@@ -17,7 +17,7 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 [[package]]
 name = "eui-score"
 version = "0.11.0"
-source = "git+https://github.com/solisoft/eui?rev=c8aee98#c8aee982f68b78222587c3026e5dd768e9c814e1"
+source = "git+https://github.com/solisoft/eui?rev=73d58fb#73d58fbd765909d202c675df44e25d43befb4f6b"
 dependencies = [
  "serde_json",
 ]
@@ -25,7 +25,7 @@ dependencies = [
 [[package]]
 name = "eui-score-server"
 version = "0.11.0"
-source = "git+https://github.com/solisoft/eui?rev=c8aee98#c8aee982f68b78222587c3026e5dd768e9c814e1"
+source = "git+https://github.com/solisoft/eui?rev=73d58fb#73d58fbd765909d202c675df44e25d43befb4f6b"
 dependencies = [
  "eui-score",
  "serde_json",
