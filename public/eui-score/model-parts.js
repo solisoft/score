@@ -64,7 +64,10 @@ export function instrumentOf(score, s) {
   if (staff.drums) return INSTRUMENTS.findIndex((it) => it.drums);
   const sound = staff.instrument || "acoustic grand";
   const same = INSTRUMENTS.map((it, k) => (it.sound === sound ? k : -1)).filter((k) => k >= 0);
-  return same.find((k) => INSTRUMENTS[k].name === staff.name) ?? same[0] ?? -1;
+  const named = same.find((k) => INSTRUMENTS[k].name === staff.name);
+  // A sung part played by a trumpet (audio-import.js) keeps its voice's own range.
+  const voice = sound === "trumpet" ? INSTRUMENTS.findIndex((it) => it.family === "Voices" && it.name === staff.name) : -1;
+  return named ?? (voice >= 0 ? voice : same[0] ?? -1);
 }
 
 export function paperFrom(p) {

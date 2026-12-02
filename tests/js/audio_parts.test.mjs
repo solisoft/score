@@ -14,6 +14,11 @@ await engine.default({ module_or_path: await readFile(new URL("public/eui-score/
 
 const RATE = 22050;
 // Four voices, four chords, the inner ones moving.
+const M = await import("../../public/eui-score/score-model.js");
+const textOf = (score) => M.toLilyPond(score).source;
+/** The score read back from its text. */
+const parse = (src) => ({ ...JSON.parse(engine.score_json(src)), spans: JSON.parse(engine.source_spans(src)) });
+const reread = (score) => M.fromParsed(parse(textOf(score)), textOf(score), { parse }).score;
 const CHORALE = [[72, 67, 60, 48], [74, 67, 59, 43], [76, 69, 60, 45], [74, 65, 59, 43], [72, 64, 60, 48], [77, 69, 60, 41], [76, 67, 60, 43], [72, 67, 64, 48]];
 const choir = () => CHORALE.flatMap((chord, b) => chord.map((key, voice) => ({ key, voice, startSec: b * 0.6, endSec: b * 0.6 + 0.58, velocity: 80, struck: 0.1, long: true })));
 
@@ -46,11 +51,17 @@ test("every note goes to one voice, none lost, with more notes than voices too",
   assert.deepEqual(P.splitVoices([], 3), [[], [], []]);
 });
 
-test("the layout guessed: held chords are voices, struck ones a piano, drums a band, one line alone", () => {
-  assert.deepEqual(P.chooseLayout(choir()), { kind: "voices", voices: 4 });
-  assert.equal(P.chooseLayout(choir().map((n) => ({ ...n, struck: 0.98 }))).kind, "piano");
+test("the layout chosen when nobody says: a band by its drums, else a piano or one staff, never made-up parts", () => {
+  // Held or struck, however many sound: a formation is never guessed.
+  for (const struck of [0.1, 0.5, 0.98]) assert.equal(P.chooseLayout(choir().map((n) => ({ ...n, struck }))).kind, "piano");
   assert.equal(P.chooseLayout(choir(), [{ key: 36, startSec: 0 }]).kind, "band");
   assert.equal(P.chooseLayout(choir().filter((n) => n.voice === 0)).kind, "single");
+  // Chords on one side of the split are one staff, as they were before.
+  assert.equal(P.chooseLayout(choir().filter((n) => n.voice < 2)).kind, "single");
+  assert.equal(P.chooseLayout(choir(), [], 30).kind, "single");
+  assert.equal(P.chooseLayout([]).kind, "single");
+  const { score } = notesToScore(choir(), { bpm: 100, time: [4, 4] });
+  assert.equal(score.staves.length, 2);
 });
 
 test("a formation named is written with its staves, and engraved", () => {
@@ -61,6 +72,19 @@ test("a formation named is written with its staves, and engraved", () => {
   }
   const { score } = notesToScore(choir(), { layout: "satb", bpm: 100, time: [4, 4] });
   assert.deepEqual(score.staves.map((s) => s.name), ["Soprano", "Alto", "Tenor", "Bass"]);
+  // Sung parts are played by a trumpet, under their own names.
+  assert.deepEqual(score.staves.map((s) => s.instrument), ["trumpet", "trumpet", "trumpet", "trumpet"]);
+  const voice = (layout, hits = []) => notesToScore(choir(), { layout, hits, bpm: 100, time: [4, 4] }).score.staves[0];
+  for (const staff of [voice("melody-piano"), voice("band", [{ key: 36, startSec: 0, velocity: 90 }])]) {
+    assert.deepEqual([staff.name, staff.instrument], ["Voice", "trumpet"]);
+  }
+  // A trumpet in B♭ it is not: written as it sounds, after a save too, and in a voice's range.
+  assert.match(textOf(score), /\\transposition c'/);
+  for (const st of [score, reread(score)]) {
+    for (const staff of st.staves) assert.equal(M.transpositionOf(staff), null, staff.name);
+    assert.deepEqual(st.staves.map((_, s) => M.INSTRUMENTS[M.instrumentOf(st, s)].name), ["Soprano", "Alto", "Tenor", "Bass"]);
+  }
+  assert.equal(M.transpositionOf({ instrument: "trumpet", name: "Trumpet", events: [] }), "d", "a real trumpet still is in B♭");
 });
 
 test("a band has its drums on a percussion staff, no note lost to it; no drums, no such staff", () => {

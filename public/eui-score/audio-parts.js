@@ -4,7 +4,7 @@
 //
 //   soundsOf(notes, pcm)             → each note's { rise, decay, bright }, in dB, and struck (0…1)
 //   splitVoices(notes, n, targets)   → n lists of notes, the highest voice first
-//   chooseLayout(notes, hits)        → { kind, voices } what the recording seems to be
+//   chooseLayout(notes, hits, split) → { kind, voices } when nobody says who plays
 //   partsOf(notes, hits, layout)     → [{ name, short, instrument, clef, notes, drums?, brace? }]
 //
 // A note is { key, startSec, endSec, velocity }. No DOM: tests/js/audio_parts.test.mjs.
@@ -188,25 +188,25 @@ export function bassLine(notes, under = 52) {
 }
 
 /**
- * What the recording seems to be: `kind` "band" (a drum kit was heard),
- * "piano", "melody-piano", "voices" (`voices` of them) or "single".
+ * What a recording is written as when nobody says who plays: "band" (a drum
+ * kit was heard), "piano" when it goes both well under and well over
+ * `splitPoint`, else "single". Voices are not guessed: on real recordings the
+ * guess was wrong more often than right, and a piano is the easier draft to
+ * correct. A formation is the person's to name.
  */
-export function chooseLayout(notes, hits = []) {
+export function chooseLayout(notes, hits = [], splitPoint = 60) {
   if (hits.length) return { kind: "band", voices: 1 };
-  const many = polyphony(notes);
-  const share = (k) => many.slice(k).reduce((a, b) => a + (b ?? 0), 0);
-  if (share(2) < 0.12) return { kind: "single", voices: 1 };
-  // A piano's notes are nearly all struck; winds tongued or bells, two thirds of them.
-  if (struckShare(notes) > 0.8) return { kind: "piano", voices: 1 };
-  // As many voices as sound together a quarter of the time at least.
-  let voices = 2;
-  while (voices < 5 && share(voices + 1) > 0.25) voices++;
-  return { kind: "voices", voices };
+  if (polyphony(notes).slice(2).reduce((a, b) => a + (b ?? 0), 0) < 0.12) return { kind: "single", voices: 1 };
+  const wide = notes.some((n) => n.key < splitPoint - 4) && notes.some((n) => n.key >= splitPoint + 4);
+  return { kind: wide ? "piano" : "single", voices: 1 };
 }
+
+// What plays a sung part: a trumpet, at concert pitch (audio-import.js writes it so).
+export const SUNG = "trumpet";
 
 // The formations a person may name, the highest part first: their names, sounds, clefs and the keys at their home.
 export const FORMATIONS = {
-  satb: [["Soprano", "S.", "choir aahs", "treble", 70], ["Alto", "A.", "choir aahs", "treble", 64], ["Tenor", "T.", "choir aahs", "treble_8", 58], ["Bass", "B.", "choir aahs", "bass", 50]],
+  satb: [["Soprano", "S.", SUNG, "treble", 70], ["Alto", "A.", SUNG, "treble", 64], ["Tenor", "T.", SUNG, "treble_8", 58], ["Bass", "B.", SUNG, "bass", 50]],
   quartet: [["Violin I", "Vl. I", "violin", "treble", 76], ["Violin II", "Vl. II", "violin", "treble", 69], ["Viola", "Va.", "viola", "alto", 62], ["Cello", "Vc.", "cello", "bass", 50]],
   winds: [["Flute", "Fl.", "flute", "treble", 79], ["Oboe", "Ob.", "oboe", "treble", 72], ["Clarinet", "Cl.", "clarinet", "treble", 66], ["Horn", "Hn.", "french horn", "treble", 60], ["Bassoon", "Bsn.", "bassoon", "bass", 50]],
 };
@@ -231,30 +231,30 @@ function pianoOf(notes, splitHands, names = ["", ""]) {
 /**
  * The parts of `notes` and `hits` laid out as `layout` says: a formation's
  * name, "piano", "melody-piano", "band", "single", "voices-2"…"voices-5", or
- * "auto" — what the recording seems to be. `splitHands` shares a piano's notes.
+ * "auto" (`chooseLayout`). `splitHands` shares a piano's notes at `splitPoint`.
  * Answers `{ kind, parts }`; an empty part is left out.
  */
-export function partsOf(notes, hits, layout, splitHands) {
-  const found = layout === "auto" ? chooseLayout(notes, hits) : { kind: layout, voices: Number(layout.match(/^voices-(\d)$/)?.[1] ?? 1) };
+export function partsOf(notes, hits, layout, splitHands, splitPoint = 60) {
+  const found = layout === "auto" ? chooseLayout(notes, hits, splitPoint) : { kind: layout, voices: Number(layout.match(/^voices-(\d)$/)?.[1] ?? 1) };
   const kind = found.kind.startsWith("voices") ? "voices" : found.kind;
   const drums = hits.length ? [{ name: "Drum kit", short: "Dr.", instrument: "", clef: "percussion", drums: true, notes: hits }] : [];
   const held = struckShare(notes) < 0.6;
   let parts;
   if (FORMATIONS[kind]) {
     const people = FORMATIONS[kind];
-    parts = splitVoices(notes, people.length, people.map((p) => p[4])).map((voice, i) => ({ name: people[i][0], short: people[i][1], instrument: people[i][2], clef: people[i][3], notes: voice }));
+    parts = splitVoices(notes, people.length, people.map((p) => p[4])).map((voice, i) => ({ name: people[i][0], short: people[i][1], instrument: people[i][2], clef: people[i][3], sung: people[i][2] === SUNG, notes: voice }));
   } else if (kind === "voices") {
     parts = splitVoices(notes, Math.max(2, Math.min(5, found.voices))).map((voice, i) => numbered(voice, i, held));
   } else if (kind === "melody-piano") {
     const [melody, ...rest] = splitVoices(notes, 4);
-    parts = [{ name: "Voice", short: "V.", instrument: "choir aahs", clef: "treble", notes: melody }, ...pianoOf(rest.flat(), splitHands, ["Piano", "Pno."])];
+    parts = [{ name: "Voice", short: "V.", instrument: SUNG, clef: "treble", sung: true, notes: melody }, ...pianoOf(rest.flat(), splitHands, ["Piano", "Pno."])];
   } else if (kind === "band") {
     const bass = bassLine(notes, 52);
     const low = new Set(bass);
     const rest = notes.filter((n) => !low.has(n) && n.key >= 48);
     const [melody, ...others] = splitVoices(rest, 3);
     parts = [
-      { name: "Voice", short: "V.", instrument: "choir aahs", clef: "treble", notes: melody },
+      { name: "Voice", short: "V.", instrument: SUNG, clef: "treble", sung: true, notes: melody },
       { name: "Guitar", short: "Gtr.", instrument: "acoustic guitar (steel)", clef: "treble_8", notes: others.flat() },
       { name: "Bass guitar", short: "B.Gtr.", instrument: "electric bass (finger)", clef: "bass_8", notes: bass },
     ];

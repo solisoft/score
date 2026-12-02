@@ -500,7 +500,7 @@ export function notesToScore(
   const list = [...warnings];
   const usedKey = key === null || key === undefined ? estimateKey(notes) : Math.max(-7, Math.min(7, Number(key) || 0));
   const rhythm = R.findRhythm(notes, hits, { bpm: bpm > 0 ? Math.max(30, Math.min(240, Math.round(bpm))) : 0, time });
-  const { kind, parts } = P.partsOf(notes, hits, layout, (some) => splitPianoHands(some, splitPoint));
+  const { kind, parts } = P.partsOf(notes, hits, layout, (some) => splitPianoHands(some, splitPoint), splitPoint);
 
   const score = {
     header: { title: title || "Untitled", composer: "" },
@@ -545,6 +545,8 @@ export function notesToScore(
     const played = lane.played.filter((n) => n.t0 < length);
     count += played.length;
     M.writeRecording(score, s, 0, length, played, rhythm.compound ? M.WHOLE / 16 : step, { dynamics: !lane.drums });
+    // A voice played by a trumpet is not one in B♭: it sounds as written.
+    if (lane.sung) score.staves[s].events[0].before = [...(score.staves[s].events[0].before ?? []), "\\transposition c'"];
     if (lane.drums) return;
     // The beats in three, written over: their own grid, the notes around them tied in.
     const edges = new Set();

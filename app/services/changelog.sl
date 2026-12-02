@@ -18,8 +18,9 @@ class Changelog
           + "(4/4, 3/4, 6/8…), the triplets and the sixteenths beat by beat, so that far fewer ties are written "
           + "(#1203). A drum kit gets a percussion staff: kick, snare, hi-hat and crash. Staves can be a choir, a "
           + "string quartet, a wind quintet, a voice and piano, a band, or two to five parts. It stays a draft to "
-          + "correct: Auto often guesses the players wrong, so naming them helps; toms are not heard, and soft "
-          + "entries (a choir, slow strings) still blur the rhythm."
+          + "correct: Auto writes a band when it hears drums, else a piano or one staff, so name who plays. Sung "
+          + "parts are played by a trumpet; toms are not heard, and soft entries (a choir, slow strings) still blur "
+          + "the rhythm."
         },
         {
           "area": "editor",
