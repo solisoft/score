@@ -10,6 +10,10 @@
  "audio-export.js": [
   "words.js"
  ],
+ "audio-import.js": [
+  "score-model.js",
+  "words.js"
+ ],
  "audio-ui.js": [
   "score-model.js",
   "player.js",
@@ -73,6 +77,9 @@
   "graces.js",
   "channels.js",
   "mixer.js"
+ ],
+ "highway.js": [
+  "score-model-lite.js"
  ],
  "instruments-ui.js": [
   "words.js",
@@ -296,6 +303,10 @@
  ],
  "studio-ghost.js": [
   "ghost.js"
+ ],
+ "studio-highway.js": [
+  "words.js",
+  "highway.js"
  ],
  "studio-history.js": [
   "words.js"

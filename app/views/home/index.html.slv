@@ -4,23 +4,28 @@
     the engraver for developers, and that it is free (#699). No script of
     its own. %>
 <% start_href = app_open ? lp(signup_path()) : playground_path() %>
-<div class="wrap">
-  <section class="hero hero-app">
-    <div class="hero-copy">
-      <span class="eyebrow"><%= t("home.eyebrow") %></span>
-      <h1><%- t("home.headline") %></h1>
-      <p class="lead"><%= t("home.lead") %></p>
-      <div class="hero-actions">
-        <% if app_open %>
-          <a class="btn btn-primary" href="<%= lp(signup_path()) %>" data-home-start><%= t("home.start") %></a>
-        <% end %>
-        <a class="btn btn-ghost" href="<%= playground_path() %>"><%= t("home.playground") %></a>
+<div class="hero-stage">
+  <%- partial("home/backdrop") %>
+  <div class="wrap">
+    <section class="hero hero-app">
+      <div class="hero-copy">
+        <span class="eyebrow"><%= t("home.eyebrow") %></span>
+        <h1><%- t("home.headline") %></h1>
+        <p class="lead"><%= t("home.lead") %></p>
+        <div class="hero-actions">
+          <% if app_open %>
+            <a class="btn btn-primary" href="<%= lp(signup_path()) %>" data-home-start><%= t("home.start") %></a>
+          <% end %>
+          <a class="btn btn-ghost" href="<%= playground_path() %>"><%= t("home.playground") %></a>
+        </div>
+        <p class="hero-note"><%= t("home.note") %></p>
       </div>
-      <p class="hero-note"><%= t("home.note") %></p>
-    </div>
-    <%- partial("home/folio", {"hero_scores": hero_scores}) %>
-  </section>
+      <%- partial("home/folio", {"hero_scores": hero_scores}) %>
+    </section>
+  </div>
+</div>
 
+<div class="wrap">
   <nav class="feature-index" aria-label="<%= t("home.index_label") %>">
     <% for feature in features %>
       <a href="#<%= feature["id"] %>"><%= feature["eyebrow"] %></a>

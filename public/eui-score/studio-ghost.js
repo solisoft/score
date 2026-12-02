@@ -23,7 +23,7 @@ export function install(ctx) {
   let frame = 0;
 
   /** Whether the ghost and the pen are offered now. */
-  const offered = () => Boolean(st.input.on && st.score && st.view && st.mode !== "midi");
+  const offered = () => Boolean(st.input.on && st.score && st.view && st.mode === "score");
 
   /** The drawn items by lane and index, for the view drawn now. */
   let drawn = { view: null, at: new Map() };

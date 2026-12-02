@@ -50,7 +50,8 @@ describe("HomeController") do
       # The site is free (#699): the note says so, and links to no plan.
       assert_contains(hero, "<p class=\"hero-note\">Free, all of it: no plan, no card.</p>")
       assert_not(hero.contains("/pricing"), "no way to Pricing")
-      # The hero shows the interactive fanned score folio on the right.
+      # The hero shows the discreet manuscript backdrop and interactive score folio.
+      assert_contains(body, "<div class=\"hero-backdrop\" aria-hidden=\"true\">")
       assert_contains(hero, "data-hero-folio")
       assert_contains(hero, "Träumerei")
       assert_contains(hero, "Eine kleine Nachtmusik")

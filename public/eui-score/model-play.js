@@ -61,45 +61,69 @@ export function playedSource(source, parse) {
 export const FERMATA_BREATH_SECONDS = 2;
 
 /**
+ * Each fermata shape's hold as eui-score's MIDI plays it: `extra` is the
+ * fraction of the note's written value held past its written end, `breath`
+ * the silence in seconds before the next beat.
+ */
+export const FERMATA_SHAPES = {
+  veryshortfermata: { extra: 1 / 8, breath: 0.5 },
+  shortfermata: { extra: 1 / 4, breath: 1 },
+  henzeshortfermata: { extra: 1 / 4, breath: 1 },
+  fermata: { extra: 1 / 2, breath: FERMATA_BREATH_SECONDS },
+  longfermata: { extra: 3 / 4, breath: 3 },
+  henzelongfermata: { extra: 3 / 4, breath: 3 },
+  verylongfermata: { extra: 1, breath: 4 },
+};
+
+/**
  * Where bar `b`'s fermatas hold, as eui-score's MIDI holds them (#977): when
- * a note under a fermata ends, it sounds half its value again (the longest,
- * when several end together), then the music breathes
- * FERMATA_BREATH_SECONDS at the bar's speed. [{ at, ticks }]: `at` ticks
+ * a note under a fermata ends, it sounds past its written end by its shape's
+ * fraction (the longest duration and widest shape when several end together),
+ * then the music breathes at the bar's speed. [{ at, ticks }]: `at` ticks
  * into the bar, `ticks` the whole wait.
  */
 function holdsIn(score, b, fermatas = fermataNotes(score), marks = tempoMarks(score)) {
   const from = barStart(score, b);
   const to = from + barLength(score, b);
   const byEnd = new Map();
-  for (const { at, ticks } of fermatas.get(b) ?? []) {
+  for (const { at, ticks, extra, breath } of fermatas.get(b) ?? []) {
     if (at < from || at >= to) continue;
     const end = at + ticks - from;
-    byEnd.set(end, Math.max(byEnd.get(end) ?? 0, ticks));
+    const prev = byEnd.get(end);
+    byEnd.set(end, {
+      ticks: Math.max(prev?.ticks ?? 0, ticks),
+      extra: Math.max(prev?.extra ?? 0, extra),
+      breath: Math.max(prev?.breath ?? 0, breath),
+    });
   }
   if (!byEnd.size) return [];
-  const breath = breathTicks(speedAt(score, b, marks));
-  return [...byEnd].map(([at, ticks]) => ({ at, ticks: Math.floor(ticks / 2) + breath })).sort((x, y) => x.at - y.at);
+  const speed = speedAt(score, b, marks);
+  return [...byEnd]
+    .map(([at, { ticks, extra, breath }]) => ({ at, ticks: Math.floor(ticks * extra) + breathTicks(speed, breath) }))
+    .sort((x, y) => x.at - y.at);
 }
 
-/** FERMATA_BREATH_SECONDS in ticks at `bpm` beats of `base` (4 a quarter) a minute. */
-export function breathTicks({ bpm, base }) {
+/** `seconds` (default FERMATA_BREATH_SECONDS) in ticks at `bpm` beats of `base` (4 a quarter) a minute. */
+export function breathTicks({ bpm, base }, seconds = FERMATA_BREATH_SECONDS) {
   if (!(bpm > 0) || !(base > 0)) return 0;
-  return Math.round((FERMATA_BREATH_SECONDS * bpm) / 60 * (WHOLE / base));
+  return Math.round((seconds * bpm) / 60 * (WHOLE / base));
 }
 
 /**
  * The notes under a fermata, by the bars they may start in: Map bar → [{ at,
- * ticks }], staff by staff, in order. Read once for every pass (#689): each
- * note is listed beside the bar it starts in and the bars either side of it,
- * which holdsIn narrows to the bar's own.
+ * ticks, extra, breath }], staff by staff, in order. Read once for every pass
+ * (#689): each note is listed beside the bar it starts in and the bars either
+ * side of it, which holdsIn narrows to the bar's own.
  */
 function fermataNotes(score) {
   const out = new Map();
   for (const staff of score.staves) {
     const at = starts(staff);
     staff.events.forEach((ev, k) => {
-      if (ev.rest || !ev.arts.includes("fermata")) return;
-      const note = { at: at[k], ticks: ticksOf(ev) };
+      if (ev.rest || !ev.arts?.length) return;
+      const shape = ev.arts.map((a) => FERMATA_SHAPES[a]).find(Boolean);
+      if (!shape) return;
+      const note = { at: at[k], ticks: ticksOf(ev), extra: shape.extra, breath: shape.breath };
       const bar = barAt(score, at[k]);
       for (const b of [bar - 1, bar, bar + 1]) {
         if (!out.has(b)) out.set(b, []);

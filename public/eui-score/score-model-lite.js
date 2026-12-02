@@ -35,5 +35,6 @@ export const {
 } = /** @type {typeof import("./model-read.js")} */ (Read);
 
 export const {
-  quantize, playedSource, passTicks, passSeconds, playback, playedAt, passesThrough, heardAt, channels, partOfLane,
+  quantize, playedSource, FERMATA_SHAPES, passTicks, passSeconds, playback, playedAt, passesThrough, heardAt, channels,
+  partOfLane,
 } = /** @type {typeof import("./model-play.js")} */ (Play);

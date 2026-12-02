@@ -1,0 +1,107 @@
+<%# Discreet full-bleed musical manuscript atmosphere behind the home hero. %>
+<div class="hero-backdrop" aria-hidden="true">
+  <div class="hero-glow"></div>
+  <svg class="hero-staves" viewBox="0 0 1440 620" fill="none"
+    preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <g class="hero-staff-lines">
+      <%# Upper sweeping five-line staff %>
+      <path d="M-60 156 C 240 84, 520 218, 860 148 S 1260 66, 1500 124" />
+      <path d="M-60 170 C 240 98, 520 232, 860 162 S 1260 80, 1500 138" />
+      <path d="M-60 184 C 240 112, 520 246, 860 176 S 1260 94, 1500 152" />
+      <path d="M-60 198 C 240 126, 520 260, 860 190 S 1260 108, 1500 166" />
+      <path d="M-60 212 C 240 140, 520 274, 860 204 S 1260 122, 1500 180" />
+
+      <%# Lower counter-sweeping five-line staff %>
+      <path d="M-60 412 C 280 486, 600 356, 940 426 S 1300 492, 1500 434" />
+      <path d="M-60 426 C 280 500, 600 370, 940 440 S 1300 506, 1500 448" />
+      <path d="M-60 440 C 280 514, 600 384, 940 454 S 1300 520, 1500 462" />
+      <path d="M-60 454 C 280 528, 600 398, 940 468 S 1300 534, 1500 476" />
+      <path d="M-60 468 C 280 542, 600 412, 940 482 S 1300 548, 1500 490" />
+
+      <%# Quiet measure barlines %>
+      <line x1="278" y1="133" x2="278" y2="189" />
+      <line x1="654" y1="179" x2="654" y2="235" />
+      <line x1="1062" y1="117" x2="1062" y2="173" />
+      <line x1="364" y1="436" x2="364" y2="492" />
+      <line x1="786" y1="402" x2="786" y2="458" />
+      <line x1="1182" y1="454" x2="1182" y2="510" />
+    </g>
+
+    <%# Delicate phrasing slurs in oxblood & antique gold %>
+    <g class="hero-slurs">
+      <path class="hero-slur-accent"
+        d="M118 144 C 218 82, 344 88, 434 148" />
+      <path class="hero-slur-gold"
+        d="M526 218 C 638 274, 774 260, 888 186" />
+      <path class="hero-slur-accent"
+        d="M214 452 C 334 522, 496 496, 610 418" />
+      <path class="hero-slur-gold"
+        d="M936 426 C 1054 374, 1192 384, 1304 446" />
+    </g>
+
+    <%# Restrained engraved notes and beamed pairs along the staves %>
+    <g class="hero-notes">
+      <%# Upper phrase: beamed eighth pair + quarter note %>
+      <ellipse cx="142" cy="158" rx="7.5" ry="5.2"
+        transform="rotate(-22 142 158)" />
+      <line x1="149" y1="156" x2="149" y2="104" />
+      <ellipse cx="192" cy="146" rx="7.5" ry="5.2"
+        transform="rotate(-22 192 146)" />
+      <line x1="199" y1="144" x2="199" y2="94" />
+      <polygon points="148.5,102 199.5,92 199.5,98 148.5,108" />
+
+      <ellipse cx="342" cy="152" rx="7.5" ry="5.2"
+        transform="rotate(-22 342 152)" />
+      <line x1="349" y1="150" x2="349" y2="98" />
+
+      <%# Mid-upper oxblood accented pair %>
+      <g class="hero-note-accent">
+        <ellipse cx="556" cy="204" rx="7.5" ry="5.2"
+          transform="rotate(-22 556 204)" />
+        <line x1="563" y1="202" x2="563" y2="152" />
+        <ellipse cx="604" cy="196" rx="7.5" ry="5.2"
+          transform="rotate(-22 604 196)" />
+        <line x1="611" y1="194" x2="611" y2="144" />
+        <polygon points="562.5,150 611.5,142 611.5,148 562.5,156" />
+      </g>
+
+      <%# Upper-right note near the folio %>
+      <ellipse cx="956" cy="144" rx="7.5" ry="5.2"
+        transform="rotate(-22 956 144)" />
+      <line x1="963" y1="142" x2="963" y2="92" />
+      <ellipse cx="1294" cy="126" rx="7.5" ry="5.2"
+        transform="rotate(-22 1294 126)" />
+      <line x1="1301" y1="124" x2="1301" y2="74" />
+
+      <%# Lower-left beamed pair %>
+      <ellipse cx="236" cy="456" rx="7.5" ry="5.2"
+        transform="rotate(-22 236 456)" />
+      <line x1="229" y1="458" x2="229" y2="508" />
+      <ellipse cx="286" cy="466" rx="7.5" ry="5.2"
+        transform="rotate(-22 286 466)" />
+      <line x1="279" y1="468" x2="279" y2="518" />
+      <polygon points="228.5,504 279.5,514 279.5,520 228.5,510" />
+
+      <%# Lower-middle half note (open head) & accent note %>
+      <ellipse cx="488" cy="442" rx="7.5" ry="5" fill="none"
+        stroke-width="2" transform="rotate(-22 488 442)" />
+      <line x1="495" y1="440" x2="495" y2="390" />
+
+      <g class="hero-note-gold">
+        <ellipse cx="696" cy="414" rx="7.5" ry="5.2"
+          transform="rotate(-22 696 414)" />
+        <line x1="703" y1="412" x2="703" y2="362" />
+      </g>
+
+      <%# Lower-right beamed pair %>
+      <ellipse cx="1044" cy="448" rx="7.5" ry="5.2"
+        transform="rotate(-22 1044 448)" />
+      <line x1="1037" y1="450" x2="1037" y2="500" />
+      <ellipse cx="1096" cy="458" rx="7.5" ry="5.2"
+        transform="rotate(-22 1096 458)" />
+      <line x1="1089" y1="460" x2="1089" y2="510" />
+      <polygon points="1036.5,496 1089.5,506 1089.5,512 1036.5,502" />
+    </g>
+  </svg>
+  <div class="hero-backdrop-fade"></div>
+</div>

@@ -11,7 +11,7 @@ const COLOURS = { selection: "#b4373a", head: "#e0662a", cursor: "#8b2b2c", play
 /** Answers the drawing: the score engraved, and what goes over it. */
 export function install(ctx) {
   const { root, options, sheet, svgHost, overlay, palette, playhead, st, loaded, M, editor_view_lit } = ctx;
-  const { range, ranges, showInText, placeWords, wordsOpen, tellPlace, placePeers, placeMarkers, placeGhost, drawRoll, showState, refuse, reviewSoon, placeSign } = ctx.call;
+  const { range, ranges, showInText, placeWords, wordsOpen, tellPlace, placePeers, placeMarkers, placeGhost, drawRoll, drawHighway, showState, refuse, reviewSoon, placeSign } = ctx.call;
 
   // ---- Drawing ------------------------------------------------------------------
 
@@ -106,6 +106,7 @@ export function install(ctx) {
     placeOverlay();
     placePlayhead();
     drawRoll();
+    drawHighway();
     showState();
     if (!st.playing) showInText(false);
     tellPlace();
@@ -414,6 +415,13 @@ export function install(ctx) {
   function followPlaying() {
     const lit = playhead.hidden ? null : playhead;
     if (!lit) return;
+    if (st.mode === "highway") {
+      // Inside Piano Waterfall / Guitar Hero mode, scroll only the compact
+      // score strip above the canvas so the outer page stays steady.
+      const target = Math.max(0, lit.offsetTop - (sheet.clientHeight - lit.offsetHeight) / 2);
+      if (Math.abs(sheet.scrollTop - target) > 20) sheet.scrollTo({ top: target, behavior: "smooth" });
+      return;
+    }
     const box = lit.getBoundingClientRect();
     const frame = sheet.getBoundingClientRect();
     const top = Math.max(frame.top, 120);

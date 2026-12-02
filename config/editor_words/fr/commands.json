@@ -200,6 +200,7 @@
   "Faster each pass plays a loop: set one first (Play ▸ Loop, or the MIDI view's ruler). Playing from the start — Space to pause": "Plus rapide à chaque passage joue une boucle : posez-en une d'abord (Lecture ▸ Boucle, ou la règle de la vue MIDI). Lecture depuis le début — Espace pour mettre en pause",
   "Looping the selected bars — Space to pause": "Les mesures sélectionnées en boucle — Espace pour mettre en pause",
   "One bar to come in…": "Une mesure pour entrer…",
+  "Starting in 2 seconds…": "Démarrage dans 2 secondes…",
   "bar {n} of {last}": "mesure {n} sur {last}",
   "Playing{bars} · {times} — Space to stop": "Lecture{bars} · {times} — Espace pour arrêter",
   "No loop": "Pas de boucle",

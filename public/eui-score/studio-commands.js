@@ -66,7 +66,24 @@ export function install(ctx) {
         const label = root.querySelector("[data-midi-label]");
         if (label) label.firstChild.textContent = `${st.mode === "midi" ? tr("Score view") : tr("MIDI view")} `;
         root.querySelector("[data-midi-button]")?.setAttribute("aria-pressed", String(st.mode === "midi"));
+        const hwLabel = root.querySelector("[data-highway-label]");
+        if (hwLabel) hwLabel.firstChild.textContent = `${tr("Guitar Hero view")} `;
+        root.querySelector("[data-highway-button]")?.setAttribute("aria-pressed", "false");
         say(st.mode === "midi" ? tr("MIDI view: drag across bars and tracks to select a section.") : tr("Score view."));
+        return draw();
+      }
+      case "highway-view": {
+        if (!st.score) return say(tr("The Guitar Hero view needs the score tools: this piece is edited in its text."), true);
+        const entering = st.mode !== "highway";
+        st.mode = entering ? "highway" : "score";
+        const midiLabel = root.querySelector("[data-midi-label]");
+        if (midiLabel) midiLabel.firstChild.textContent = `${tr("MIDI view")} `;
+        root.querySelector("[data-midi-button]")?.setAttribute("aria-pressed", "false");
+        const hwLabel = root.querySelector("[data-highway-label]");
+        if (hwLabel) hwLabel.firstChild.textContent = `${entering ? tr("Score view") : tr("Guitar Hero view")} `;
+        root.querySelector("[data-highway-button]")?.setAttribute("aria-pressed", String(entering));
+        say(entering ? tr("Guitar Hero view: press Space to play, 1–5 or A–G to play along.") : tr("Score view."));
+        if (entering) return ctx.call.ensureHighway().then(() => draw());
         return draw();
       }
       case "roll-layout":

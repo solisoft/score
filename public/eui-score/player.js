@@ -228,6 +228,10 @@ export async function play(midi, { at = 0, onStop, onProgress } = {}) {
   if (current !== token) return null;
   await ctx.resume();
   const bytes = midi instanceof ArrayBuffer ? midi : midi.buffer.slice(midi.byteOffset, midi.byteOffset + midi.byteLength);
+  // Pause before loading so the worklet does not race past tick 0 while
+  // songChange travels back to the main thread, then seek cleanly to `at`
+  // (including `at === 0`, which clears any stale pausedTime from the last Stop).
+  seq.pause();
   await new Promise((resolve) => {
     seq.eventHandler.addEvent("songChange", "eui-score", () => resolve());
     seq.loadNewSongList([{ binary: bytes, fileName: "score.mid" }]);
@@ -239,7 +243,8 @@ export async function play(midi, { at = 0, onStop, onProgress } = {}) {
   });
   if (output) seq.connectMIDIOutput(output);
   else seq.connectMIDIOutput();
-  if (at > 0) seq.currentTime = at;
+  seq.currentTime = at;
+  seq.recalculateStartTime?.(at);
   seq.play();
   token.stop = () => {
     seq.pause();

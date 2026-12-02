@@ -213,6 +213,51 @@
   .hero-sheet .score-sheet { padding: 28px 30px; box-shadow: var(--shadow), 7px 9px 0 -1px var(--paper-deep), 7px 9px 0 0 var(--line); }
 
   /* ---- Home: the app, feature by feature (#397) ---------------------------- */
+  /* Full-bleed immersive manuscript backdrop behind the hero: warm atelier
+     light, sweeping engraved staves and a soft dissolve into the paper. */
+  .hero-stage { position: relative; overflow-x: clip; }
+  .hero-stage > .wrap { position: relative; z-index: 1; }
+  .hero-backdrop {
+    position: absolute; inset: 0; pointer-events: none; overflow: hidden;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--paper-deep) 62%, var(--paper)) 0%, var(--paper) 100%);
+  }
+  .hero-glow {
+    position: absolute; inset: -10% -5% 0;
+    background:
+      radial-gradient(54% 68% at 77% 44%, rgba(167, 132, 61, .14) 0%, rgba(167, 132, 61, .04) 48%, transparent 76%),
+      radial-gradient(46% 58% at 15% 20%, rgba(139, 43, 44, .07) 0%, rgba(139, 43, 44, .02) 44%, transparent 72%),
+      radial-gradient(circle, rgba(29, 25, 20, .035) 1px, transparent 1px);
+    background-size: auto, auto, 24px 24px;
+  }
+  .hero-staves {
+    position: absolute; inset: -12px 0; width: 100%; height: calc(100% + 24px);
+    mask-image: radial-gradient(92% 86% at 54% 48%, #000 38%, transparent 96%);
+    -webkit-mask-image: radial-gradient(92% 86% at 54% 48%, #000 38%, transparent 96%);
+    animation: hero-staves-drift 28s ease-in-out infinite alternate;
+  }
+  .hero-staff-lines path,
+  .hero-staff-lines line { stroke: rgba(29, 25, 20, .1); stroke-width: .95; vector-effect: non-scaling-stroke; }
+  .hero-slurs path { fill: none; stroke-width: 1.5; stroke-linecap: round; }
+  .hero-slur-accent { stroke: rgba(139, 43, 44, .22); }
+  .hero-slur-gold { stroke: rgba(167, 132, 61, .26); }
+  .hero-notes ellipse,
+  .hero-notes polygon { fill: rgba(29, 25, 20, .12); }
+  .hero-notes ellipse[fill="none"] { fill: none; stroke: rgba(29, 25, 20, .14); }
+  .hero-notes line { stroke: rgba(29, 25, 20, .12); stroke-width: 1.25; }
+  .hero-note-accent ellipse,
+  .hero-note-accent polygon { fill: rgba(139, 43, 44, .22); }
+  .hero-note-accent line { stroke: rgba(139, 43, 44, .22); }
+  .hero-note-gold ellipse { fill: rgba(167, 132, 61, .28); }
+  .hero-note-gold line { stroke: rgba(167, 132, 61, .28); }
+  .hero-backdrop-fade {
+    position: absolute; inset: auto 0 0 0; height: 96px;
+    background: linear-gradient(180deg, transparent 0%, var(--paper) 100%);
+  }
+  @keyframes hero-staves-drift {
+    from { transform: translate3d(0, -5px, 0); }
+    to { transform: translate3d(0, 6px, 0); }
+  }
+
   /* Two columns on desktop: the copy on the left, the fanned score folio on the right. */
   .hero.hero-app { grid-template-columns: minmax(0, 1fr); gap: 36px; padding-bottom: 24px; }
   .hero-app .hero-copy { max-width: 620px; animation: hero-copy-in .65s cubic-bezier(.22, 1, .36, 1) both; }
@@ -502,6 +547,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .hero-app .hero-copy,
+    .hero-staves,
     .hero-folio .folio-sheet,
     .folio-lightbox::backdrop,
     .folio-lightbox[open] .folio-lightbox-shell { animation: none !important; }
@@ -1369,9 +1415,29 @@
   .studio-roll-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
   .studio-roll-layouts { display: inline-flex; gap: 2px; }
   .studio-roll-layouts .studio-menu[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
-  /* The MIDI button says when the MIDI view is the one shown (#1070). */
-  .studio-menu[data-midi-button][aria-pressed="true"] { background: var(--ink); color: var(--paper); }
-  .studio-menu[data-midi-button][aria-pressed="true"]:hover { background: var(--ink-soft); }
+  /* The MIDI and Play-along buttons say when their view is shown (#1070). */
+  .studio-menu[data-midi-button][aria-pressed="true"],
+  .studio-menu[data-highway-button][aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .studio-menu[data-midi-button][aria-pressed="true"]:hover,
+  .studio-menu[data-highway-button][aria-pressed="true"]:hover { background: var(--ink-soft); }
+
+  /* Play-along Guitar Hero / Piano Waterfall: 50 / 50 vertical split with the
+     engraved score auto-zoomed and scrolling cleanly in the top half. */
+  .studio-highway-open .studio-canvas { height: calc(100dvh - 116px); min-height: 500px; padding: 10px 16px; gap: 10px; overflow: hidden; }
+  .studio-highway-open .studio-sheet { flex: 1 1 0; min-height: 0; padding: 12px 16px; overflow-y: auto; overflow-x: auto; scroll-behavior: smooth; }
+  .studio-highway-open .studio-highway { flex: 1 1 0; min-height: 0; }
+  .studio-highway-open .studio-highway-stage { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+  .studio-highway-open .studio-highway-canvas { flex: 1 1 0; width: 100%; height: auto; min-height: 0; }
+  .studio-highway-open .studio-source { display: none; }
+  .studio-highway { background: var(--sheet); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); min-width: 0; display: flex; flex-direction: column; overflow: hidden; outline: none; }
+  .studio-highway-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--paper); }
+  .studio-hw-control { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-soft); font-weight: 500; }
+  .studio-hw-control select { font: inherit; padding: 3px 8px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--sheet); color: var(--ink); }
+  .studio-hw-meta { margin-left: auto; font-family: var(--font-mono); font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .studio-hw-combo { font-family: var(--font-mono); font-size: 12.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); border: 1px solid #ecd3cd; font-variant-numeric: tabular-nums; }
+  .studio-highway-stage { position: relative; background: #14110e; }
+  .studio-highway-canvas { display: block; width: 100%; height: min(64vh, 520px); min-height: 320px; }
+  .studio-highway-hint { padding: 6px 12px; font-size: 12px; color: #b7ad9f; background: #110e0b; border-top: 1px solid rgba(255, 245, 228, .08); text-align: center; }
   .studio-roll-hint { font-size: 12.5px; color: var(--muted); min-width: 0; }
   .studio-roll-scroll { overflow: auto; max-height: 70vh; }
   .studio-roll-scroll svg { display: block; touch-action: none; user-select: none; -webkit-user-select: none; }

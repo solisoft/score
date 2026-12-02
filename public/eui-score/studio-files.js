@@ -12,6 +12,9 @@ const isMusicXmlName = (name) => /\.(musicxml|mxl|xml)$/i.test(name ?? "");
 /** The MIDI file reader, loaded the first time a .mid is opened. */
 const midiImport = () => import(`./midi-import.js${V}`);
 const isMidiName = (name) => /\.(mid|midi|smf|kar)$/i.test(name ?? "");
+/** The polyphonic audio transcriber (Basic Pitch ONNX), loaded on demand. */
+const audioImport = () => import(`./audio-import.js${V}`);
+const isAudioName = (name) => /\.(mp3|wav|wave|flac|ogg|oga|opus|m4a|aac|webm)$/i.test(name ?? "");
 
 /** A template's name and what it holds (score-model.js's TEMPLATES), in the page's language. */
 function templateWords(template) {
@@ -278,6 +281,83 @@ export function install(ctx) {
     if (event.target === spacingDialog) spacingDialog.close();
   });
 
+  // File ▸ Import audio…: polyphonic Basic Pitch transcription in the browser.
+  const audioDialog = root.querySelector("[data-audio-import]");
+  const audioForm = audioDialog?.querySelector("[data-audio-import-form]");
+  const audioFileLabel = audioDialog?.querySelector("[data-audio-import-file]");
+  const audioStatus = audioDialog?.querySelector("[data-audio-import-status]");
+  const audioSubmit = audioDialog?.querySelector("[data-audio-import-go]");
+  let pendingAudioFile = null;
+  let audioBusy = false;
+
+  const setAudioStatus = (text, isError = false) => {
+    if (!audioStatus) return;
+    audioStatus.textContent = text;
+    audioStatus.classList.toggle("studio-error", isError);
+  };
+  const closeAudioDialog = () => {
+    if (audioBusy) return;
+    pendingAudioFile = null;
+    audioDialog?.close();
+  };
+  for (const close of audioDialog?.querySelectorAll("[data-audio-import-close]") ?? []) close.addEventListener("click", closeAudioDialog);
+  audioDialog?.addEventListener("click", (event) => {
+    if (event.target === audioDialog) closeAudioDialog();
+  });
+
+  function askAudioImport(file) {
+    if (!audioDialog) return;
+    pendingAudioFile = file;
+    if (audioFileLabel) audioFileLabel.textContent = file.name;
+    setAudioStatus("");
+    if (audioSubmit) audioSubmit.disabled = false;
+    audioDialog.showModal();
+  }
+
+  audioForm?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (audioBusy || !pendingAudioFile) return;
+    const file = pendingAudioFile;
+    const form = new FormData(event.target);
+    const layout = String(form.get("layout") ?? "auto");
+    const keyRaw = String(form.get("key") ?? "auto");
+    const key = keyRaw === "auto" ? null : Number(keyRaw);
+    const bpm = Number(form.get("bpm")) || 0;
+    const grid = String(form.get("grid") ?? (quantizeBox?.value ?? "sixteenth"));
+    const metre = M.metreOf(String(form.get("time") ?? "4/4"));
+    const title = file.name.replace(/\.[^.]+$/, "");
+
+    audioBusy = true;
+    if (audioSubmit) audioSubmit.disabled = true;
+    setAudioStatus(tr("Decoding audio…"));
+    try {
+      const I = await audioImport();
+      const result = await I.fromAudioFile(file, {
+        title,
+        layout,
+        key,
+        bpm,
+        grid,
+        time: metre.time,
+        onProgress: (fraction, stage) => {
+          if (stage === "loading") setAudioStatus(tr("Loading the audio transcriber (once)…"));
+          else if (stage === "transcribing") setAudioStatus(tr("Transcribing audio… {percent} %", { percent: Math.round(fraction * 100) }));
+          else if (stage === "quantizing") setAudioStatus(tr("Fitting notes to bars…"));
+        },
+      });
+      audioBusy = false;
+      pendingAudioFile = null;
+      audioDialog.close();
+      const left = result.warnings.length ? tr("Left out: {what}.", { what: result.warnings.join("; ") }) : "";
+      const summary = tr("{file} transcribed ({notes} notes, {bpm} BPM).", { file: file.name, notes: result.noteCount, bpm: result.bpm });
+      open(result.source, left ? `${summary} ${left}` : summary);
+    } catch (error) {
+      audioBusy = false;
+      if (audioSubmit) audioSubmit.disabled = false;
+      setAudioStatus(error?.message ?? String(error), true);
+    }
+  });
+
   /** File ▸ Open a file or an example, chosen in `el`: opened, and true; false for any other control. */
   function openChosen(el) {
     if (el.matches('[data-act="example"]') && el.value) {
@@ -286,9 +366,19 @@ export function install(ctx) {
       fetch(path).then((r) => r.text()).then((text) => open(text, tr("Example opened."))).catch(() => say(tr("Could not open that example"), true));
       return true;
     }
+    if (el.matches('[data-act="open-audio"]') && el.files?.[0]) {
+      const file = el.files[0];
+      el.value = "";
+      askAudioImport(file);
+      return true;
+    }
     if (el.matches('[data-act="open"]') && el.files?.[0]) {
       const file = el.files[0];
       el.value = "";
+      if (isAudioName(file.name)) {
+        askAudioImport(file);
+        return true;
+      }
       // What another program wrote, read as LilyPond; what it holds that the
       // editor does not write is named, and where the file becomes a score of
       // its own (the app), asked about first.

@@ -196,7 +196,7 @@ export function install(ctx) {
     } catch (error) {
       return say(error.message ?? String(error), true);
     }
-    const state = { handle: null, passes, times: noteTimes(passes), beats: played ? M.beats(played, passes, { subdivide: Number(playOption("subdivide")?.value) || 0 }) : [], loop, next: null, now: [], lit: -1, frame: 0, timer: 0, ticker: 0 };
+    const state = { handle: null, passes, times: noteTimes(passes), beats: played ? M.beats(played, passes, { subdivide: Number(playOption("subdivide")?.value) || 0 }) : [], loop, next: null, now: [], lit: -1, frame: 0, timer: 0, ticker: 0, leadIn: null, leadTimer: 0 };
     // The loop faster each pass, from its first speed (#391).
     if (practiceOption("ramp")?.checked) {
       if (loop) Object.assign(state, { ramp: rampNow(), pass: 0 });
@@ -215,10 +215,16 @@ export function install(ctx) {
       if (!P.isReady()) say(tr("Loading the sounds…"));
       await P.prepare(progress);
       if (st.playing !== state) return;
-      // A recording always counts a bar in.
+      // Apply the mixer before the first note fires so channels are unmuted and warmed up.
+      applyMix();
+      // A recording always counts a bar in; the Piano Waterfall / Guitar Hero view
+      // gets a 2-second visual and audio lead-in so notes fall into place and the
+      // very first note sounds cleanly.
       if ((st.recording || st.taking || playOption("count-in")?.checked) && passes.length) await countIn(state, at);
+      else if (st.mode === "highway") await highwayLeadIn(state, at);
       if (st.playing !== state) return;
       state.handle = await P.play(bytes, { at, onStop: () => st.playing === state && stopPlay() });
+      state.leadIn = null;
     } catch (error) {
       if (st.playing === state) stopPlay();
       return say(tr("The sounds could not be loaded."), true);
@@ -297,10 +303,30 @@ export function install(ctx) {
     const pass = M.passAt(state.passes, at);
     const [num, den] = M.timeAt(st.score, pass.bar);
     const beat = ((M.WHOLE / den) / (M.WHOLE / pass.base)) * (60 / pass.bpm) / (state.ramp ? Pr.rampPercent(state.ramp, 0) / 100 : rate());
+    const total = num * beat + 0.05;
     const t0 = P.audioTime() + 0.05;
     for (let k = 0; k < num; k++) P.click(t0 + k * beat, k === 0 && accent());
+    state.leadIn = { from: at - total, to: at, startMs: performance.now(), duration: total };
     say(tr("One bar to come in…"));
-    return new Promise((resolve) => setTimeout(resolve, (num * beat + 0.05) * 1000));
+    return new Promise((resolve) => {
+      state.leadTimer = setTimeout(() => {
+        state.leadTimer = 0;
+        resolve();
+      }, total * 1000);
+    });
+  }
+
+  /** Two-second lead-in for Piano Waterfall / Guitar Hero so notes descend and audio warms up cleanly. */
+  function highwayLeadIn(state, at) {
+    const duration = 2;
+    state.leadIn = { from: at - duration, to: at, startMs: performance.now(), duration };
+    say(tr("Starting in 2 seconds…"));
+    return new Promise((resolve) => {
+      state.leadTimer = setTimeout(() => {
+        state.leadTimer = 0;
+        resolve();
+      }, duration * 1000);
+    });
   }
 
   /** Every 25 ms: the loop's jump back, and the metronome's clicks due in the next 120 ms, each once. */
@@ -347,6 +373,7 @@ export function install(ctx) {
     const reached = st.recording && playing?.handle ? M.tickAtPlayed(st.score, playing.passes, playing.handle.heard) : null;
     st.playing = null;
     if (playing) {
+      clearTimeout(playing.leadTimer);
       clearInterval(playing.timer);
       clearInterval(playing.ticker);
       cancelAnimationFrame(playing.frame);

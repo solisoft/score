@@ -31,7 +31,8 @@
           <summary class="studio-menu"><%= t("app.editor.file") %></summary>
           <div class="studio-dropdown-items" role="menu">
             <button type="button" role="menuitem" data-act="new"><%= t("app.editor.new") %> <kbd><%- t("app.editor.from_a_template") %></kbd></button>
-            <label role="menuitem" class="studio-dropdown-file"><%= t("app.editor.open_a_file") %> <kbd>.ly, MusicXML, MIDI</kbd><input type="file" accept=".ly,.ily,.txt,.musicxml,.mxl,.xml,.mid,.midi,text/plain,audio/midi" data-act="open" hidden></label>
+            <label role="menuitem" class="studio-dropdown-file"><%= t("app.editor.open_a_file") %> <kbd>.ly, MusicXML, MIDI</kbd><input type="file" accept=".ly,.ily,.txt,.musicxml,.mxl,.xml,.mid,.midi,.mp3,.wav,.flac,.ogg,.m4a,.aac,text/plain,audio/midi,audio/*" data-act="open" hidden></label>
+            <label role="menuitem" class="studio-dropdown-file"><%= t("app.editor.import_audio") %> <kbd>.mp3, .wav, .ogg</kbd><input type="file" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a,.aac,.opus" data-act="open-audio" hidden></label>
             <% if locals["app"] && locals["ai_link"] %>
               <%# No usable AI key (#396): the way to one, before any photo is chosen. %>
               <a role="menuitem" class="studio-dropdown-file" href="<%= locals["ai_link"]["href"] %>" data-photo-refused><%= t("app.editor.open_a_photo") %> <kbd><%= locals["ai_link"]["text"] %></kbd></a>
@@ -136,6 +137,7 @@
             <% if locals["app"] %>
               <button type="button" role="menuitem" data-act="midi-view" data-midi-label><%= t("app.editor.midi_view") %> <kbd><%= t("app.editor.tracks_piano_roll") %></kbd></button>
             <% end %>
+            <button type="button" role="menuitem" data-act="highway-view" data-highway-label><%= t("app.editor.highway_view") %> <kbd><%= t("app.editor.guitar_hero_mode") %></kbd></button>
             <%# The source beside the score, on a wide screen (#420); kept in this browser. %>
             <button type="button" role="menuitem" data-act="source-side" data-source-side-label><%= t("app.editor.source_beside_the_score") %> <kbd><%= t("app.editor.wide_screens") %></kbd></button>
             <%# The score read over (#1022): public/eui-score/studio-review.js. %>
@@ -260,6 +262,7 @@
         <% if locals["app"] %>
           <button type="button" class="studio-menu" data-act="midi-view" data-midi-button title="<%= t("app.editor.switch_between_the_score_and_the_midi") %>" aria-pressed="false">MIDI</button>
         <% end %>
+        <button type="button" class="studio-menu" data-act="highway-view" data-highway-button title="<%= t("app.editor.switch_to_guitar_hero_view") %>" aria-pressed="false"><%= t("app.editor.highway_button") %></button>
         <%# Play, and beside it the arrow to the Playback panel (#419). %>
         <span class="studio-split">
           <button type="button" class="studio-menu studio-play" data-act="play" title="<%= t("app.editor.play_from_the_selection_or_from_the") %>"><%= t("app.editor.play_button") %></button>
@@ -1284,10 +1287,56 @@
       </label>
       <label class="tool-field">Tempo <input type="number" id="new-bpm" name="bpm" min="20" max="300" step="1" placeholder="<%= t("app.editor.none") %>"></label>
       <label class="tool-field"><%= t("app.editor.bars") %> <input type="number" id="new-bars" name="bars" min="1" max="500" step="1" value="16"></label>
-      <div class="tool-row studio-new-actions">
-        <button type="button" class="tool tool-wide" data-new-close><%= t("app.editor.cancel") %></button>
-        <button type="submit" class="tool tool-wide tool-primary"><%= t("app.editor.create") %></button>
-      </div>
-    </form>
-  </dialog>
+        <div class="tool-row studio-new-actions">
+          <button type="button" class="tool tool-wide" data-new-close><%= t("app.editor.cancel") %></button>
+          <button type="submit" class="tool tool-wide tool-primary"><%= t("app.editor.create") %></button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="studio-keys studio-new" data-audio-import aria-labelledby="studio-audio-import-title">
+      <form data-audio-import-form>
+        <div class="studio-keys-head">
+          <h2 id="studio-audio-import-title"><%= t("app.editor.import_audio_title") %></h2>
+          <button type="button" class="studio-menu" data-audio-import-close aria-label="<%= t("app.editor.close") %>">×</button>
+        </div>
+        <p class="muted"><%= t("app.editor.import_audio_note") %></p>
+        <p><strong data-audio-import-file></strong></p>
+        <label class="tool-field"><%= t("app.editor.import_audio_layout") %>
+          <select name="layout">
+            <option value="auto" selected><%= t("app.editor.import_audio_layout_auto") %></option>
+            <option value="piano"><%= t("app.editor.import_audio_layout_piano") %></option>
+            <option value="single"><%= t("app.editor.import_audio_layout_single") %></option>
+          </select>
+        </label>
+        <label class="tool-field"><%= t("app.editor.key") %>
+          <select name="key">
+            <option value="auto" selected><%= t("app.editor.import_audio_auto") %></option>
+            <% for key_choice in editor_keys() %>
+              <option value="<%= key_choice[0] %>"><%= key_choice[1] %></option>
+            <% end %>
+          </select>
+        </label>
+        <label class="tool-field"><%= t("app.editor.metre") %>
+          <select name="time">
+            <% for metre in editor_metres() %>
+              <option value="<%= metre %>"<%= metre == "4/4" ? " selected" : "" %>><%= metre %></option>
+            <% end %>
+          </select>
+        </label>
+        <label class="tool-field">Tempo <input type="number" name="bpm" min="30" max="240" step="1" placeholder="<%= t("app.editor.import_audio_auto") %>"></label>
+        <label class="tool-field"><%= t("app.editor.import_audio_grid") %>
+          <select name="grid">
+            <option value="eighth"><%= t("app.editor.import_audio_grid_eighth") %></option>
+            <option value="sixteenth" selected><%= t("app.editor.import_audio_grid_sixteenth") %></option>
+            <option value="triplet"><%= t("app.editor.import_audio_grid_triplet") %></option>
+          </select>
+        </label>
+        <p class="muted" data-audio-import-status role="status" aria-live="polite"></p>
+        <div class="tool-row studio-new-actions">
+          <button type="button" class="tool tool-wide" data-audio-import-close><%= t("app.editor.cancel") %></button>
+          <button type="submit" class="tool tool-wide tool-primary" data-audio-import-go><%= t("app.editor.import_audio_go") %></button>
+        </div>
+      </form>
+    </dialog>
 </div>

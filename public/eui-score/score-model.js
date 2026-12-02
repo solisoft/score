@@ -67,9 +67,9 @@ export const {
 } = /** @type {typeof import("./model-read.js")} */ (Read);
 
 export const {
-  quantize, playedSource, FERMATA_BREATH_SECONDS, breathTicks, passTicks, passSeconds, playback, playedAt,
-  passesThrough, heardAt, PITCHED_CHANNELS, engineChannel, channels, isCombined, partOfLane, RAMP_FACTOR, rampOf,
-  tempoRamps,
+  quantize, playedSource, FERMATA_BREATH_SECONDS, FERMATA_SHAPES, breathTicks, passTicks, passSeconds, playback,
+  playedAt, passesThrough, heardAt, PITCHED_CHANNELS, engineChannel, channels, isCombined, partOfLane, RAMP_FACTOR,
+  rampOf, tempoRamps,
 } = /** @type {typeof import("./model-play.js")} */ (Play);
 
 export const {

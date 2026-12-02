@@ -388,6 +388,15 @@ jobs:
       - name: Fetch the sounds
         run: deploy/soundfont.sh
 
+      - name: Keep Basic Pitch between runs
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: public/models/basic-pitch
+          key: basic-pitch-${{ hashFiles('deploy/basic-pitch.sh') }}
+
+      - name: Fetch Basic Pitch model and ONNX Runtime Web
+        run: deploy/basic-pitch.sh
+
       - name: Name the release
         run: |
           set -euo pipefail

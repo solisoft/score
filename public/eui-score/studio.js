@@ -344,6 +344,20 @@ export function startStudio(root, options = {}) {
   Object.assign(ctx, Review.install(ctx));
   Object.assign(ctx, Signs.install(ctx));
   Object.assign(ctx, InstrumentChange.install(ctx));
+  // Play-along Guitar Hero / Piano Waterfall view, loaded on demand.
+  let highwayCtrl = null;
+  let highwayLoading = null;
+  ctx.ensureHighway = () => {
+    if (highwayCtrl) return Promise.resolve(highwayCtrl);
+    highwayLoading ??= import(`./studio-highway.js${V}`).then((mod) => {
+      highwayCtrl = mod.install(ctx);
+      return highwayCtrl;
+    });
+    return highwayLoading;
+  };
+  ctx.drawHighway = () => {
+    highwayCtrl?.drawHighway();
+  };
   // The MIDI clock, sent and followed, and MIDI learn (midi-sync.js).
   ctx.sync = S.attach({ root, st, M, P, act, say });
   ctx.ends.push(() => ctx.sync.stop());
