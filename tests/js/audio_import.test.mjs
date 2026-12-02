@@ -169,8 +169,8 @@ test("every grid the import dialog offers is one the score can be fitted to", as
   const form = page.slice(page.indexOf("<form data-audio-import-form>"));
   const select = form.slice(form.indexOf('<select name="grid">'), form.indexOf("</select>", form.indexOf('<select name="grid">')));
   const grids = [...select.matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]);
-  assert.equal(grids.length, 3);
-  for (const grid of grids) assert.ok(RECORDING_GRIDS[grid], `${grid} is a grid`);
+  assert.deepEqual(grids, ["auto", "eighth", "sixteenth", "eighth-triplet"]);
+  for (const grid of grids.slice(1)) assert.ok(RECORDING_GRIDS[grid], `${grid} is a grid`);
 
   const thirds = Array.from({ length: 12 }, (_, i) => ({ key: 60 + (i % 5), startSec: i / 6, endSec: (i + 1) / 6, velocity: 90 }));
   const { source } = notesToScore(thirds, { bpm: 120, layout: "single", grid: "eighth-triplet" });

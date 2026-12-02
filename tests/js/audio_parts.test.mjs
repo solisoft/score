@@ -1,0 +1,92 @@
+// Who plays which note (public/eui-score/audio-parts.js): struck or held,
+// voices that keep to their place, the parts a person names.
+//
+//   node --test tests/js/audio_parts.test.mjs
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const P = await import("../../public/eui-score/audio-parts.js");
+const { notesToScore, splitPianoHands } = await import("../../public/eui-score/audio-import.js");
+const root = new URL("../../", import.meta.url);
+const engine = await import("../../public/eui-score/eui_score_web.js");
+await engine.default({ module_or_path: await readFile(new URL("public/eui-score/eui_score_web_bg.wasm", root)) });
+
+const RATE = 22050;
+// Four voices, four chords, the inner ones moving.
+const CHORALE = [[72, 67, 60, 48], [74, 67, 59, 43], [76, 69, 60, 45], [74, 65, 59, 43], [72, 64, 60, 48], [77, 69, 60, 41], [76, 67, 60, 43], [72, 67, 64, 48]];
+const choir = () => CHORALE.flatMap((chord, b) => chord.map((key, voice) => ({ key, voice, startSec: b * 0.6, endSec: b * 0.6 + 0.58, velocity: 80, struck: 0.1, long: true })));
+
+test("a struck note and a held one are told apart by how they sound", () => {
+  const pcm = new Float32Array(3 * RATE);
+  for (let i = 0; i < RATE; i++) {
+    const t = i / RATE;
+    pcm[Math.round(0.2 * RATE) + i] += 0.4 * Math.min(1, t * 300) * Math.exp(-5 * t) * Math.sin(2 * Math.PI * 261.63 * t);
+    pcm[Math.round(1.5 * RATE) + i] += 0.4 * Math.min(1, t * 5) * Math.sin(2 * Math.PI * 440 * t);
+  }
+  const [hammer, bow] = P.soundsOf([{ key: 60, startSec: 0.2, endSec: 1.1, velocity: 90 }, { key: 69, startSec: 1.5, endSec: 2.4, velocity: 90 }], pcm);
+  assert.ok(hammer.struck > 0.8, `struck ${hammer.struck}`);
+  assert.ok(bow.struck < 0.3, `held ${bow.struck}`);
+});
+
+test("four voices go on each where it was, the highest first", () => {
+  const voices = P.splitVoices(choir(), 4);
+  voices.forEach((voice, v) => {
+    assert.equal(voice.length, 8);
+    assert.deepEqual(voice.map((n) => n.key), CHORALE.map((c) => c[v]));
+  });
+});
+
+test("every note goes to one voice, none lost, with more notes than voices too", () => {
+  for (const n of [1, 2, 3, 4, 5]) {
+    const all = P.splitVoices(choir(), n).flat();
+    assert.equal(all.length, 32);
+    assert.equal(new Set(all).size, 32);
+  }
+  assert.deepEqual(P.splitVoices([], 3), [[], [], []]);
+});
+
+test("the layout guessed: held chords are voices, struck ones a piano, drums a band, one line alone", () => {
+  assert.deepEqual(P.chooseLayout(choir()), { kind: "voices", voices: 4 });
+  assert.equal(P.chooseLayout(choir().map((n) => ({ ...n, struck: 0.98 }))).kind, "piano");
+  assert.equal(P.chooseLayout(choir(), [{ key: 36, startSec: 0 }]).kind, "band");
+  assert.equal(P.chooseLayout(choir().filter((n) => n.voice === 0)).kind, "single");
+});
+
+test("a formation named is written with its staves, and engraved", () => {
+  for (const [layout, staves] of [["satb", 4], ["quartet", 4], ["voices-3", 3], ["piano", 2], ["melody-piano", 3], ["single", 1]]) {
+    const { score, source } = notesToScore(choir(), { layout, bpm: 100, time: [4, 4] });
+    assert.equal(score.staves.length, staves, layout);
+    assert.equal(engine.check(source), "", `${layout}: ${source}`);
+  }
+  const { score } = notesToScore(choir(), { layout: "satb", bpm: 100, time: [4, 4] });
+  assert.deepEqual(score.staves.map((s) => s.name), ["Soprano", "Alto", "Tenor", "Bass"]);
+});
+
+test("a band has its drums on a percussion staff, no note lost to it; no drums, no such staff", () => {
+  const hits = Array.from({ length: 16 }, (_, k) => ({ key: k % 2 ? 38 : 36, startSec: k * 0.3, velocity: 100 }));
+  const { score, source } = notesToScore(choir(), { hits, bpm: 100, time: [4, 4] });
+  const drums = score.staves.filter((s) => s.drums);
+  assert.equal(drums.length, 1);
+  assert.match(source, /\\drummode/);
+  assert.equal(engine.check(source), "");
+  assert.ok(score.staves.some((s) => /bass/i.test(s.name)), "a bass staff");
+  assert.equal(notesToScore(choir(), { bpm: 100 }).score.staves.filter((s) => s.drums).length, 0);
+  // Drums alone are a score too.
+  const alone = notesToScore([], { hits, bpm: 100, time: [4, 4] });
+  assert.equal(engine.check(alone.source), "");
+  assert.ok(alone.score.staves.some((s) => s.drums));
+});
+
+test("the dialog offers no layout the import does not know", async () => {
+  const page = await readFile(new URL("app/views/shared/_studio.html.slv", root), "utf8");
+  const form = page.slice(page.indexOf("<form data-audio-import-form>"));
+  const select = form.slice(form.indexOf('<select name="layout">'), form.indexOf("</select>"));
+  const layouts = [...select.matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(layouts.length >= 10);
+  for (const layout of layouts) {
+    const { kind, parts } = P.partsOf(choir(), [], layout, (some) => splitPianoHands(some, 60));
+    assert.ok(parts.length > 0, layout);
+    if (layout !== "auto") assert.ok(layout.startsWith(kind), `${layout} read as ${kind}`);
+  }
+});

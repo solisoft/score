@@ -323,8 +323,9 @@ export function install(ctx) {
     const keyRaw = String(form.get("key") ?? "auto");
     const key = keyRaw === "auto" ? null : Number(keyRaw);
     const bpm = Number(form.get("bpm")) || 0;
-    const grid = String(form.get("grid") ?? (quantizeBox?.value ?? "sixteenth"));
-    const metre = M.metreOf(String(form.get("time") ?? "4/4"));
+    const grid = String(form.get("grid") ?? "auto");
+    const metre = String(form.get("time") ?? "auto");
+    const time = metre === "auto" ? null : M.metreOf(metre).time;
     const title = file.name.replace(/\.[^.]+$/, "");
 
     audioBusy = true;
@@ -338,10 +339,11 @@ export function install(ctx) {
         key,
         bpm,
         grid,
-        time: metre.time,
+        time,
         onProgress: (fraction, stage) => {
           if (stage === "loading") setAudioStatus(tr("Loading the audio transcriber (once)…"));
           else if (stage === "transcribing") setAudioStatus(tr("Transcribing audio… {percent} %", { percent: Math.round(fraction * 100) }));
+          else if (stage === "drums") setAudioStatus(tr("Listening for drums… {percent} %", { percent: Math.round(fraction * 100) }));
           else if (stage === "quantizing") setAudioStatus(tr("Fitting notes to bars…"));
         },
       });
@@ -349,7 +351,7 @@ export function install(ctx) {
       pendingAudioFile = null;
       audioDialog.close();
       const left = result.warnings.length ? tr("Left out: {what}.", { what: result.warnings.join("; ") }) : "";
-      const summary = tr("{file} transcribed ({notes} notes, {bpm} BPM).", { file: file.name, notes: result.noteCount, bpm: result.bpm });
+      const summary = tr("{file} transcribed ({notes} notes, {metre}, {bpm} BPM).", { file: file.name, notes: result.noteCount, metre: result.time.join("/"), bpm: result.bpm });
       open(result.source, left ? `${summary} ${left}` : summary);
     } catch (error) {
       audioBusy = false;

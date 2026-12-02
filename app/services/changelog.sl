@@ -10,13 +10,25 @@
 class Changelog
   static def days
     [
-      {"date": "2026-12-02", "entries": [{
-        "area": "editor",
-        "title": "Audio import: notes in time, minor keys, triplets",
-        "text": "File ▸ Import audio… wrote the notes later and later in a long recording, a second and a half "
-        + "late after five minutes: they now stay in time to the end (#1204). A piece in a minor key gets its "
-        + "own key signature, and the triplet grid writes triplets: it wrote sixteenths."
-      }]},
+      {"date": "2026-12-02", "entries": [
+        {
+          "area": "editor",
+          "title": "Audio import: instruments, drums, metre and rhythm found",
+          "text": "File ▸ Import audio… now finds the beats, follows a tempo that sways, and reads the metre "
+          + "(4/4, 3/4, 6/8…), the triplets and the sixteenths beat by beat, so that far fewer ties are written "
+          + "(#1203). A drum kit gets a percussion staff: kick, snare, hi-hat and crash. Staves can be a choir, a "
+          + "string quartet, a wind quintet, a voice and piano, a band, or two to five parts. It stays a draft to "
+          + "correct: Auto often guesses the players wrong, so naming them helps; toms are not heard, and soft "
+          + "entries (a choir, slow strings) still blur the rhythm."
+        },
+        {
+          "area": "editor",
+          "title": "Audio import: notes in time, minor keys, triplets",
+          "text": "File ▸ Import audio… wrote the notes later and later in a long recording, a second and a half "
+          + "late after five minutes: they now stay in time to the end (#1204). A piece in a minor key gets its "
+          + "own key signature, and the triplet grid writes triplets: it wrote sixteenths."
+        }
+      ]},
       {"date": "2026-12-01", "entries": [
         {
           "area": "editor",

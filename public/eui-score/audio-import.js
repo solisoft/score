@@ -7,9 +7,10 @@
 //   isAudio(name)                       → whether a file's name is an audio one
 //   resampleMono(channels, sampleRate)  → Float32Array at 22,050 Hz, normalised
 //   framesToNotes(frames, onsets, opts) → [{ key, startSec, endSec, velocity }]
-//   estimateBpm(notes)                  → estimated quarter-note BPM (60–180)
+//   estimateBpm(notes)                  → estimated quarter-note BPM (60–180), from the attacks alone
 //   estimateKey(notes)                  → estimated key signature in fifths (−5..+6)
-//   notesToScore(notes, opts)           → { source, score, warnings, bpm, key, noteCount }
+//   cleanNotes(notes, onsets)           → the notes, pieces joined, harmonics left out
+//   notesToScore(notes, opts)           → { source, score, warnings, bpm, key, time, kind, noteCount }
 //   transcribePcm(pcm, sampleRate, opts)→ Promise<score result>
 //   fromAudioFile(file, opts)           → Promise<score result> (browser Web Audio)
 //
@@ -19,6 +20,9 @@
 const V = new URL(import.meta.url).search;
 const M = await import(`./score-model.js${V}`);
 const { tr } = await import(`./words.js${V}`);
+const R = await import(`./audio-rhythm.js${V}`);
+const D = await import(`./audio-drums.js${V}`);
+const P = await import(`./audio-parts.js${V}`);
 
 /** Basic Pitch's fixed model geometry (Spotify ICASSP 2022, nmp.onnx). */
 export const AUDIO_SAMPLE_RATE = 22050;
@@ -277,6 +281,42 @@ export function framesToNotes(
   return notes;
 }
 
+/**
+ * The notes without what is not one: a note cut in pieces (no new onset where
+ * it starts again) is one note, and a weak note sounding on another's
+ * harmonic, for as long as it does, is that harmonic.
+ */
+export function cleanNotes(notes, onsets, { gap = 0.2, onset = 0.6, ghost = 0.55 } = {}) {
+  const struck = (n) => {
+    // The note's frame, its drift taken back; some frames around it, to be sure.
+    const f = Math.round(n.startSec * ANNOTATIONS_FPS * (1 + (WINDOW_DRIFT * ANNOTATIONS_FPS) / KEPT_FRAMES));
+    let most = 0;
+    for (let k = f - 4; k <= f + 4; k++) most = Math.max(most, onsets[k]?.[n.key - MIDI_OFFSET] ?? 0);
+    return most;
+  };
+  const byKey = new Map();
+  for (const n of notes) byKey.set(n.key, [...(byKey.get(n.key) ?? []), { ...n }]);
+  const joined = [];
+  for (const list of byKey.values()) {
+    list.sort((a, b) => a.startSec - b.startSec);
+    let last = null;
+    for (const n of list) {
+      if (last && n.startSec - last.endSec < gap && struck(n) < onset) {
+        last.endSec = Math.max(last.endSec, n.endSec);
+        last.velocity = Math.max(last.velocity, n.velocity);
+      } else {
+        last = n;
+        joined.push(n);
+      }
+    }
+  }
+  const HARMONICS = new Set([12, 19, 24, 28, 31]);
+  return joined
+    .filter((n) => !joined.some((m) => m !== n && HARMONICS.has(n.key - m.key) && m.startSec < n.startSec + 0.06
+      && m.endSec > Math.min(n.endSec, n.startSec + 0.15) && n.velocity - 35 < ghost * (m.velocity - 35)))
+    .sort((a, b) => a.startSec - b.startSec || a.key - b.key);
+}
+
 // ---- Musical inference (tempo, key, piano hands) ----------------------------------
 
 /**
@@ -406,94 +446,128 @@ export function splitPianoHands(notes, splitPoint = 60) {
   return { right, left };
 }
 
+/** A drum's hits in ticks, on the sixteenths (or a compound beat's sixths), each lasting to the next. */
+function placeHits(hits, rhythm) {
+  const step = rhythm.compound ? rhythm.unit / 6 : rhythm.unit / 4;
+  const seen = new Set();
+  const placed = [];
+  for (const h of hits) {
+    const t0 = Math.max(0, Math.round((R.beatOf(h.startSec, rhythm.beats) * rhythm.unit) / step) * step);
+    if (seen.has(`${h.key}/${t0}`)) continue;
+    seen.add(`${h.key}/${t0}`);
+    placed.push({ key: h.key, t0, velocity: h.velocity ?? 90 });
+  }
+  const starts = [...new Set(placed.map((n) => n.t0))].sort((x, y) => x - y);
+  const next = new Map(starts.map((t, i) => [t, starts[i + 1] ?? t + rhythm.unit]));
+  return placed.map((n) => ({ ...n, t1: Math.min(next.get(n.t0), n.t0 + rhythm.unit) }));
+}
+
+/** A note held over a beat in three's edge, tied: the two were written apart. */
+function tieOver(score, s, notes, edges) {
+  const events = score.staves[s].events;
+  let t = 0;
+  for (let i = 0; i + 1 < events.length; i++) {
+    t += M.ticksOf(events[i]);
+    const [a, b] = [events[i], events[i + 1]];
+    if (!edges.has(t) || a.rest || b.rest) continue;
+    const keys = (ev) => ev.pitches.map((p) => M.midiKey(p.d, p.alter));
+    if (notes.some((n) => n.t0 < t && n.t1 > t && keys(a).includes(n.key) && keys(b).includes(n.key))) a.tie = true;
+  }
+}
+
 /**
- * Turns transcribed note events `{ key, startSec, endSec, velocity }` into an
- * editable Score document: `{ source, score, warnings, bpm, key, noteCount }`.
+ * Turns the notes heard (`{ key, startSec, endSec, velocity }`, as audio-parts.js
+ * `soundsOf` answers them or plain) and the drums' `hits` into an editable score:
+ * `{ source, score, warnings, bpm, key, time, kind, noteCount }`. What is not
+ * said (`bpm` 0, `time` and `key` null, `grid` and `layout` "auto") is found.
  */
 export function notesToScore(
   notes,
   {
     title = "",
     bpm = 0,
-    time = [4, 4],
+    time = null,
     key = null,
-    grid = "sixteenth",
+    grid = "auto",
     layout = "auto",
     splitPoint = 60,
+    hits = [],
     warnings = [],
   } = {},
 ) {
-  if (!notes.length) throw new Error(tr("No notes were heard in this audio file."));
+  if (!notes.length && !hits.length) throw new Error(tr("No notes were heard in this audio file."));
 
   const list = [...warnings];
-  const step = M.RECORDING_GRIDS[grid] ?? M.RECORDING_GRIDS.sixteenth;
-  const usedBpm = Math.max(30, Math.min(240, Math.round(bpm > 0 ? bpm : estimateBpm(notes))));
   const usedKey = key === null || key === undefined ? estimateKey(notes) : Math.max(-7, Math.min(7, Number(key) || 0));
-
-  // Trim leading silence so the piece starts cleanly on bar 1.
-  const firstStart = Math.min(...notes.map((n) => n.startSec));
-  const offsetSec = firstStart > 0.2 ? firstStart : 0;
-  const ticksPerSec = ((M.WHOLE / 4) * usedBpm) / 60;
-
-  const timed = notes.map((n) => ({
-    key: n.key,
-    t0: Math.max(0, (n.startSec - offsetSec) * ticksPerSec),
-    t1: Math.max(step, (n.endSec - offsetSec) * ticksPerSec),
-    velocity: n.velocity,
-  }));
+  const rhythm = R.findRhythm(notes, hits, { bpm: bpm > 0 ? Math.max(30, Math.min(240, Math.round(bpm))) : 0, time });
+  const { kind, parts } = P.partsOf(notes, hits, layout, (some) => splitPianoHands(some, splitPoint));
 
   const score = {
     header: { title: title || "Untitled", composer: "" },
     key: usedKey,
-    time,
-    tempo: { text: "", base: 4, bpm: usedBpm },
+    time: rhythm.time,
+    tempo: { text: "", base: 4, bpm: rhythm.bpm },
     group: "none",
     groups: [],
     staves: [],
     repeats: [],
     changes: [],
   };
+  if (rhythm.pickup > 0) score.pickup = rhythm.pickup;
 
-  const endTick = Math.max(...M.quantize(timed, step).map((n) => n.t1));
+  // Where each note falls is found once for all the parts, its length part by part.
+  const { notes: placed, threes } = R.placeNotes(notes, rhythm, { grid: grid === "eighth-triplet" ? "triplet" : grid });
+  const placeOf = new Map(notes.map((n, i) => [n, placed[i]]));
   const limit = M.barStart(score, MAX_BARS);
-  if (endTick > limit) list.push(tr("the music after bar {bar}", { bar: MAX_BARS }));
-  const total = Math.max(M.barStart(score, 1), Math.min(limit, endTick));
-  const kept = timed.filter((n) => n.t0 < limit);
+  const lanes = parts.map((part) => ({
+    ...part,
+    played: (part.drums ? placeHits(part.notes, rhythm) : R.settleLengths(part.notes.map((n) => placeOf.get(n)), rhythm, { threes }))
+      .map((n) => ({ ...n, t0: Math.max(0, n.t0) }))
+      .filter((n) => n.t1 > n.t0),
+  }));
+  const ends = lanes.flatMap((lane) => lane.played.map((n) => n.t1));
+  if (ends.some((t) => t > limit)) list.push(tr("the music after bar {bar}", { bar: MAX_BARS }));
+  const total = Math.max(M.barStart(score, 1), Math.min(limit, Math.max(0, ...ends)));
 
-  const hasLow = kept.some((n) => n.key < splitPoint - 4);
-  const hasHigh = kept.some((n) => n.key >= splitPoint + 4);
-  const usePiano = layout === "piano" || (layout === "auto" && hasLow && hasHigh);
-
-  if (usePiano) {
-    const { right, left } = splitPianoHands(
-      kept.map((n) => ({ ...n, startSec: n.t0 / ticksPerSec })),
-      splitPoint,
-    );
-    score.staves.push(
-      { name: "", short: "", instrument: "acoustic grand", clef: "treble", events: [] },
-      { name: "", short: "", instrument: "acoustic grand", clef: "bass", events: [] },
-    );
-    score.groups.push({ kind: "brace", first: 0, last: 1, name: "", short: "" });
-    M.ensureLength(score, total);
-    const length = M.lengthOf(score.staves[0]);
-    M.writeRecording(score, 0, 0, length, right, step, { dynamics: true });
-    M.writeRecording(score, 1, 0, length, left, step, { dynamics: true });
-  } else {
-    const avg = kept.reduce((s, n) => s + n.key, 0) / Math.max(1, kept.length);
-    const clef = avg < 57 ? "bass" : "treble";
-    score.staves.push({ name: "", short: "", instrument: "acoustic grand", clef, events: [] });
-    M.ensureLength(score, total);
-    const length = M.lengthOf(score.staves[0]);
-    M.writeRecording(score, 0, 0, length, kept, step, { dynamics: true });
-  }
+  const alone = lanes.length === 1 || (lanes.length === 2 && lanes[0].brace);
+  lanes.forEach((lane, s) => {
+    const drums = lane.drums ? { drums: true } : {};
+    const named = alone || lane.brace ? { name: "", short: "" } : { name: lane.name, short: lane.short };
+    score.staves.push({ ...named, instrument: lane.instrument, clef: lane.clef, ...drums, events: [] });
+    if (lane.brace) score.groups.push({ kind: "brace", first: s, last: s + 1, name: alone ? "" : lane.name, short: alone ? "" : lane.short });
+  });
+  if (!score.groups.length && lanes.length > 1 && kind === "voices") score.groups.push({ kind: "bracket", first: 0, last: lanes.length - 1, name: "", short: "" });
+  M.ensureLength(score, total);
+  const length = M.lengthOf(score.staves[0]);
+  const step = M.RECORDING_GRIDS.sixteenth;
+  let count = 0;
+  lanes.forEach((lane, s) => {
+    const played = lane.played.filter((n) => n.t0 < length);
+    count += played.length;
+    M.writeRecording(score, s, 0, length, played, rhythm.compound ? M.WHOLE / 16 : step, { dynamics: !lane.drums });
+    if (lane.drums) return;
+    // The beats in three, written over: their own grid, the notes around them tied in.
+    const edges = new Set();
+    for (const u of [...threes].sort((x, y) => x - y)) {
+      if (u + rhythm.unit > length || !played.some((n) => n.t0 > u && n.t0 < u + rhythm.unit)) continue;
+      const inside = played.filter((n) => n.t1 > u && n.t0 < u + rhythm.unit);
+      if (!inside.some((n) => (n.t0 - u) % (rhythm.unit / 4) !== 0 && n.t0 > u)) continue;
+      M.writeRecording(score, s, u, u + rhythm.unit, inside, rhythm.unit / 3);
+      edges.add(u);
+      edges.add(u + rhythm.unit);
+    }
+    if (edges.size) tieOver(score, s, played, edges);
+  });
 
   return {
     source: M.toLilyPond(score).source,
     score,
     warnings: list,
-    bpm: usedBpm,
+    bpm: rhythm.bpm,
     key: usedKey,
-    noteCount: kept.length,
+    time: rhythm.time,
+    kind,
+    noteCount: count,
   };
 }
 
@@ -574,7 +648,7 @@ export async function transcribePcm(channels, sampleRate, opts = {}) {
   const onsetWindows = [];
 
   for (let i = 0; i < windows.length; i++) {
-    onProgress?.(0.1 + 0.85 * (i / Math.max(1, windows.length)), "transcribing");
+    onProgress?.(0.1 + 0.65 * (i / Math.max(1, windows.length)), "transcribing");
     const feeds = { [inputName]: new ort.Tensor("float32", windows[i], [1, AUDIO_N_SAMPLES, 1]) };
     const results = await session.run(feeds);
     const { noteTensor, onsetTensor } = pickOutputs(session, results);
@@ -584,11 +658,14 @@ export async function transcribePcm(channels, sampleRate, opts = {}) {
     if (typeof globalThis.setTimeout === "function") await new Promise((resolve) => setTimeout(resolve, 0));
   }
 
-  onProgress?.(0.96, "quantizing");
   const frames = unwrapOutput(noteWindows, pcm.length);
   const onsets = unwrapOutput(onsetWindows, pcm.length);
-  const notes = framesToNotes(frames, onsets, opts);
-  const result = notesToScore(notes, { ...opts, warnings });
+  const heard = cleanNotes(framesToNotes(frames, onsets, { onsetThreshold: 0.6, ...opts }), onsets);
+  const notes = P.soundsOf(heard, pcm);
+  onProgress?.(0.75, "drums");
+  const { hits } = D.findDrums(await D.splitSpectrum(pcm, (part) => onProgress?.(0.75 + 0.2 * part, "drums")));
+  onProgress?.(0.96, "quantizing");
+  const result = notesToScore(notes, { ...opts, hits, warnings });
   onProgress?.(1, "done");
   return result;
 }

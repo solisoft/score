@@ -7,12 +7,22 @@
   "riffs.js",
   "words.js"
  ],
+ "audio-drums.js": [],
  "audio-export.js": [
   "words.js"
  ],
  "audio-import.js": [
   "score-model.js",
+  "words.js",
+  "audio-rhythm.js",
+  "audio-drums.js",
+  "audio-parts.js"
+ ],
+ "audio-parts.js": [
   "words.js"
+ ],
+ "audio-rhythm.js": [
+  "score-model.js"
  ],
  "audio-ui.js": [
   "score-model.js",

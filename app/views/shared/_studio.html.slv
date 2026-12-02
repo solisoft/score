@@ -1306,6 +1306,15 @@
           <select name="layout">
             <option value="auto" selected><%= t("app.editor.import_audio_layout_auto") %></option>
             <option value="piano"><%= t("app.editor.import_audio_layout_piano") %></option>
+            <option value="melody-piano"><%= t("app.editor.import_audio_layout_melody_piano") %></option>
+            <option value="band"><%= t("app.editor.import_audio_layout_band") %></option>
+            <option value="satb"><%= t("app.editor.import_audio_layout_satb") %></option>
+            <option value="quartet"><%= t("app.editor.import_audio_layout_quartet") %></option>
+            <option value="winds"><%= t("app.editor.import_audio_layout_winds") %></option>
+            <option value="voices-2"><%= t("app.editor.import_audio_layout_voices_2") %></option>
+            <option value="voices-3"><%= t("app.editor.import_audio_layout_voices_3") %></option>
+            <option value="voices-4"><%= t("app.editor.import_audio_layout_voices_4") %></option>
+            <option value="voices-5"><%= t("app.editor.import_audio_layout_voices_5") %></option>
             <option value="single"><%= t("app.editor.import_audio_layout_single") %></option>
           </select>
         </label>
@@ -1319,16 +1328,18 @@
         </label>
         <label class="tool-field"><%= t("app.editor.metre") %>
           <select name="time">
+            <option value="auto" selected><%= t("app.editor.import_audio_auto") %></option>
             <% for metre in editor_metres() %>
-              <option value="<%= metre %>"<%= metre == "4/4" ? " selected" : "" %>><%= metre %></option>
+              <option value="<%= metre %>"><%= metre %></option>
             <% end %>
           </select>
         </label>
         <label class="tool-field">Tempo <input type="number" name="bpm" min="30" max="240" step="1" placeholder="<%= t("app.editor.import_audio_auto") %>"></label>
         <label class="tool-field"><%= t("app.editor.import_audio_grid") %>
           <select name="grid">
+            <option value="auto" selected><%= t("app.editor.import_audio_auto") %></option>
             <option value="eighth"><%= t("app.editor.import_audio_grid_eighth") %></option>
-            <option value="sixteenth" selected><%= t("app.editor.import_audio_grid_sixteenth") %></option>
+            <option value="sixteenth"><%= t("app.editor.import_audio_grid_sixteenth") %></option>
             <option value="eighth-triplet"><%= t("app.editor.import_audio_grid_triplet") %></option>
           </select>
         </label>

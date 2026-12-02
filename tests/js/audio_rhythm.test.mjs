@@ -1,0 +1,89 @@
+// The rhythm found in notes heard (public/eui-score/audio-rhythm.js): beats
+// that follow a drifting tempo, the metre, grids chosen beat by beat, lengths
+// as they would be written.
+//
+//   node --test tests/js/audio_rhythm.test.mjs
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+const R = await import("../../public/eui-score/audio-rhythm.js");
+const M = await import("../../public/eui-score/score-model.js");
+const QUARTER = M.WHOLE / 4;
+
+/** Notes `[beat, length, key]` at `bpm`, its tempo swaying by `sway`. */
+function play(list, bpm, sway = 0) {
+  const at = (beat) => {
+    let sec = 0.4;
+    for (let k = 0; k < beat * 16; k++) sec += (60 / bpm / 16) * (1 + sway * Math.sin(k / 110)) * Math.min(1, beat * 16 - k);
+    return sec;
+  };
+  return list.map(([beat, length, key, velocity = 90]) => ({ key, startSec: at(beat), endSec: at(beat + length * 0.9), velocity }));
+}
+
+/** `bars` bars of `n` beats: a low long note on the first, a chord on the others, the tune in eighths. */
+const dance = (n, bars) => Array.from({ length: bars }, (_, b) => {
+  const root = [48, 43, 41, 43][b % 4];
+  return [[b * n, 1, root, 100], ...Array.from({ length: n - 1 }, (_, k) => [[b * n + k + 1, 0.9, 60, 60], [b * n + k + 1, 0.9, 64, 60]]).flat(), [b * n, 0.5, 72], [b * n + 0.5, 0.5, 74], [b * n + 1, 1, 76]];
+}).flat();
+
+test("a waltz is heard in three, a march in four", () => {
+  const waltz = R.findRhythm(play(dance(3, 12), 140));
+  assert.deepEqual(waltz.time, [3, 4]);
+  assert.equal(waltz.pickup, 0);
+  assert.ok(Math.abs(waltz.bpm - 140) <= 3, `140, heard ${waltz.bpm}`);
+  const march = R.findRhythm(play(dance(4, 10), 108));
+  assert.deepEqual(march.time, [4, 4]);
+  assert.ok(Math.abs(march.bpm - 108) <= 3, `108, heard ${march.bpm}`);
+});
+
+test("a metre and a tempo said are kept, whatever is heard", () => {
+  const notes = play(dance(3, 12), 140);
+  assert.deepEqual(R.findRhythm(notes, [], { time: [4, 4] }).time, [4, 4]);
+  assert.equal(R.findRhythm(notes, [], { bpm: 70 }).bpm, 70);
+  const compound = R.findRhythm(notes, [], { time: [6, 8] });
+  assert.equal(compound.compound, true);
+  assert.equal(compound.unit, (3 * M.WHOLE) / 8);
+});
+
+test("the beats follow a tempo that sways: every note on its own beat", () => {
+  const list = dance(4, 10);
+  const notes = play(list, 100, 0.07);
+  const rhythm = R.findRhythm(notes);
+  const { notes: placed } = R.placeNotes(notes, rhythm);
+  const off = placed.map((n, i) => n.t0 / QUARTER - list[i][0]);
+  const shift = off[0];
+  const wrong = off.filter((v) => Math.abs(v - shift) > 0.01).length;
+  assert.equal(wrong, 0, `${wrong} of ${placed.length} notes off their beat`);
+});
+
+test("a beat in three is found among plain ones, and only there", () => {
+  const list = [];
+  for (let b = 0; b < 24; b++) {
+    if (b % 4 === 2) for (const k of [0, 1, 2]) list.push([b + k / 3, 1 / 3, 72 + k]);
+    else list.push([b, 0.5, 60], [b + 0.5, 0.5, 62]);
+  }
+  const rhythm = R.findRhythm(play(list, 96), [], { bpm: 96, time: [4, 4] });
+  const { notes, threes } = R.placeNotes(play(list, 96), rhythm);
+  assert.equal(threes.size, 6);
+  for (const n of notes.filter((x) => x.key === 73)) assert.equal(n.t0 % QUARTER, QUARTER / 3);
+  for (const n of notes.filter((x) => x.key === 62)) assert.equal(n.t0 % QUARTER, QUARTER / 2);
+});
+
+test("a note let go a little early lasts to the next one; a true rest stays", () => {
+  const rhythm = { beats: Array.from({ length: 12 }, (_, k) => k * 0.5), unit: QUARTER, compound: false };
+  const { notes } = R.placeNotes([
+    { key: 60, startSec: 0, endSec: 0.4, velocity: 90 },
+    { key: 62, startSec: 0.5, endSec: 0.95, velocity: 90 },
+    { key: 64, startSec: 3, endSec: 3.5, velocity: 90 },
+  ], rhythm);
+  const out = R.settleLengths(notes, rhythm);
+  assert.deepEqual(out.map((n) => [n.t0 / QUARTER, n.t1 / QUARTER]), [[0, 1], [1, 2], [6, 7]]);
+});
+
+test("too little music to find a beat in is still placed", () => {
+  for (const notes of [[], play([[0, 1, 60]], 100), play([[0, 1, 60], [1, 1, 62]], 100)]) {
+    const rhythm = R.findRhythm(notes);
+    assert.ok(rhythm.beats.length >= 2 && Number.isFinite(rhythm.bpm), JSON.stringify(rhythm));
+    assert.ok(R.placeNotes(notes, rhythm).notes.every((n) => Number.isFinite(n.t0)));
+  }
+});
