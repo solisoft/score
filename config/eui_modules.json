@@ -18,6 +18,7 @@
   "audio-drums.js",
   "audio-parts.js"
  ],
+ "audio-listen.js": [],
  "audio-parts.js": [
   "words.js"
  ],
@@ -39,6 +40,7 @@
   "mic.js",
   "words.js"
  ],
+ "audio-worker.js": [],
  "automation-ui.js": [
   "score-model.js",
   "piano-roll.js",

@@ -210,6 +210,7 @@
   "This audio file could not be decoded. Try MP3, WAV, OGG or M4A.": "Ce fichier audio n'a pas pu être décodé. Essayez un MP3, WAV, OGG ou M4A.",
   "Decoding audio…": "Décodage de l'audio…",
   "Loading the audio transcriber (once)…": "Chargement du transcripteur audio (une seule fois)…",
+  "Stopped: nothing was changed.": "Arrêté : rien n'a été modifié.",
   "Transcribing audio… {percent} %": "Transcription de l'audio… {percent} %",
   "Fitting notes to bars…": "Mise en mesures des notes…",
   "Written now: {metre}, {bpm} BPM.": "Écrit pour l'instant : {metre}, {bpm} BPM.",

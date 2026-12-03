@@ -10,6 +10,13 @@
 class Changelog
   static def days
     [
+      {"date": "2026-12-03", "entries": [{
+        "area": "editor",
+        "title": "Audio import: the page answers while it listens, and Cancel stops it",
+        "text": "File ▸ Import audio… listens in a thread of its own: the progress shown no longer stutters, the "
+        + "page no longer freezes for seconds on a long recording, and Cancel (or Escape) stops the listening and "
+        + "leaves the settings to try others (#1204)."
+      }]},
       {"date": "2026-12-02", "entries": [
         {
           "area": "editor",

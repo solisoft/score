@@ -1,0 +1,33 @@
+// The listening of an audio import (audio-import.js analysePcm) in a thread of
+// its own, so that the page answers while it lasts and it can be stopped
+// (#1204). audio-listen.js starts it, and ends it once it has answered:
+//
+//   ← { words, locale }              the page's language, first
+//   → { ready: true }                its modules are there (else { missing })
+//   ← { channels, sampleRate, opts } what to listen to
+//   → { progress: [fraction, stage] }, then { analysis } or { error }
+//
+// Nothing is imported at the top: a message sent before a module's own
+// imports are there would be lost.
+const V = new URL(import.meta.url).search;
+let listening = null;
+
+self.onmessage = async ({ data }) => {
+  if (!data.channels) {
+    globalThis.EUI_WORDS = data.words;
+    globalThis.EUI_WORDS_LOCALE = data.locale;
+    try {
+      listening = await import(`./audio-import.js${V}`);
+      self.postMessage({ ready: true });
+    } catch (error) {
+      self.postMessage({ missing: error?.message ?? String(error) });
+    }
+    return;
+  }
+  try {
+    const onProgress = (fraction, stage) => self.postMessage({ progress: [fraction, stage] });
+    self.postMessage({ analysis: await listening.analysePcm(data.channels, data.sampleRate, { ...data.opts, onProgress }) });
+  } catch (error) {
+    self.postMessage({ error: error?.message ?? String(error) });
+  }
+};

@@ -654,11 +654,17 @@ function pickOutputs(session, results) {
 
 /**
  * Transcribes raw PCM `channels` (Float32Array or Float32Array[]) at `sampleRate`
- * into an editable Score document using Basic Pitch.
+ * into what is heard in them, using Basic Pitch. `opts.signal`, an AbortSignal,
+ * stops it.
  */
 export async function analysePcm(channels, sampleRate, opts = {}) {
-  const { onProgress, baseUrl = MODEL_BASE_URL, runtime = null } = opts;
+  const { baseUrl = MODEL_BASE_URL, runtime = null, signal = null } = opts;
   const warnings = [];
+  // Each step told is also where a listening in the page is stopped, when asked.
+  const onProgress = (fraction, stage) => {
+    signal?.throwIfAborted();
+    opts.onProgress?.(fraction, stage);
+  };
 
   let pcm = resampleMono(channels, sampleRate);
   if (!pcm.length) throw new Error(tr("This audio file is silent."));
@@ -676,7 +682,7 @@ export async function analysePcm(channels, sampleRate, opts = {}) {
   const onsetWindows = [];
 
   for (let i = 0; i < windows.length; i++) {
-    onProgress?.(0.1 + 0.65 * (i / Math.max(1, windows.length)), "transcribing");
+    onProgress(0.1 + 0.65 * (i / Math.max(1, windows.length)), "transcribing");
     const feeds = { [inputName]: new ort.Tensor("float32", windows[i], [1, AUDIO_N_SAMPLES, 1]) };
     const results = await session.run(feeds);
     const { noteTensor, onsetTensor } = pickOutputs(session, results);
@@ -690,8 +696,8 @@ export async function analysePcm(channels, sampleRate, opts = {}) {
   const onsets = unwrapOutput(onsetWindows, pcm.length);
   const heard = cleanNotes(framesToNotes(frames, onsets, { onsetThreshold: 0.6, ...opts }), onsets);
   const notes = P.soundsOf(heard, pcm);
-  onProgress?.(0.75, "drums");
-  const spectrum = await D.splitSpectrum(pcm, (part) => onProgress?.(0.75 + 0.2 * part, "drums"));
+  onProgress(0.75, "drums");
+  const spectrum = await D.splitSpectrum(pcm, (part) => onProgress(0.75 + 0.2 * part, "drums"));
   // Every strike that may be a drum's, and whether there is a kit: drums may be asked for after.
   const { measure, hits } = D.findDrums(spectrum, { force: true });
   return { notes, hits, kit: D.hasKit(measure), warnings };
@@ -707,9 +713,12 @@ export function scoreOf(analysis, { drums = "auto", ...opts } = {}) {
   return notesToScore(analysis.notes, { ...opts, hits: drummed ? analysis.hits : [], warnings: analysis.warnings });
 }
 
-/** analysePcm, then scoreOf; the score answered with its `analysis`, to write it again otherwise. */
-export async function transcribePcm(channels, sampleRate, opts = {}) {
-  const analysis = await analysePcm(channels, sampleRate, opts);
+/**
+ * analysePcm, then scoreOf; the score answered with its `analysis`, to write it
+ * again otherwise. `opts.analyse` listens in analysePcm's place (audio-listen.js).
+ */
+export async function transcribePcm(channels, sampleRate, { analyse = analysePcm, ...opts } = {}) {
+  const analysis = await analyse(channels, sampleRate, opts);
   opts.onProgress?.(0.96, "quantizing");
   const result = scoreOf(analysis, opts);
   opts.onProgress?.(1, "done");
@@ -718,10 +727,11 @@ export async function transcribePcm(channels, sampleRate, opts = {}) {
 
 /**
  * Decodes an audio File/Blob in the browser with Web Audio and transcribes it
- * into a Score document.
+ * into a Score document: heard in a thread of its own, so that the page does
+ * not freeze, and stopped when `opts.signal` is aborted.
  */
 export async function fromAudioFile(file, opts = {}) {
-  const { onProgress } = opts;
+  const { onProgress, signal } = opts;
   onProgress?.(0.02, "decoding");
   const AudioCtx = globalThis.AudioContext ?? globalThis.webkitAudioContext;
   if (!AudioCtx) throw new Error(tr("This browser cannot decode audio files."));
@@ -737,8 +747,14 @@ export async function fromAudioFile(file, opts = {}) {
     ctx.close?.().catch(() => {});
   }
 
+  signal?.throwIfAborted();
+
+  // Copies, handed over to the listening: a second more than it hears, so that it says it left some out.
   const channels = [];
-  for (let c = 0; c < decoded.numberOfChannels; c++) channels.push(decoded.getChannelData(c));
+  const kept = Math.ceil((MAX_AUDIO_SECONDS + 1) * decoded.sampleRate);
+  for (let c = 0; c < decoded.numberOfChannels; c++) channels.push(decoded.getChannelData(c).slice(0, kept));
   const title = opts.title || (file.name ? file.name.replace(/\.[^.]+$/, "") : "");
-  return transcribePcm(channels, decoded.sampleRate, { ...opts, title });
+  const { listen } = await import(`./audio-listen.js${V}`);
+  const analyse = (heard, rate, how) => listen(heard, rate, { ...how, analyse: analysePcm });
+  return transcribePcm(channels, decoded.sampleRate, { ...opts, title, analyse });
 }

@@ -299,6 +299,8 @@ export function install(ctx) {
   const audioTempos = [...(audioDialog?.querySelectorAll("[data-audio-tempo]") ?? [])];
   let pendingAudioFile = null;
   let audioBusy = false;
+  // The listening under way, to stop it; null when there is none.
+  let audioStop = null;
   // The open score's import, when its settings are what the dialog asks: `audioEntry` while it is known.
   let audioEntry = null;
   let audioRedoing = false;
@@ -328,14 +330,20 @@ export function install(ctx) {
     audioStatus.textContent = text;
     audioStatus.classList.toggle("studio-error", isError);
   };
+  // While it listens, closing stops it and leaves the dialog, for other settings.
   const closeAudioDialog = () => {
-    if (audioBusy) return;
+    if (audioBusy) return audioStop?.abort();
     pendingAudioFile = null;
     audioDialog?.close();
   };
   for (const close of audioDialog?.querySelectorAll("[data-audio-import-close]") ?? []) close.addEventListener("click", closeAudioDialog);
   audioDialog?.addEventListener("click", (event) => {
-    if (event.target === audioDialog) closeAudioDialog();
+    if (event.target === audioDialog && !audioBusy) closeAudioDialog();
+  });
+  // Escape.
+  audioDialog?.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    closeAudioDialog();
   });
 
   /** The dialog for a file to import, or (`entry`) for the settings of the one imported. */
@@ -419,6 +427,7 @@ export function install(ctx) {
     const result = await I.fromAudioFile(file, {
       ...A.optionsOf(choices),
       title: name,
+      signal: audioStop.signal,
       onProgress: (fraction, stage) => {
         if (stage === "loading") setAudioStatus(tr("Loading the audio transcriber (once)…"));
         else if (stage === "transcribing") setAudioStatus(tr("Transcribing audio… {percent} %", { percent: Math.round(fraction * 100) }));
@@ -440,14 +449,18 @@ export function install(ctx) {
     if (audioBusy || (audioRedoing ? !audioEntry : !pendingAudioFile)) return;
     const choices = Object.fromEntries(new FormData(event.target));
     audioBusy = true;
+    audioStop = audioRedoing ? null : new AbortController();
+    const stopped = audioStop?.signal;
     if (audioSubmit) audioSubmit.disabled = true;
     setAudioStatus(audioRedoing ? tr("Fitting notes to bars…") : tr("Decoding audio…"));
     try {
       await (audioRedoing ? redoAudio(choices) : importAudio(pendingAudioFile, choices));
     } catch (error) {
-      setAudioStatus(error?.message ?? String(error), true);
+      if (stopped?.aborted) setAudioStatus(tr("Stopped: nothing was changed."));
+      else setAudioStatus(error?.message ?? String(error), true);
     } finally {
       audioBusy = false;
+      audioStop = null;
       if (audioSubmit) audioSubmit.disabled = false;
     }
   });
