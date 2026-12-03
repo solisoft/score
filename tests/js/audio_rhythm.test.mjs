@@ -122,3 +122,37 @@ test("a note goes on to the next within a beat unless clearly cut short; over a 
   assert.equal(lengths([[0, 3.1], [4, 1]])[0], 4);
   assert.equal(lengths([[0, 3], [3.25, 1]])[0], 3.25);
 });
+
+/** `bars` bars of four: chords every `chord` beats, a tune whose starts are `starts`. */
+const slow = (bars, chord, starts) => Array.from({ length: bars }, (_, b) => {
+  const root = [[48, 52, 55], [53, 57, 60], [55, 59, 62], [48, 52, 55]][b % 4];
+  return [
+    ...Array.from({ length: 4 / chord }, (_, q) => root.map((key) => [b * 4 + q * chord, chord, key, 75])).flat(),
+    ...starts.map((p, i) => [b * 4 + p, (starts[i + 1] ?? 4) - p, 72 + ((i * 5 + b) % 9)]),
+  ];
+}).flat();
+
+test("slow music in four is not read twice as fast, nor in two", () => {
+  for (const [bpm, chord, starts] of [[56, 4, [0, 1, 1.5, 2, 3]], [60, 2, [0, 0.5, 1, 2, 2.5, 3]], [66, 2, [0, 1, 2, 3]]]) {
+    const r = R.findRhythm(play(slow(8, chord, starts), bpm));
+    assert.ok(Math.abs(r.bpm - bpm) <= 2, `${bpm}, heard ${r.bpm}`);
+    assert.deepEqual(r.time, [4, 4]);
+  }
+});
+
+test("a polka is in two; two slow beats, dotted or not, are told apart", () => {
+  const polka = Array.from({ length: 10 }, (_, b) => [[b * 2, 1, 43, 100], [b * 2, 1, 60], [b * 2 + 1, 1, 64, 60], [b * 2, 0.5, 72], [b * 2 + 0.5, 0.5, 74]]).flat();
+  assert.deepEqual(R.findRhythm(play(polka, 120)).time, [2, 4]);
+  // Every second beat a little heavier: two to a bar of quick beats, four of slow ones.
+  const beats = Array.from({ length: 24 }, (_, k) => (k % 2 ? 1 : 2) + 0.4 * Math.sin(k * 7));
+  assert.equal(R.findMetre(beats).bar, 2);
+  assert.equal(R.findMetre(beats, 0, true).bar, 4);
+});
+
+test("a note after the beat that lasts does not make the next beat's harmony", () => {
+  const list = Array.from({ length: 10 }, (_, b) => {
+    const root = [[60, 64, 67], [65, 69, 72], [67, 71, 74], [60, 64, 67]][b % 4];
+    return [...[0, 1, 2].flatMap((q) => root.map((key) => [b * 3 + q, 1, key, 70])), [b * 3 + 1.5, 1.9, 73, 110], [b * 3 + 1.5, 1.9, 78, 110]];
+  }).flat();
+  assert.deepEqual(R.findRhythm(play(list, 110)).time, [3, 4]);
+});

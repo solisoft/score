@@ -13,6 +13,12 @@ class Changelog
       {"date": "2026-12-03", "entries": [
         {
           "area": "editor",
+          "title": "Audio import: slow music at its own tempo",
+          "text": "Slow music is read less often twice as fast, with its notes written twice as long, and slow beats "
+          + "are no longer cut into bars of two. A polka is still in two (#1218)."
+        },
+        {
+          "area": "editor",
           "title": "Audio import: note lengths closer to what was played",
           "text": "A note followed by another within a beat reaches it unless clearly cut short, and a rest over a "
           + "longer gap is written as a rest: fewer ties and short rests. The harmony that places the bar lines "

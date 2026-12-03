@@ -93,7 +93,7 @@ function placesOf(attacks, beats) {
 }
 
 // What a place in the beat costs to write, for a beat cut in two or four, and one cut in three.
-const PLAIN = [[0, 0], [0.5, 0.55], [0.25, 1.1], [0.75, 1.1], [1, 0]];
+const PLAIN = [[0, 0], [0.5, 0.45], [0.25, 0.9], [0.75, 0.9], [1, 0]];
 const THREE = [[0, 0], [1 / 3, 0.75], [2 / 3, 0.75], [1, 0]];
 const SIX = [[0, 0], [1 / 3, 0.35], [2 / 3, 0.35], [1 / 6, 0.95], [0.5, 0.95], [5 / 6, 0.95], [1, 0]];
 
@@ -157,7 +157,7 @@ export function findBeats(attacks, { bpm = 0 } = {}) {
     if (beats.length < 3) continue;
     const read = reading(attacks, beats);
     const real = (beats.at(-1) - beats[0]) / (beats.length - 1);
-    const felt = Math.log2(60 / real / 104);
+    const felt = Math.log2(60 / real / 92);
     const cost = read.cost + 0.42 * felt * felt;
     if (!best || cost < best.cost) best = { beats, period: real, inThree: read.inThree, cost };
   }
@@ -250,8 +250,11 @@ function likeness(strength, lag) {
   return a && b ? dot / Math.sqrt(a * b) : 0;
 }
 
+/** A beat longer than this, in seconds, is slow. */
+const SLOW = 0.75;
+
 /** Beats to a bar (2, 3 or 4) and the first bar's first beat, from what the beats carry. */
-export function findMetre(strength, only = 0) {
+export function findMetre(strength, only = 0, slow = false) {
   // The last beats, after the music, say nothing.
   const heard = strength.slice(0, strength.findLastIndex((v) => v > 0) + 1);
   const n = heard.length;
@@ -267,8 +270,8 @@ export function findMetre(strength, only = 0) {
       // How sure: as a t-test is, by the share of bars in it; what two bars have alike says it too.
       const sure = (gap / spread) * Math.sqrt((down.length * others.length) / n);
       const alike = bar === 4 ? Math.max(likeness(heard, 4), 0.85 * likeness(heard, 2)) : likeness(heard, bar);
-      // Four to a bar is the commonest; two, half of it, only where four does not fit.
-      const usual = bar === 4 ? 1.1 : bar === 3 ? 0 : -0.5;
+      // Four to a bar is the commonest; two, half of it, only where four does not fit, and hardly ever of slow beats.
+      const usual = bar === 4 ? 1.1 : bar === 3 ? 0 : slow ? -1.5 : -0.5;
       const score = sure + 1.6 * alike + usual - 0.25 * first;
       if (score > best.score) best = { bar, first, score };
     }
@@ -292,9 +295,9 @@ export function findRhythm(notes, hits = [], { bpm = 0, time = null } = {}) {
   const compound = compoundAsked ?? (bpm ? false : found.inThree);
   const unit = compound ? (3 * M.WHOLE) / 8 : time ? M.WHOLE / time[1] : M.WHOLE / 4;
   const asked = time ? (compound ? time[0] / 3 : time[0]) : 0;
-  const metre = findMetre(strengths(notes, hits, beats), asked);
   const gaps = beats.slice(1).map((b, k) => b - beats[k]).sort((a, b) => a - b);
   const period = gaps[gaps.length >> 1] || 0.6;
+  const metre = findMetre(strengths(notes, hits, beats), asked, !compound && period > SLOW);
   // The quarter's tempo: what the score says at its head.
   const quarter = (60 / period) * (unit / (M.WHOLE / 4));
   return {
