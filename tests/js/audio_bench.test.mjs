@@ -9,7 +9,7 @@ import { PIECES, piece, analysisOf, measure, measureAll, written } from "./audio
 const { mean, pieces } = measureAll();
 
 /** What each measure must reach over the nine pieces, and the written ties it must not pass. */
-const FLOORS = { heard: 0.81, written: 0.8, voice: 0.85, length: 0.75, metre: 7, tempo: 7 };
+const FLOORS = { heard: 0.81, written: 0.8, voice: 0.85, length: 0.765, metre: 7, tempo: 7 };
 const MOST_TIES = 6;
 
 test("nine pieces, each with its notes and what was heard of them", () => {

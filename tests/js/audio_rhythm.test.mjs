@@ -108,3 +108,17 @@ test("a short note alone is a sixteenth, not an eighth", () => {
   const out = R.settleLengths(notes, rhythm);
   assert.deepEqual(out.map((n) => (n.t1 - n.t0) / QUARTER), [0.25, 0.5, 1]);
 });
+
+test("a note goes on to the next within a beat unless clearly cut short; over a longer gap, what is silent is a rest", () => {
+  const rhythm = { unit: 480, beats: [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4].map((t) => t), compound: false };
+  const lengths = (pairs) => R.settleLengths(pairs.map(([t0, lasts, key = 60]) => ({ key, velocity: 80, t0: t0 * 480, b1: t0 + lasts, startSec: 0, endSec: 0 })), rhythm)
+    .map((n) => (n.t1 - n.t0) / 480);
+  // Heard for 40 % of its beat: still the whole beat, the end is what a listener loses.
+  assert.deepEqual(lengths([[0, 0.4], [1, 0.9]])[0], 1);
+  // For a quarter of it: cut short.
+  assert.ok(lengths([[0, 0.25], [1, 0.9]])[0] < 1);
+  // Two beats of four: a half note and its rest, not a whole one.
+  assert.equal(lengths([[0, 2.2], [4, 1]])[0], 2);
+  assert.equal(lengths([[0, 3.1], [4, 1]])[0], 4);
+  assert.equal(lengths([[0, 3], [3.25, 1]])[0], 3.25);
+});

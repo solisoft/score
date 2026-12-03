@@ -195,7 +195,10 @@ function strengths(notes, hits, beats) {
   for (const n of notes) {
     const { k, onBeat } = at(n.startSec);
     const period = (beats.at(-1) - beats[0]) / Math.max(1, beats.length - 1);
-    for (let j = k; j < beats.length && beats[j] < n.endSec - 0.1; j++) chroma[j][((n.key % 12) + 12) % 12] += n.velocity / 100;
+    for (let j = k; j < beats.length && beats[j] < n.endSec - 0.1; j++) {
+      // A note that comes after the beat is no part of its harmony.
+      if (n.startSec <= beats[j] + 0.16 * period) chroma[j][((n.key % 12) + 12) % 12] += n.velocity / 100;
+    }
     if (!onBeat) continue;
     const s = starts[k];
     s.weight += n.velocity / 100;
@@ -362,6 +365,17 @@ export function placeNotes(notes, rhythm, { grid = "auto" } = {}) {
 }
 
 /**
+ * Whether a note heard for `raw` goes on to the next one of its part, `gap`
+ * later. Within a beat it does unless it is clearly cut short: a listener
+ * loses the end of a note long before the player lets go. Over a longer gap
+ * what is silent is a rest.
+ */
+function reaches(raw, gap, unit) {
+  if (gap <= unit * 1.1) return raw >= gap * 0.35 || gap - raw <= unit * 0.5;
+  return raw >= gap * 0.7 || gap - raw <= unit * 0.3;
+}
+
+/**
  * The lengths of one part's notes (with `t0`): to the next note when they
  * nearly reach it, else to the nearest value of the grid. One note a key at
  * a time; a chord's notes end together.
@@ -384,7 +398,7 @@ export function settleLengths(part, rhythm, { threes = new Set(), chords = true 
       const raw = chords ? shared : (n.b1 ?? beatOf(n.endSec, beats)) * unit - t0;
       const gap = until - t0;
       let length;
-      if (Number.isFinite(gap) && (raw >= gap * 0.55 || gap - raw <= unit * 0.5)) length = gap;
+      if (Number.isFinite(gap) && reaches(raw, gap, unit)) length = gap;
       else {
         // Half a beat (a third, in compound time); half of that for a note that short.
         const half = compound ? unit / 3 : unit / 2;

@@ -13,6 +13,13 @@ class Changelog
       {"date": "2026-12-03", "entries": [
         {
           "area": "editor",
+          "title": "Audio import: note lengths closer to what was played",
+          "text": "A note followed by another within a beat reaches it unless clearly cut short, and a rest over a "
+          + "longer gap is written as a rest: fewer ties and short rests. The harmony that places the bar lines "
+          + "no longer counts the notes between the beats (#1217)."
+        },
+        {
+          "area": "editor",
           "title": "Audio import: correct it with Claude",
           "text": "In the app, AI ▸ Correct with Claude… (also in Audio import settings) has your own AI "
           + "look over an imported score: rhythm, voices, notes too many. It gets the score and the list of "
