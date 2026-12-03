@@ -370,6 +370,8 @@ class AppScoresController < AppBaseController
   # (@ai_link), shown before anything is sent.
   def _ai_entry(user)
     refusal = AiClient.refusal(user)
+    # Who "Correct with …" names: the provider of their key, Claude without one.
+    @ai_name = refusal.nil? ? AiClient.short_name(user.ai_provider) : "Claude"
     unless refusal.nil?
       @ai_with = AiClient.refusal_words(refusal)
       @ai_left = nil

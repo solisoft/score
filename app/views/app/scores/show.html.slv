@@ -1,5 +1,5 @@
 <%- partial("shared/studio", {
-  "examples": examples, "figure": figure, "source": source, "app": true, "owner": owner, "ai_link": ai_link,
+  "examples": examples, "figure": figure, "source": source, "app": true, "owner": owner, "ai_link": ai_link, "ai_name": ai_name,
   "editor_words": editor_words
 }) %>
 
@@ -121,7 +121,8 @@
   "readings": app_readings_path(),
   "suggestions": app_score_suggestions_path(score),
   "suggestion": app_suggestion_path("ID"),
-  "last_suggestion": ai_last
+  "last_suggestion": ai_last,
+  "ai_name": ai_name
 }) %>
 <script type="module">
   const page = JSON.parse(document.getElementById("editor-data").textContent);
@@ -754,9 +755,20 @@ ${problem.linkText}?`)) location.href = problem.link;
     chords: [say("chords_title"), say("chords_about"), say("chords_hint")],
     harmonize: [say("harmonize_title"), say("harmonize_about"), say("harmonize_hint")],
     improve: [say("improve_title"), say("improve_about"), say("improve_hint")],
+    audio: [say("audio_title", { name: page.ai_name }), say("audio_about"), say("audio_hint")],
     ask: [say("ask_title"), say("ask_about"), say("ask_hint")],
   };
   let aiAction = "chords";
+  // What this page's audio import heard, sent with "audio" (#1216): "" when it is not known here.
+  const heardHere = async () => {
+    const A = await import(`/eui-score/audio-settings.js?v=${page.v}`);
+    try {
+      const entry = A.kept(sessionStorage, { path: location.pathname, source: studio.source() });
+      return entry ? A.heardText(entry) : "";
+    } catch {
+      return "";
+    }
+  };
   let aiAnswer = null;
   // Each question asked is a run: Ask again, or a new question, leaves the
   // one before to itself (it stops asking after it, #973).
@@ -791,6 +803,11 @@ ${problem.linkText}?`)) location.href = problem.link;
     aiPart("request").value = "";
     aiReset();
     ai.showModal();
+    if (aiAction === "audio") {
+      heardHere().then((heard) => {
+        if (!heard && aiAction === "audio") aiPart("about").textContent = say("audio_about_score");
+      });
+    }
     if (!aiRefused) aiPart("request").focus();
   }));
   aiPart("close").addEventListener("click", () => ai.close());
@@ -897,10 +914,11 @@ ${problem.linkText}?`)) location.href = problem.link;
     const run = aiBusy();
     let started;
     try {
+      const heard = aiAction === "audio" ? await heardHere() : undefined;
       const sent = await fetch(page.suggestions, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ action: aiAction, request: aiPart("request").value, source: studio.source() }),
+        body: JSON.stringify({ action: aiAction, request: aiPart("request").value, source: studio.source(), heard }),
       });
       started = await sent.json();
       if (sent.status !== 202) return aiFail(started.error, started.link, started.link_text);

@@ -6,6 +6,7 @@
 //   keep(storage, entry)             → true when it was kept (false: no room, or no storage)
 //   kept(storage, { path, source })  → the entry of this page's score, or null
 //   forget(storage)
+//   heardText(entry)                 → what was heard, as the assistant is told it (#1216)
 //   optionsOf(choices)               → notesToScore's options from the form's values
 //
 // An entry is { file, title, analysis, choices, found: { bpm, time, kind }, path, source }:
@@ -75,6 +76,41 @@ export function forget(storage) {
   try {
     storage.removeItem(KEY);
   } catch {}
+}
+
+const NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+const DRUMS = { 36: "kick", 38: "snare", 42: "closed-hat", 46: "open-hat", 49: "crash" };
+/** The longest list the assistant takes (SCORE_ASSISTANT_HEARD_LIMIT). */
+const HEARD_LIMIT = 60000;
+
+/**
+ * What `entry`'s import heard, a note or a strike a line, for the AI assistant;
+ * of a recording too long for it, what comes first.
+ */
+export function heardText({ analysis, found, choices }, limit = HEARD_LIMIT) {
+  const two = (v) => v.toFixed(2);
+  const notes = analysis.notes.map((n) => [n.startSec, `${two(n.startSec)} ${two(n.endSec)} ${NAMES[n.key % 12]}${Math.floor(n.key / 12) - 1} ${Math.round(n.velocity)}`]);
+  // The strikes when they are written (scoreOf).
+  const drummed = choices?.drums === "force" || (choices?.drums !== "none" && analysis.kit);
+  const drums = drummed ? analysis.hits.map((h) => [h.startSec, `${two(h.startSec)} ${DRUMS[h.key] ?? "drum"}`]) : [];
+  const head = `tempo found ${found.bpm}, metre found ${found.time.join("/")}`;
+  const told = (until) => [
+    head,
+    "NOTES (start end pitch confidence)",
+    ...notes.filter(([t]) => t < until).map(([, line]) => line),
+    ...(drums.length ? ["DRUM STRIKES (start what)", ...drums.filter(([t]) => t < until).map(([, line]) => line)] : []),
+    ...(until === Infinity ? [] : [`(what comes after ${Math.floor(until)} s is left out)`]),
+  ].join("\n");
+  const whole = told(Infinity);
+  if (whole.length <= limit) return whole;
+  // The latest second the list has room for.
+  let [from, to] = [0, Math.ceil(Math.max(...[...notes, ...drums].map(([t]) => t)))];
+  while (to - from > 1) {
+    const middle = (from + to) >> 1;
+    if (told(middle).length <= limit) from = middle;
+    else to = middle;
+  }
+  return told(from);
 }
 
 /** `notesToScore`'s options as the dialog's fields say them; what is missing or "auto" is found. */

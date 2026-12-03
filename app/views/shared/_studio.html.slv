@@ -248,6 +248,7 @@
               <button type="button" role="menuitem" data-ai-ask="chords"><%- t("app.editor.chord_progression") %> <kbd><%= t("app.editor.chord_symbols") %></kbd></button>
               <button type="button" role="menuitem" data-ai-ask="harmonize"><%= t("app.editor.harmonize_the_melody") %> <kbd><%= t("app.editor.accompaniment") %></kbd></button>
               <button type="button" role="menuitem" data-ai-ask="improve"><%= t("app.editor.suggest_improvements") %></button>
+              <button type="button" role="menuitem" data-ai-ask="audio"><%= t("app.editor.correct_audio", {"name": locals["ai_name"]}) %> <kbd><%= t("app.editor.correct_audio_kind") %></kbd></button>
               <button type="button" role="menuitem" data-ai-ask="ask"><%- t("app.editor.ask_the_ai") %> <kbd><%- t("app.editor.anything") %></kbd></button>
             </div>
           </details>
@@ -1360,6 +1361,9 @@
         <p class="muted" data-audio-import-status role="status" aria-live="polite"></p>
         <div class="tool-row studio-new-actions">
           <button type="button" class="tool tool-wide" data-audio-import-close><%= t("app.editor.cancel") %></button>
+          <% if locals["app"] %>
+            <button type="button" class="tool tool-wide" data-audio-import-correct hidden><%= t("app.editor.import_audio_correct", {"name": locals["ai_name"]}) %></button>
+          <% end %>
           <button type="submit" class="tool tool-wide tool-primary" data-audio-import-go data-go="<%= t("app.editor.import_audio_go") %>" data-again="<%= t("app.editor.import_audio_again") %>"><%= t("app.editor.import_audio_go") %></button>
         </div>
       </form>

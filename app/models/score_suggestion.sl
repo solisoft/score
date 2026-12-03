@@ -17,6 +17,7 @@ class ScoreSuggestion < Model
     "chords",
     "harmonize",
     "improve",
+    "audio",
     "ask"
   ]})
   validates("state", {"inclusion": [
@@ -28,8 +29,9 @@ class ScoreSuggestion < Model
   # `action` asked of `source` (the editor's text of `score`) by `user`,
   # handed to the job; or, when it may not be, why (`refusal`), with
   # nothing kept and nothing queued. Counted once written: of two asked at
-  # once for the last one, neither passes unseen by the other.
-  static def start(user, score, action, request, source)
+  # once for the last one, neither passes unseen by the other. `heard`: what
+  # an audio import heard, kept until the answer is there (#1216).
+  static def start(user, score, action, request, source, heard = nil)
     refusal = AiClient.refusal(user)
     return refusal unless refusal.nil?
 
@@ -39,6 +41,7 @@ class ScoreSuggestion < Model
       "action": action,
       "request": request.to_s.trim,
       "original": source,
+      "heard": action == "audio" ? heard.to_s.trim : nil,
       "state": "working",
       "created_at": DateTime.utc.to_unix
     })
@@ -113,6 +116,7 @@ class ScoreSuggestion < Model
       suggestion.error = "The request was interrupted. Try again."
       suggestion.original = nil
       suggestion.request = nil
+      suggestion.heard = nil
       suggestion.draft = nil
       suggestion.finished_at = DateTime.utc.to_unix
       suggestion.save
@@ -135,6 +139,7 @@ class ScoreSuggestion < Model
     @explanation = outcome["explanation"]
     @error = outcome["error"]
     @draft = nil
+    @heard = nil
     @finished_at = DateTime.utc.to_unix
     @save
   end
@@ -147,9 +152,14 @@ class ScoreSuggestion < Model
     return {"error": AiClient.refusal_text(AiClient.refusal(user))} if settings.nil?
 
     suggestion = this
-    ScoreAssistant.suggest(@original.to_s, @action, @request, settings, fn(phase, text, thought) {
-      suggestion.progressed(phase, text, thought)
-    })
+    ScoreAssistant.suggest(
+      @original.to_s,
+      @action,
+      @request,
+      settings,
+      fn(phase, text, thought) { suggestion.progressed(phase, text, thought) },
+      @heard
+    )
   end
 
   # The suggestion's news as the answer comes (#973), kept for the editor

@@ -269,6 +269,49 @@ describe("AppScoreSuggestionsController") do
     assert_null(writing["source"], "not an answer yet")
   end
 
+  test("corrects an audio import: what was heard goes with the question, and a list too long is refused") do
+    user = suggest_user()
+    score = Score.start(user, SUGGEST_SOURCE)
+    page = res_body(get("/app/scores/#{score._key}"))
+    assert_contains(page, "data-ai-ask=\"audio\">Correct with Mistral…")
+    assert_contains(page, "data-audio-import-correct hidden>Correct with Mistral…")
+    response = ask_assistant(
+      score,
+      {
+        "action": "audio",
+        "request": "",
+        "source": "{ c'1 }",
+        "heard": "0.00 0.45 C5 80"
+      }
+    )
+    assert_eq(res_status(response), 202)
+    stored = ScoreSuggestion.find(res_json(response)["id"])
+    assert_eq(stored.action, "audio")
+    assert_eq(stored.heard, "0.00 0.45 C5 80")
+    assert_eq(Score.find(score._key).source, SUGGEST_SOURCE)
+    asked = suggestions_of(user)
+    too_long = ask_assistant(
+      score,
+      {"action": "audio", "heard": "x" * (SCORE_ASSISTANT_HEARD_LIMIT + 1)}
+    )
+    assert_eq(res_status(too_long), 422)
+    assert_contains(res_json(too_long)["error"], "too long")
+    assert_eq(suggestions_of(user), asked, "nothing kept")
+  end
+
+  test("with no key, or Anthropic's, the button names Claude; with no key nothing is sent") do
+    user = suggest_user(true)
+    score = Score.start(user, SUGGEST_SOURCE)
+    assert_contains(res_body(get("/app/scores/#{score._key}")), "data-ai-ask=\"audio\">Correct with Claude…")
+    assert_eq(res_status(ask_assistant(
+      score,
+      {"action": "audio", "heard": "0.00 0.45 C5 80"}
+    )), 403)
+    assert_eq(suggestions_of(user), 0)
+    user.keep_ai_key("anthropic", "claude-opus-5-5", "sk-ant-1111")
+    assert_contains(res_body(get("/app/scores/#{score._key}")), "data-ai-ask=\"audio\">Correct with Claude…")
+  end
+
   test("keeps a score and its suggestions to their owner") do
     owner = suggest_user()
     score = Score.start(owner, SUGGEST_SOURCE)

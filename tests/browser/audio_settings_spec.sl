@@ -96,6 +96,20 @@ describe("audio import settings, in the app") do
     evaluate("document.querySelector('[data-act=\"undo\"]').click()")
     sleep(1)
     assert_eq(audio_source(), imported)
+    # Corrected by the AI: without a key of one's own it says so, and sends nothing (#1216).
+    assert(audio_open_settings(), "the settings open for the AI's button")
+    assert_eq(evaluate("document.querySelector('[data-audio-import-correct]').hidden"), false)
+    evaluate("document.querySelector('[data-audio-import-correct]').click()")
+    sleep(1)
+    assert_eq(evaluate("document.querySelector('[data-audio-import]').open"), false)
+    assert_eq(evaluate("document.querySelector('[data-ai]').open"), true)
+    assert_contains(
+      evaluate("document.querySelector('[data-ai-title]').textContent"),
+      "Correct the audio import with Claude"
+    )
+    assert_contains(evaluate("document.querySelector('[data-ai-about]').textContent"), "the list of notes heard")
+    assert_eq(evaluate("document.querySelector('[data-ai-send]').disabled"), true)
+    evaluate("document.querySelector('[data-ai]').close()")
     # Read again after the change, it is still that page's.
     sleep(3)
     visit(page_path())

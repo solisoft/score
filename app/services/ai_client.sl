@@ -121,6 +121,13 @@ class AiClient
     AI_PROVIDERS[provider]&.name ?? provider
   end
 
+  # The provider's name as a button says it: "Claude", "OpenAI", "Mistral".
+  static def short_name(provider)
+    return "Claude" if provider == "anthropic"
+
+    AiClient.provider_name(provider).split(" (")[0]
+  end
+
   # The conversation sent with `settings`: {"text": the answer} or {"error": …}.
   # The answer is streamed (#435): read as it comes, with no limit on the
   # whole but AI_STREAM_IDLE between pieces, and `progress(phase, text)` told

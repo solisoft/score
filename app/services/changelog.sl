@@ -13,6 +13,13 @@ class Changelog
       {"date": "2026-12-03", "entries": [
         {
           "area": "editor",
+          "title": "Audio import: correct it with Claude",
+          "text": "In the app, AI ▸ Correct with Claude… (also in Audio import settings) has your own AI "
+          + "look over an imported score: rhythm, voices, notes too many. It gets the score and the list of "
+          + "notes heard, never the sound; nothing changes until you apply it (#1216)."
+        },
+        {
+          "area": "editor",
           "title": "Audio import: a choir on two staves",
           "text": "File ▸ Import audio… writes a choir on two staves too: soprano and alto on one, tenor and bass "
           + "on the other, each voice with its own stems, as in a hymn book (#1207)."

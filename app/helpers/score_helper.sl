@@ -311,6 +311,10 @@ def editor_page_words
     "improve_title",
     "improve_about",
     "improve_hint",
+    "audio_title",
+    "audio_about",
+    "audio_about_score",
+    "audio_hint",
     "ask_title",
     "ask_about",
     "ask_hint"

@@ -177,4 +177,33 @@ describe("The AI dialog, while the AI works") do
     end
     assert_contains(Score.find(opened["score"]._key).source, "c''1", "the answer saved as the score")
   end
+
+  test("corrects an audio import: sends what this tab heard, and only the score where nothing was heard (#1216)") do
+    opened = progress_open
+    evaluate("(() => { const real = window.fetch; window.sentToAi = []; window.fetch = (url, options) => "
+    + "options?.method === 'POST' && String(url).endsWith('/suggestions') "
+    + "? (window.sentToAi.push(JSON.parse(options.body)), "
+    + "Promise.resolve(new Response('{\"error\":\"stopped here\"}', { status: 429 }))) "
+    + ": real(url, options); })()")
+    evaluate("document.querySelector('[data-ai-ask=audio]').click()")
+    progress_wait("document.querySelector('[data-ai-about]').textContent.includes('the score alone')")
+    click("[data-ai-send]")
+    progress_wait("!document.querySelector('[data-ai-error]').hidden")
+    assert_eq(evaluate("window.sentToAi[0].action"), "audio")
+    assert_eq(evaluate("window.sentToAi[0].heard"), "")
+    # Heard in this tab: the list goes too.
+    evaluate("(async () => { const A = await import('/eui-score/audio-settings.js'); A.keep(sessionStorage, "
+    + "{ file: 'a.mp3', title: 'a', "
+    + "analysis: { notes: [{ key: 60, startSec: 0, endSec: 0.5, velocity: 80 }], hits: [], "
+    + "kit: false, warnings: [] }, choices: {}, found: { bpm: 120, time: [4, 4], kind: 'piano' }, "
+    + "path: location.pathname, source: '' }); document.querySelector('[data-ai]').close(); })()")
+    sleep(1)
+    evaluate("document.querySelector('[data-ai-ask=audio]').click()")
+    progress_wait("document.querySelector('[data-ai]').open")
+    click("[data-ai-send]")
+    progress_wait("window.sentToAi.length === 2")
+    assert_contains(evaluate("window.sentToAi[1].heard"), "0.00 0.50 C4 80")
+    # Nothing changed in the score.
+    assert_eq(Score.find(opened["score"]._key).source, PROGRESS_SOURCE)
+  end
 end

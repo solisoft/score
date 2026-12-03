@@ -6,6 +6,8 @@
 # is refused. Nothing changes in the score until the person applies it.
 
 const SCORE_ASSISTANT_SOURCE_LIMIT = 60000
+# The longest list of what an audio import heard, in characters.
+const SCORE_ASSISTANT_HEARD_LIMIT = 60000
 
 const SCORE_ASSISTANT_TASKS = {
   "chords": "Add chord symbols to the melody, the harmony moving at a pace that suits the tune, "
@@ -16,6 +18,14 @@ const SCORE_ASSISTANT_TASKS = {
   "improve": "Suggest improvements to this score (melody, harmony, voice leading, rhythm, dynamics, "
   + "articulations, phrasing) and apply the ones you are surest of. "
   + "In the explanation, name each change with its bar number.",
+  "audio": "A machine wrote this score from a recording. Correct what it got wrong about the rhythm (a beat "
+  + "halved or doubled, a wrong metre or upbeat, ragged ties, false short rests between notes that are held), "
+  + "which staff a note belongs to, spurious notes (a harmonic of a lower note, a doubled attack) and missing "
+  + "ones the recording supports. The players were slightly irregular: write the simple notation a musician "
+  + "would. Do not make music up, and do not quote a piece from memory: every note must be supported by what "
+  + "was heard. Keep the same staves, in the same order, every \\transposition, and the length of the "
+  + "recording: no bar repeated, added or dropped but for a metre or beat corrected, and as many bars in each "
+  + "staff. In the explanation, name what you changed, and what stays unsure.",
   "ask": "Do what the request asks with this score."
 }
 
@@ -27,7 +37,7 @@ You are a music arranger. Here is a score, in LilyPond, for the eui-score engrav
 ```
 
 {TASK}
-{REQUEST}
+{HEARD}{REQUEST}
 Answer with a short explanation for a musician, in the language of the request
 (English when there is none): what you did and why, in a few sentences or a
 short list. Then write the whole new score as one ```lilypond block. Keep the
@@ -39,6 +49,10 @@ a mark above the melody note it starts on, c'4^"Am7" (the editor reads them
 so), never as a \new ChordNames staff.
 """
 
+# What comes before the list of what an audio import heard.
+const SCORE_ASSISTANT_HEARD = "What the machine heard, in seconds, each note's confidence 35 to 120 (the score was "
++ "written from it, harmonics and doubled attacks included):"
+
 class ScoreAssistant
   static def actions
     SCORE_ASSISTANT_TASKS.keys
@@ -47,8 +61,9 @@ class ScoreAssistant
   # `action` done to `source` with `settings`: {"source", "explanation"} or
   # {"error"}. `progress(phase, text, thought)` is told as the answer comes
   # (AiClient.ask, #973), the second answer's too when the first is refused.
-  static def suggest(source, action, request, settings, progress = nil)
-    turns = ScoreAssistant.turns(source, action, request)
+  # `heard`: what the audio import heard, for "audio" (#1216).
+  static def suggest(source, action, request, settings, progress = nil, heard = nil)
+    turns = ScoreAssistant.turns(source, action, request, heard)
     first = ScoreAssistant.parsed(AiClient.ask(settings, turns, progress))
     return first unless first["error"].nil?
 
@@ -68,13 +83,16 @@ class ScoreAssistant
     second
   end
 
-  # The first message: the score, the task, the person's request.
-  static def turns(source, action, request)
+  # The first message: the score, the task, what was heard of it, the
+  # person's request.
+  static def turns(source, action, request, heard = nil)
+    list = heard.to_s.trim
+    notes = action != "audio" || list.blank? ? "" : "#{SCORE_ASSISTANT_HEARD}\n#{list}\n"
     asked = request.to_s.trim.blank? ? "" : "The request: #{request.to_s.trim}\n"
     text = SCORE_ASSISTANT_PROMPT.trim.replace("{SOURCE}", source.trim).replace(
       "{TASK}",
       SCORE_ASSISTANT_TASKS[action]
-    ).replace("{REQUEST}", asked)
+    ).replace("{HEARD}", notes).replace("{REQUEST}", asked)
     [{"role": "user", "text": text}]
   end
 

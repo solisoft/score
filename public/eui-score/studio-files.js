@@ -296,6 +296,8 @@ export function install(ctx) {
   const audioSubmit = audioDialog?.querySelector("[data-audio-import-go]");
   const audioFound = audioDialog?.querySelector("[data-audio-import-found]");
   const audioAgain = audioDialog?.querySelector("[data-audio-import-again]");
+  // The app's AI assistant, asked to correct the import (its page's own button: app/scores/show).
+  const audioCorrect = audioDialog?.querySelector("[data-audio-import-correct]");
   const audioTempos = [...(audioDialog?.querySelectorAll("[data-audio-tempo]") ?? [])];
   let pendingAudioFile = null;
   let audioBusy = false;
@@ -356,6 +358,7 @@ export function install(ctx) {
     }
     if (audioAgain) audioAgain.hidden = !entry;
     for (const button of audioTempos) button.hidden = !entry;
+    if (audioCorrect) audioCorrect.hidden = !entry;
     if (audioSubmit) {
       audioSubmit.textContent = entry ? audioSubmit.dataset.again : audioSubmit.dataset.go;
       audioSubmit.disabled = false;
@@ -402,6 +405,12 @@ export function install(ctx) {
       if (time.value === "auto" && [...time.options].some((option) => option.value === metre)) time.value = metre;
     });
   }
+
+  audioCorrect?.addEventListener("click", () => {
+    if (audioBusy) return;
+    closeAudioDialog();
+    root.querySelector('[data-ai-ask="audio"]')?.click();
+  });
 
   /** What an import wrote, said. */
   function audioSummary(name, result) {

@@ -2,6 +2,7 @@
 # answer, and the suggestions kept per person, on their own AI key (#396).
 
 const MELODY = "\\header { title = \"Tune\" }\n{ c'4 d' e' f' | g'1 }"
+const ASSISTANT_HEARD = "tempo found 120, metre found 4/4\nNOTES\n0.00 0.45 C5 80"
 
 # Someone with a key of their own unless `keyless`.
 def assistant_user(keyless = false)
@@ -34,11 +35,29 @@ describe("ScoreAssistant") do
         "chords",
         "harmonize",
         "improve",
+        "audio",
         "ask"
       ])
       assert_contains(ScoreAssistant.turns(MELODY, "harmonize", "")[0]["text"], "\\new PianoStaff")
       assert_contains(ScoreAssistant.turns(MELODY, "improve", nil)[0]["text"], "bar number")
       assert_not(ScoreAssistant.turns(MELODY, "improve", "  ")[0]["text"].includes?("The request:"))
+    end
+  end
+
+  describe("an audio import to correct") do
+    test("carries what was heard, between the task and the request") do
+      text = ScoreAssistant.turns(MELODY, "audio", "in three", ASSISTANT_HEARD)[0]["text"]
+      assert_contains(text, "from a recording")
+      assert_contains(text, "every \\transposition")
+      assert_contains(text, "doubled attacks included):\n#{ASSISTANT_HEARD}\nThe request: in three\n")
+      assert_not(text.includes?("{HEARD}"), "every placeholder filled")
+    end
+
+    test("goes without the list when there is none, and no other action carries one") do
+      alone = ScoreAssistant.turns(MELODY, "audio", "", "  ")[0]["text"]
+      assert_not(alone.includes?("What the machine heard"))
+      assert_not(alone.includes?("{HEARD}"))
+      assert_not(ScoreAssistant.turns(MELODY, "improve", "", ASSISTANT_HEARD)[0]["text"].includes?("C5 80"))
     end
   end
 
@@ -87,6 +106,39 @@ describe("ScoreSuggestion") do
     assert_not(stored.owned_by?(nil))
     assert_eq(ScoreSuggestion.left_today(user), SCORE_SUGGESTIONS_OWN_PER_DAY - 1)
     assert_eq(Score.find(score._key).source, MELODY, "the score itself unchanged")
+  end
+
+  test("what was heard is kept for an audio import alone, and dropped once there is an answer") do
+    user = assistant_user()
+    score = Score.start(user, MELODY)
+    audio = ScoreSuggestion.start(user, score, "audio", "", MELODY, " 0.00 0.45 C5 80 ")
+    assert_eq(ScoreSuggestion.find(audio._key).heard, "0.00 0.45 C5 80")
+    other = ScoreSuggestion.start(user, score, "improve", "", MELODY, "0.00 0.45 C5 80")
+    assert_null(ScoreSuggestion.find(other._key).heard)
+    stopped = ScoreSuggestion.find(audio._key)
+    stopped.created_at = DateTime.utc.to_unix - SCORE_AI_STUCK_SECONDS - 10
+    stopped.save
+    ScoreSuggestion.expire_stuck
+    stored = ScoreSuggestion.find(audio._key)
+    assert_eq(stored.state, "failed")
+    assert_null(stored.heard)
+  end
+
+  test("what was heard is dropped when the answer is an error too") do
+    user = assistant_user(true)
+    suggestion = ScoreSuggestion.create({
+      "user_id": user._key,
+      "score_id": "s",
+      "action": "audio",
+      "state": "working",
+      "original": "{ c'4 }",
+      "heard": "0.00 0.45 C5 80",
+      "created_at": DateTime.utc.to_unix
+    })
+    ScoreSuggestionJob.perform({"suggestion_id": suggestion._key})
+    stored = ScoreSuggestion.find(suggestion._key)
+    assert_eq(stored.state, "failed")
+    assert_null(stored.heard)
   end
 
   test("one's own key asks, on any account; without one, refused, nothing kept or queued") do

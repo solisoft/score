@@ -99,3 +99,32 @@ test("the dialog's fields as notesToScore takes them", () => {
   assert.equal(A.tempoTimes(50, 0.5), null);
   assert.equal(A.tempoTimes(130, 2), null);
 });
+
+test("what was heard, told: the notes, the strikes only when they are written", () => {
+  const text = A.heardText(entry());
+  assert.match(text, /^tempo found 120, metre found 4\/4\nNOTES/);
+  assert.match(text, /\n0\.00 0\.45 C5 80\n/);
+  assert.equal(text.split("\n").length, 2 + 64);
+  assert.doesNotMatch(text, /DRUM/);
+  assert.match(A.heardText(entry({ analysis: analysis(true) })), /DRUM STRIKES[^\n]*\n0\.00 kick\n0\.50 snare/);
+  assert.doesNotMatch(A.heardText(entry({ analysis: analysis(true), choices: { drums: "none" } })), /DRUM/);
+  assert.match(A.heardText(entry({ choices: { drums: "force" } })), /DRUM/);
+});
+
+test("what was heard of a long recording: its beginning, within the assistant's limit, and said so", () => {
+  const long = entry({ analysis: analysis(true) });
+  const text = A.heardText(long, 900);
+  assert.ok(text.length <= 900, `${text.length}`);
+  assert.match(text, /\(what comes after \d+ s is left out\)$/);
+  assert.match(text, /0\.00 0\.45 C5 80/);
+  assert.match(text, /DRUM STRIKES/);
+  assert.doesNotMatch(text, /\n7\.50 /);
+});
+
+test("the limit is the assistant's own", async () => {
+  const assistant = await readFile(new URL("app/services/score_assistant.sl", root), "utf8");
+  const said = Number(assistant.match(/SCORE_ASSISTANT_HEARD_LIMIT = (\d+)/)[1]);
+  const many = entry();
+  many.analysis.notes = Array.from({ length: 6000 }, (_, i) => ({ key: 60, startSec: i, endSec: i + 0.9, velocity: 80 }));
+  assert.ok(A.heardText(many).length <= said);
+});

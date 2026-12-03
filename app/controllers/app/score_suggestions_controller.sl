@@ -5,7 +5,7 @@
 # it is the editor's, on the person's say. Behind sign-in; a suggestion is
 # only its owner's.
 class AppScoreSuggestionsController < AppBaseController
-  # POST /app/scores/:id/suggestions — JSON {action, request, source}: 202 {id},
+  # POST /app/scores/:id/suggestions — JSON {action, request, source, heard}: 202 {id},
   # or an {error} (with the `link` that lifts it when it is the key)
   def create
     score = authorize(Score.find(params["id"]), "update")
@@ -14,6 +14,7 @@ class AppScoreSuggestionsController < AppBaseController
     action = body["action"].to_s
     request = body["request"].to_s
     source = body["source"].to_s.blank? ? score.source : body["source"].to_s
+    heard = body["heard"].to_s
     allowed = AiClient.refusal(user)
     return @_ai_refused(allowed) unless allowed.nil?
     return render_json({"error": "Choose what to ask."}, 422) unless ScoreAssistant.actions.includes?(action)
@@ -31,10 +32,14 @@ class AppScoreSuggestionsController < AppBaseController
     too_long = source.length > SCORE_ASSISTANT_SOURCE_LIMIT
     return render_json({"error": "This score is too long for the assistant."}, 422) if too_long
 
+    if heard.length > SCORE_ASSISTANT_HEARD_LIMIT
+      return render_json({"error": "What was heard is too long for the assistant."}, 422)
+    end
+
     refusal = ScoreSuggestion.refusal(user)
     return @_refusal_json(refusal) unless refusal.nil?
 
-    suggestion = ScoreSuggestion.start(user, score, action, request, source)
+    suggestion = ScoreSuggestion.start(user, score, action, request, source, heard)
     return @_refusal_json(suggestion) if type(suggestion) == "string"
 
     render_json(
