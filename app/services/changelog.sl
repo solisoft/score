@@ -13,6 +13,12 @@ class Changelog
       {"date": "2026-12-03", "entries": [
         {
           "area": "editor",
+          "title": "Audio import: bar lines placed by how the music ends",
+          "text": "When the music ends on a long note, its bars are placed to end there, so fewer pieces start on a "
+          + "pickup they do not have (#1219)."
+        },
+        {
+          "area": "editor",
           "title": "Audio import: slow music at its own tempo",
           "text": "Slow music is read less often twice as fast, with its notes written twice as long, and slow beats "
           + "are no longer cut into bars of two. A polka is still in two (#1218)."

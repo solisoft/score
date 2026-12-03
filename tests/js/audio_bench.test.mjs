@@ -9,7 +9,7 @@ import { PIECES, piece, analysisOf, measure, measureAll, written } from "./audio
 const { mean, pieces } = measureAll();
 
 /** What each measure must reach over the nine pieces, and the written ties it must not pass. */
-const FLOORS = { heard: 0.81, written: 0.8, voice: 0.85, length: 0.765, metre: 7, tempo: 8 };
+const FLOORS = { heard: 0.81, written: 0.8, voice: 0.85, length: 0.765, metre: 7, tempo: 8, bars: 7 };
 const MOST_TIES = 6;
 
 test("nine pieces, each with its notes and what was heard of them", () => {
@@ -42,6 +42,8 @@ test("the bench sees what is wrong: notes missed, a semitone off, or late", () =
   assert.ok(measure(half).heard < right.heard - 0.2 && measure(half).written < right.written - 0.2);
   assert.equal(measure({ ...p, metre: [5, 4], bpm: p.bpm * 2 }).metre, false);
   assert.equal(measure({ ...p, bpm: p.bpm * 2 }).tempo, false);
+  assert.equal(right.bars, true);
+  assert.equal(measure({ ...p, truth: p.truth.map((t) => ({ ...t, beat: t.beat + 1 })) }).bars, false);
 });
 
 test("a written score is read back as its notes, in beats, a staff at a time, drums left out", () => {

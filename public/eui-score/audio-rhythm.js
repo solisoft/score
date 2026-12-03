@@ -250,17 +250,30 @@ function likeness(strength, lag) {
   return a && b ? dot / Math.sqrt(a * b) : 0;
 }
 
+/** The beat a long last note begins on, where the music ends; -1 when it has none, cut short or let go. */
+function endOf(notes, beats, period) {
+  const start = Math.max(...notes.map((n) => n.startSec));
+  const length = Math.max(...notes.filter((n) => n.startSec > start - 0.12).map((n) => n.endSec - n.startSec));
+  if (!(length >= 2 * period)) return -1;
+  const at = beats.reduce((best, b, k) => (Math.abs(b - start) < Math.abs(beats[best] - start) ? k : best), 0);
+  return Math.abs(beats[at] - start) < 0.16 * period ? at : -1;
+}
+
 /** A beat longer than this, in seconds, is slow. */
 const SLOW = 0.75;
 
-/** Beats to a bar (2, 3 or 4) and the first bar's first beat, from what the beats carry. */
-export function findMetre(strength, only = 0, slow = false) {
+/**
+ * Beats to a bar (2, 3 or 4) and the first bar's first beat, from what the
+ * beats carry. `slow`: the beats are; `last`: the beat the music ends on.
+ */
+export function findMetre(strength, only = 0, { slow = false, last = -1 } = {}) {
   // The last beats, after the music, say nothing.
   const heard = strength.slice(0, strength.findLastIndex((v) => v > 0) + 1);
   const n = heard.length;
   const mean = heard.reduce((a, b) => a + b, 0) / (n || 1);
   const spread = Math.sqrt(heard.reduce((a, b) => a + (b - mean) ** 2, 0) / (n || 1)) || 1;
   let best = { bar: only || 4, first: 0, score: -Infinity };
+  const starts = [];
   for (const bar of only ? [only] : [4, 3, 2]) {
     if (n < bar + 1) continue;
     for (let first = 0; first < bar; first++) {
@@ -273,10 +286,14 @@ export function findMetre(strength, only = 0, slow = false) {
       // Four to a bar is the commonest; two, half of it, only where four does not fit, and hardly ever of slow beats.
       const usual = bar === 4 ? 1.1 : bar === 3 ? 0 : slow ? -1.5 : -0.5;
       const score = sure + 1.6 * alike + usual - 0.25 * first;
+      starts.push({ bar, first, score });
       if (score > best.score) best = { bar, first, score };
     }
   }
-  return best;
+  // Which beat of the bar is its first: music ends on one. How many beats it has is not said by that.
+  if (last < 0) return best;
+  const ends = (s) => s.score + (last >= s.first && (last - s.first) % s.bar === 0 ? 1.5 : 0);
+  return starts.filter((s) => s.bar === best.bar).reduce((a, b) => (ends(b) > ends(a) ? b : a), best);
 }
 
 /**
@@ -297,7 +314,7 @@ export function findRhythm(notes, hits = [], { bpm = 0, time = null } = {}) {
   const asked = time ? (compound ? time[0] / 3 : time[0]) : 0;
   const gaps = beats.slice(1).map((b, k) => b - beats[k]).sort((a, b) => a - b);
   const period = gaps[gaps.length >> 1] || 0.6;
-  const metre = findMetre(strengths(notes, hits, beats), asked, !compound && period > SLOW);
+  const metre = findMetre(strengths(notes, hits, beats), asked, { slow: !compound && period > SLOW, last: endOf(notes, beats, period) });
   // The quarter's tempo: what the score says at its head.
   const quarter = (60 / period) * (unit / (M.WHOLE / 4));
   return {

@@ -146,7 +146,7 @@ test("a polka is in two; two slow beats, dotted or not, are told apart", () => {
   // Every second beat a little heavier: two to a bar of quick beats, four of slow ones.
   const beats = Array.from({ length: 24 }, (_, k) => (k % 2 ? 1 : 2) + 0.4 * Math.sin(k * 7));
   assert.equal(R.findMetre(beats).bar, 2);
-  assert.equal(R.findMetre(beats, 0, true).bar, 4);
+  assert.equal(R.findMetre(beats, 0, { slow: true }).bar, 4);
 });
 
 test("a note after the beat that lasts does not make the next beat's harmony", () => {
@@ -155,4 +155,26 @@ test("a note after the beat that lasts does not make the next beat's harmony", (
     return [...[0, 1, 2].flatMap((q) => root.map((key) => [b * 3 + q, 1, key, 70])), [b * 3 + 1.5, 1.9, 73, 110], [b * 3 + 1.5, 1.9, 78, 110]];
   }).flat();
   assert.deepEqual(R.findRhythm(play(list, 110)).time, [3, 4]);
+});
+
+test("music that ends on a long note starts its bars where that note falls; cut short, it says nothing", () => {
+  const beats = (heavy) => Array.from({ length: 24 }, (_, k) => (k % 4 === 2 ? heavy : 1) + 0.4 * Math.sin(k * 7));
+  // Bars that hardly start anywhere give way to the end; those that clearly do, do not.
+  assert.equal(R.findMetre(beats(1.1), 4).first, 2);
+  assert.equal(R.findMetre(beats(1.1), 4, { last: 20 }).first, 0);
+  assert.equal(R.findMetre(beats(1.5), 4, { last: 20 }).first, 2);
+  // How many beats a bar has is not said by how the music ends.
+  const three = Array.from({ length: 24 }, (_, k) => (k % 3 ? 1 : 1.3) + 0.5 * Math.sin(k * 7));
+  assert.equal(R.findMetre(three).bar, 3);
+  assert.equal(R.findMetre(three, 0, { last: 20 }).bar, 3);
+  // An even tune, then a last note on beat `at` that lasts `length`.
+  const start = (at, length, step) => {
+    const tune = Array.from({ length: Math.floor(at) }, (_, i) => [i, 1, 60 + ((i * step) % 12), 80]);
+    const r = R.findRhythm(play([...tune, [at, length, 67, 80]], 100), [], { time: [4, 4], bpm: 100 });
+    return r.pickup / r.unit;
+  };
+  for (const at of [20, 21, 22, 23]) assert.equal(start(at, 3, 7), at % 4, `a long last note on beat ${at}`);
+  // Under two beats long, or between two beats, it is no end.
+  assert.equal(start(20, 1.5, 7), 2);
+  assert.equal(start(22.5, 3, 5), 1);
 });

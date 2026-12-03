@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 const web = new URL("../../public/eui-score/", import.meta.url);
 const DIR = new URL("fixtures/audio-bench/", import.meta.url);
 const A = await import(new URL("audio-import.js", web).href);
+const { findRhythm } = await import(new URL("audio-rhythm.js", web).href);
 const { parseMidi } = await import(new URL("midi-import.js", web).href);
 const engine = await import(new URL("eui_score_web.js", web).href);
 await engine.default({ module_or_path: readFileSync(new URL("eui_score_web_bg.wasm", web)) });
@@ -84,11 +85,37 @@ export function written(source) {
 const SCALES = [1, 0.5, 2, 2 / 3, 1.5, 0.75, 4 / 3];
 
 /**
+ * How well the bar lines found fall on the true ones, in seconds: 1 when
+ * all do. A beat's time is read between the starts of the notes around it.
+ */
+export function barLines(p, rhythm) {
+  const starts = new Map();
+  for (const t of p.truth) starts.set(t.beat, Math.min(starts.get(t.beat) ?? Infinity, t.start));
+  const known = [...starts].sort((a, b) => a[0] - b[0]);
+  const bar = (p.metre[0] * 4) / p.metre[1];
+  const truth = [];
+  for (let beat = Math.ceil(known[0][0] / bar) * bar; beat <= known.at(-1)[0] + 0.01; beat += bar) {
+    let i = 0;
+    while (i + 2 < known.length && known[i + 1][0] <= beat) i++;
+    const [x, y] = [known[i], known[i + 1]];
+    truth.push(x[1] + ((beat - x[0]) * (y[1] - x[1])) / (y[0] - x[0]));
+  }
+  const beats = rhythm.time[0] / (rhythm.compound ? 3 : 1);
+  const found = [];
+  for (let k = Math.round(rhythm.pickup / rhythm.unit); k < rhythm.beats.length; k += beats) {
+    if (rhythm.beats[k] <= truth.at(-1) + 0.3) found.push(rhythm.beats[k]);
+  }
+  const right = truth.filter((t) => found.some((f) => Math.abs(f - t) < 0.12)).length;
+  return (2 * right) / (truth.length + found.length || 1);
+}
+
+/**
  * What the import makes of `p`:
  * `heard`, the notes heard (pitch, and start within 150 ms); `written`, the
  * notes of the score (pitch, and place within an eighth of a beat); among
  * these, `voice`, on their own staff, and `length`, with their value; whether
- * the `metre` and the `tempo` are right, and the score's `ties`.
+ * the `metre` and the `tempo` are right, whether its `bars` start where they
+ * do, and the score's `ties`.
  */
 export function measure(p) {
   const analysis = analysisOf(p);
@@ -119,6 +146,7 @@ export function measure(p) {
     length: share(best.pairs.filter(([n, t]) => Math.abs(n.beats * best.scale - t.beats) <= 0.26).length),
     metre: result.time.join("/") === p.metre.join("/"),
     tempo: Math.abs(result.bpm / p.bpm - 1) < 0.08,
+    bars: barLines(p, findRhythm(analysis.notes, analysis.hits)) > 0.8,
     ties: (result.source.match(/~/g) ?? []).length,
   };
 }
@@ -129,15 +157,15 @@ export function measureAll() {
   const all = Object.values(pieces);
   const mean = Object.fromEntries(["heard", "written", "voice", "length", "ties"].map((key) => [key, all.reduce((sum, m) => sum + m[key], 0) / all.length]));
   const count = (key) => all.filter((m) => m[key]).length;
-  return { pieces, mean: { ...mean, metre: count("metre"), tempo: count("tempo") } };
+  return { pieces, mean: { ...mean, metre: count("metre"), tempo: count("tempo"), bars: count("bars") } };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { pieces, mean } = measureAll();
   const two = (v) => v.toFixed(3).padStart(7);
-  console.log(`${"".padEnd(18)}  heard written  voice length metre tempo  ties`);
+  console.log(`${"".padEnd(18)}  heard written  voice length metre tempo  bars  ties`);
   for (const [name, m] of Object.entries(pieces)) {
-    console.log(`${name.padEnd(18)}${two(m.heard)}${two(m.written)}${two(m.voice)}${two(m.length)}  ${m.metre ? "ok " : "-- "}   ${m.tempo ? "ok " : "-- "} ${String(m.ties).padStart(4)}`);
+    console.log(`${name.padEnd(18)}${two(m.heard)}${two(m.written)}${two(m.voice)}${two(m.length)}  ${m.metre ? "ok " : "-- "}   ${m.tempo ? "ok " : "-- "}  ${m.bars ? "ok " : "-- "} ${String(m.ties).padStart(4)}`);
   }
-  console.log(`${"mean".padEnd(18)}${two(mean.heard)}${two(mean.written)}${two(mean.voice)}${two(mean.length)}  ${mean.metre}/${PIECES.length}   ${mean.tempo}/${PIECES.length} ${mean.ties.toFixed(1).padStart(4)}`);
+  console.log(`${"mean".padEnd(18)}${two(mean.heard)}${two(mean.written)}${two(mean.voice)}${two(mean.length)}  ${mean.metre}/${PIECES.length}   ${mean.tempo}/${PIECES.length}   ${mean.bars}/${PIECES.length} ${mean.ties.toFixed(1).padStart(4)}`);
 }
