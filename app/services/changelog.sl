@@ -13,6 +13,14 @@ class Changelog
       {"date": "2026-12-03", "entries": [
         {
           "area": "editor",
+          "title": "Audio import: a note too many no longer upsets the voices",
+          "text": "Asked for a choir, a quartet, winds or parts, File ▸ Import audio… shares the notes among the "
+          + "voices. One note too many, often a harmonic of another, moved the other voices by one: it is now "
+          + "set aside, and left out when it is faint (#1207). A voice over a piano or a band stays a tune of its "
+          + "own."
+        },
+        {
+          "area": "editor",
           "title": "Audio import: choirs and slow strings start together",
           "text": "The notes of a choir, of slow strings or of an organ begin softly: File ▸ Import audio… heard "
           + "each of them late and unevenly. They are now found by what sounds between two changes of harmony "

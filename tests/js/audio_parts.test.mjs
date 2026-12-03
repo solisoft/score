@@ -42,6 +42,42 @@ test("four voices go on each where it was, the highest first", () => {
   });
 });
 
+test("a faint note too many moves no voice: it goes with its neighbour, and is left out of a choir's parts", () => {
+  const odd = [0, 2, 4, 6].map((b) => ({ key: CHORALE[b][1] + 19, startSec: b * 0.6, endSec: b * 0.6 + 0.3, velocity: 50 }));
+  const voices = P.splitVoices([...choir(), ...odd], 4);
+  voices.forEach((voice, v) => assert.deepEqual(voice.filter((n) => n.velocity === 80).map((n) => n.key), CHORALE.map((c) => c[v])));
+  assert.equal(voices.flat().length, 36, "none lost");
+  const { parts } = P.partsOf([...choir(), ...odd], [], "satb", splitPianoHands);
+  assert.equal(parts.flatMap((p) => p.notes).length, 32);
+  // As loud as the others, it is a note.
+  const loud = odd.map((n) => ({ ...n, velocity: 82 }));
+  assert.equal(P.partsOf([...choir(), ...loud], [], "satb", splitPianoHands).parts.flatMap((p) => p.notes).length, 36);
+});
+
+test("a faint note begun alone stays, and a missed one leaves the other voices where they are", () => {
+  const some = choir().filter((n) => !(n.voice === 1 && [2, 5].includes(Math.round(n.startSec / 0.6))));
+  some.push({ key: 69, startSec: 5.4, endSec: 5.9, velocity: 40 });
+  const { parts } = P.partsOf(some, [], "satb", splitPianoHands);
+  assert.equal(parts.flatMap((p) => p.notes).length, 31);
+  for (const v of [0, 2, 3]) assert.deepEqual(parts[v].notes.filter((n) => n.velocity === 80).map((n) => n.key), CHORALE.map((c) => c[v]));
+});
+
+test("a tune is kept alone: what is set aside goes under it", () => {
+  const odd = CHORALE.map((c, b) => ({ key: c[0] + 7, startSec: b * 0.6, endSec: b * 0.6 + 0.3, velocity: 50 }));
+  const all = [...choir(), ...odd];
+  const [tune] = P.splitVoices(all, 4, null, { tune: true });
+  assert.equal(new Set(tune.map((n) => n.startSec)).size, tune.length, "one at a time");
+  assert.deepEqual(tune.map((n) => n.key), CHORALE.map((c) => c[0]));
+  assert.equal(P.splitVoices(all, 4, null, { tune: true }).flat().length, all.length);
+});
+
+test("thick and long music is shared in good time", () => {
+  const many = Array.from({ length: 2400 }, (_, i) => ({ key: 40 + ((i * 37) % 45), startSec: Math.floor(i / 8) * 0.12, endSec: Math.floor(i / 8) * 0.12 + 0.3, velocity: 60 + ((i * 13) % 50) }));
+  const began = performance.now();
+  assert.equal(P.splitVoices(many, 5).flat().length, 2400);
+  assert.ok(performance.now() - began < 8000);
+});
+
 test("every note goes to one voice, none lost, with more notes than voices too", () => {
   for (const n of [1, 2, 3, 4, 5]) {
     const all = P.splitVoices(choir(), n).flat();

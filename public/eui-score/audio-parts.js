@@ -94,12 +94,17 @@ export function polyphony(notes) {
   return Array.from(time, (v) => (v ?? 0) / total);
 }
 
-/** Notes struck together, within 50 ms, in order. */
+/** Notes begun within this of one another are begun together, in seconds. */
+const TOGETHER = 0.05;
+/** A note this much under the loudness of the middle one is faint. */
+const FAINT = 8;
+
+/** Notes begun together, in order. */
 function clusters(notes) {
   const out = [];
   for (const n of [...notes].sort((a, b) => a.startSec - b.startSec || b.key - a.key)) {
     const last = out[out.length - 1];
-    if (last && n.startSec - last.at <= 0.05) last.notes.push(n);
+    if (last && n.startSec - last.at <= TOGETHER) last.notes.push(n);
     else out.push({ at: n.startSec, notes: [n] });
   }
   for (const c of out) c.notes.sort((a, b) => b.key - a.key);
@@ -122,13 +127,35 @@ function choices(n, k) {
   return out;
 }
 
+/** How many readings are kept as it goes. */
+const BEAM = 48;
+/** What it costs to leave a note that is as loud as the others to no voice of its own. */
+const ODD = 22;
+
+/**
+ * The ways to share `m` notes, the highest first, among `n` voices, in order:
+ * each a list of [note, voice]. A note may be left out, one more than there
+ * must be; of many more notes than voices, only the highest are looked at.
+ */
+function sharings(m, n) {
+  const most = Math.min(m, n);
+  if (m > n + 3) return [Array.from({ length: n }, (_, i) => [i, i])];
+  const out = [];
+  for (const k of [most, most - 1]) {
+    if (k < 1) continue;
+    for (const some of choices(m, k)) for (const voices of choices(n, k)) out.push(some.map((i, j) => [i, voices[j]]));
+  }
+  return out;
+}
+
 /**
  * The notes shared among `n` voices, the highest first. A voice leaps little,
  * sounds one note at a time, and keeps its place among the others; `targets`
  * are the keys each is at home on (else spread over the notes' own range).
- * The best of many readings kept as it goes (a beam).
+ * A note too many, a faint one above all, goes with its neighbour's voice and
+ * moves no other — but for `tune`, the highest voice kept alone. The best of many readings kept as it goes (a beam).
  */
-export function splitVoices(notes, n, targets = null) {
+export function splitVoices(notes, n, targets = null, { tune = false } = {}) {
   if (n <= 1) return [[...notes]];
   const keys = notes.map((x) => x.key).sort((a, b) => b - a);
   // At home: where the fullest chords have it, or an even share of the keys.
@@ -137,19 +164,31 @@ export function splitVoices(notes, n, targets = null) {
     if (full.length >= 4) return full.reduce((sum, c) => sum + c.notes[Math.min(v, c.notes.length - 1)].key, 0) / full.length;
     return keys[Math.min(keys.length - 1, Math.floor(((v + 0.5) / n) * keys.length))] ?? 60;
   });
+  const sorted = notes.map((x) => x.velocity ?? 80).sort((a, b) => a - b);
+  const usual = sorted[sorted.length >> 1] ?? 80;
+  const ways = new Map();
   let beam = [{ cost: 0, last: home.map((key) => ({ key, end: -9 })), given: null }];
   for (const c of clusters(notes)) {
-    // A note too many for the voices goes with its neighbour's voice, as a chord's.
     const group = c.notes;
-    const next = [];
-    const ways = group.length <= n ? choices(n, group.length) 
-      // The top voice, the tune, stays alone: the notes too many go under it.
-      : [group.map((_, i) => (i === 0 ? 0 : 1 + Math.floor(((i - 1) * (n - 1)) / (group.length - 1))))];
+    if (!ways.has(group.length)) ways.set(group.length, sharings(group.length, n));
+    // A note no voice takes is an odd one, a harmonic as a rule: the fainter, the likelier.
+    const aside = group.map((x) => Math.max(1, ODD - 0.4 * Math.max(0, usual - (x.velocity ?? 80))));
+    const asideAll = aside.reduce((a, b) => a + b, 0);
+    let next = [];
+    // What the reading that would be kept last costs: past it, a way is not looked at further.
+    let most = Infinity;
+    const keep = () => {
+      next.sort((a, b) => a.cost - b.cost);
+      next = next.slice(0, BEAM);
+      if (next.length === BEAM) most = next[BEAM - 1].cost;
+    };
     for (const state of beam) {
-      for (const way of ways) {
-        let cost = state.cost;
+      for (const way of ways.get(group.length)) {
+        let cost = state.cost + asideAll;
+        for (const [i] of way) cost -= aside[i];
         const last = state.last.slice();
-        way.forEach((v, i) => {
+        for (const [i, v] of way) {
+          if (cost >= most) break;
           const note = group[i];
           const before = state.last[v];
           const gap = note.startSec - before.end;
@@ -160,18 +199,39 @@ export function splitVoices(notes, n, targets = null) {
           // One note at a time: what still sounds is cut, at a price.
           if (gap < -0.12) cost += 5 + 8 * Math.min(1, -gap);
           last[v] = { key: note.key, end: Math.max(note.endSec, note.startSec + 0.08) };
-        });
+        }
         // Voices do not cross while they both sound.
         for (let v = 0; v + 1 < n; v++) if (last[v].key < last[v + 1].key && last[v].end > c.at && last[v + 1].end > c.at) cost += 3;
+        if (cost >= most) continue;
         next.push({ cost, last, given: { way, group, before: state.given } });
+        if (next.length >= 8 * BEAM) keep();
       }
     }
-    next.sort((a, b) => a.cost - b.cost);
-    beam = next.slice(0, 48);
+    keep();
+    beam = next;
   }
   const out = Array.from({ length: n }, () => []);
-  for (let g = beam[0].given; g; g = g.before) g.way.forEach((v, i) => out[v].push(g.group[i]));
+  for (let g = beam[0].given; g; g = g.before) {
+    const { way, group } = g;
+    group.forEach((note, i) => {
+      // One set aside is written with the voice nearest it, as a chord's.
+      const own = way.find(([k]) => k === i) ?? way.reduce((near, w) => (Math.abs(group[w[0]].key - note.key) < Math.abs(group[near[0]].key - note.key) ? w : near));
+      const set = !way.some(([k]) => k === i);
+      out[set && tune ? Math.max(1, own[1]) : own[1]].push(note);
+    });
+  }
   return out.map((voice) => voice.sort((a, b) => a.startSec - b.startSec || a.key - b.key));
+}
+
+/**
+ * The voices without what they do not sing: of two notes begun together in one
+ * voice, the fainter, when it is faint among all the notes, is a harmonic.
+ */
+function withoutFaint(voices) {
+  const sorted = voices.flat().map((n) => n.velocity ?? 80).sort((a, b) => a - b);
+  const faint = (sorted[sorted.length >> 1] ?? 80) - FAINT;
+  return voices.map((voice) => voice.filter((n) => (n.velocity ?? 80) >= faint
+    || !voice.some((m) => m !== n && Math.abs(m.startSec - n.startSec) <= TOGETHER && (m.velocity ?? 80) > (n.velocity ?? 80))));
 }
 
 /** The lowest line: of the notes under `under`, the one a bass would play at each moment. */
@@ -242,11 +302,11 @@ export function partsOf(notes, hits, layout, splitHands, splitPoint = 60) {
   let parts;
   if (FORMATIONS[kind]) {
     const people = FORMATIONS[kind];
-    parts = splitVoices(notes, people.length, people.map((p) => p[4])).map((voice, i) => ({ name: people[i][0], short: people[i][1], instrument: people[i][2], clef: people[i][3], sung: people[i][2] === SUNG, notes: voice }));
+    parts = withoutFaint(splitVoices(notes, people.length, people.map((p) => p[4]))).map((voice, i) => ({ name: people[i][0], short: people[i][1], instrument: people[i][2], clef: people[i][3], sung: people[i][2] === SUNG, notes: voice }));
   } else if (kind === "voices") {
-    parts = splitVoices(notes, Math.max(2, Math.min(5, found.voices))).map((voice, i) => numbered(voice, i, held));
+    parts = withoutFaint(splitVoices(notes, Math.max(2, Math.min(5, found.voices)))).map((voice, i) => numbered(voice, i, held));
   } else if (kind === "melody-piano") {
-    const [melody, ...rest] = splitVoices(notes, 4);
+    const [melody, ...rest] = splitVoices(notes, 4, null, { tune: true });
     parts = [{ name: "Voice", short: "V.", instrument: SUNG, clef: "treble", sung: true, notes: melody }, ...pianoOf(rest.flat(), splitHands, ["Piano", "Pno."])];
   } else if (kind === "band") {
     const bass = bassLine(notes, 52);
@@ -256,7 +316,7 @@ export function partsOf(notes, hits, layout, splitHands, splitPoint = 60) {
     const thump = (n) => n.key < 48 && n.endSec - n.startSec < 0.2 && kicks.some((h) => Math.abs(h.startSec - n.startSec) < 0.05);
     const under = notes.filter((n) => !low.has(n) && n.key < 48 && !thump(n));
     const rest = notes.filter((n) => !low.has(n) && n.key >= 48);
-    const [melody, ...others] = splitVoices(rest, 3);
+    const [melody, ...others] = splitVoices(rest, 3, null, { tune: true });
     parts = [
       { name: "Voice", short: "V.", instrument: SUNG, clef: "treble", sung: true, notes: melody },
       { name: "Guitar", short: "Gtr.", instrument: "acoustic guitar (steel)", clef: "treble_8", notes: [...others.flat(), ...under] },
