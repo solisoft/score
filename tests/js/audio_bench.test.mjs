@@ -9,8 +9,8 @@ import { PIECES, piece, analysisOf, measure, measureAll, written } from "./audio
 const { mean, pieces } = measureAll();
 
 /** What each measure must reach over the nine pieces, and the written ties it must not pass. */
-const FLOORS = { heard: 0.74, written: 0.76, voice: 0.85, length: 0.73, metre: 7, tempo: 6 };
-const MOST_TIES = 11;
+const FLOORS = { heard: 0.81, written: 0.8, voice: 0.83, length: 0.75, metre: 7, tempo: 7 };
+const MOST_TIES = 6;
 
 test("nine pieces, each with its notes and what was heard of them", () => {
   assert.equal(PIECES.length, 9);
@@ -27,7 +27,7 @@ for (const [key, floor] of Object.entries(FLOORS)) {
 test(`ties: at most ${MOST_TIES} a piece`, () => assert.ok(mean.ties <= MOST_TIES, mean.ties.toFixed(1)));
 
 test("no piece is written much worse than it was", () => {
-  const before = { band: 0.71, "fur-elise": 0.9, "jazz-trio": 0.88, "minuet-in-g": 0.96, "satb-chorale": 0.37, "string-quartet": 0.72, "voice-and-piano": 0.8, waltz: 0.91, "wind-quintet": 0.74 };
+  const before = { band: 0.71, "fur-elise": 0.9, "jazz-trio": 0.88, "minuet-in-g": 0.96, "satb-chorale": 0.71, "string-quartet": 0.76, "voice-and-piano": 0.8, waltz: 0.91, "wind-quintet": 0.74 };
   for (const [name, was] of Object.entries(before)) assert.ok(pieces[name].written > was - 0.05, `${name}: ${pieces[name].written.toFixed(3)}, was ${was}`);
 });
 

@@ -38,8 +38,7 @@ export function piece(name) {
 
 /** What the import hears in `p`, as analysePcm answers it (without what only the sound tells). */
 export function analysisOf(p) {
-  const notes = A.cleanNotes(A.framesToNotes(p.frames, p.onsets, { onsetThreshold: 0.6 }), p.onsets);
-  return { notes, hits: p.hits, kit: p.kit, warnings: [] };
+  return { notes: A.hearNotes(p.frames, p.onsets), hits: p.hits, kit: p.kit, warnings: [] };
 }
 
 /** How many of `truth` are in `found`, each once, within `far` of one another by `at`. */

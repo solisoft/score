@@ -11,12 +11,14 @@
  "audio-export.js": [
   "words.js"
  ],
+ "audio-held.js": [],
  "audio-import.js": [
   "score-model.js",
   "words.js",
   "audio-rhythm.js",
   "audio-drums.js",
-  "audio-parts.js"
+  "audio-parts.js",
+  "audio-held.js"
  ],
  "audio-listen.js": [],
  "audio-parts.js": [

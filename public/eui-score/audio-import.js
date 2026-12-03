@@ -10,6 +10,7 @@
 //   estimateBpm(notes)                  → estimated quarter-note BPM (60–180), from the attacks alone
 //   estimateKey(notes)                  → estimated key signature in fifths (−5..+6)
 //   cleanNotes(notes, onsets)           → the notes, pieces joined, harmonics left out
+//   hearNotes(frames, onsets, opts)     → framesToNotes, cleaned; held notes found otherwise (audio-held.js)
 //   notesToScore(notes, opts)           → { source, score, warnings, bpm, key, time, kind, noteCount }
 //   analysePcm(pcm, sampleRate, opts)   → Promise<{ notes, hits, kit, warnings }>, what is heard
 //   scoreOf(analysis, opts)             → its score, as notesToScore's, with no listening
@@ -25,6 +26,7 @@ const { tr } = await import(`./words.js${V}`);
 const R = await import(`./audio-rhythm.js${V}`);
 const D = await import(`./audio-drums.js${V}`);
 const P = await import(`./audio-parts.js${V}`);
+const H = await import(`./audio-held.js${V}`);
 
 /** Basic Pitch's fixed model geometry (Spotify ICASSP 2022, nmp.onnx). */
 export const AUDIO_SAMPLE_RATE = 22050;
@@ -283,6 +285,11 @@ export function framesToNotes(
   return notes;
 }
 
+/** The frame at `seconds`, frameSeconds taken back. */
+function frameOf(seconds) {
+  return Math.round(seconds * ANNOTATIONS_FPS * (1 + (WINDOW_DRIFT * ANNOTATIONS_FPS) / KEPT_FRAMES));
+}
+
 /**
  * The notes without what is not one: a note cut in pieces (no new onset where
  * it starts again) is one note, and a weak note sounding on another's
@@ -290,8 +297,8 @@ export function framesToNotes(
  */
 export function cleanNotes(notes, onsets, { gap = 0.2, onset = 0.6, ghost = 0.55 } = {}) {
   const struck = (n) => {
-    // The note's frame, its drift taken back; some frames around it, to be sure.
-    const f = Math.round(n.startSec * ANNOTATIONS_FPS * (1 + (WINDOW_DRIFT * ANNOTATIONS_FPS) / KEPT_FRAMES));
+    // Some frames around the note's, to be sure.
+    const f = frameOf(n.startSec);
     let most = 0;
     for (let k = f - 4; k <= f + 4; k++) most = Math.max(most, onsets[k]?.[n.key - MIDI_OFFSET] ?? 0);
     return most;
@@ -312,11 +319,26 @@ export function cleanNotes(notes, onsets, { gap = 0.2, onset = 0.6, ghost = 0.55
       }
     }
   }
+  return withoutGhosts(joined, ghost);
+}
+
+/** The notes but the weak ones that are another's harmonics, in order. */
+function withoutGhosts(notes, ghost = 0.55) {
   const HARMONICS = new Set([12, 19, 24, 28, 31]);
-  return joined
-    .filter((n) => !joined.some((m) => m !== n && HARMONICS.has(n.key - m.key) && m.startSec < n.startSec + 0.06
+  return notes
+    .filter((n) => !notes.some((m) => m !== n && HARMONICS.has(n.key - m.key) && m.startSec < n.startSec + 0.06
       && m.endSec > Math.min(n.endSec, n.startSec + 0.15) && n.velocity - 35 < ghost * (m.velocity - 35)))
     .sort((a, b) => a.startSec - b.startSec || a.key - b.key);
+}
+
+/**
+ * The notes of what Basic Pitch heard (its `frames` and `onsets`): those of a
+ * choir or of slow strings, which begin softly, found by what sounds.
+ */
+export function hearNotes(frames, onsets, opts = {}) {
+  const clear = cleanNotes(framesToNotes(frames, onsets, { onsetThreshold: 0.6, ...opts }), onsets);
+  const notes = H.heldNotes(clear, frames, onsets, { frameOf, frameSeconds });
+  return notes === clear ? clear : withoutGhosts(notes);
 }
 
 // ---- Musical inference (tempo, key, piano hands) ----------------------------------
@@ -694,8 +716,7 @@ export async function analysePcm(channels, sampleRate, opts = {}) {
 
   const frames = unwrapOutput(noteWindows, pcm.length);
   const onsets = unwrapOutput(onsetWindows, pcm.length);
-  const heard = cleanNotes(framesToNotes(frames, onsets, { onsetThreshold: 0.6, ...opts }), onsets);
-  const notes = P.soundsOf(heard, pcm);
+  const notes = P.soundsOf(hearNotes(frames, onsets, opts), pcm);
   onProgress(0.75, "drums");
   const spectrum = await D.splitSpectrum(pcm, (part) => onProgress(0.75 + 0.2 * part, "drums"));
   // Every strike that may be a drum's, and whether there is a kit: drums may be asked for after.
