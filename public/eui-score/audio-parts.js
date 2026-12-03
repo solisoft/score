@@ -290,7 +290,7 @@ function pianoOf(notes, splitHands, names = ["", ""]) {
 
 /**
  * The parts of `notes` and `hits` laid out as `layout` says: a formation's
- * name, "piano", "melody-piano", "band", "single", "voices-2"…"voices-5", or
+ * name, "satb-2" (a choir on two staves, two voices each), "piano", "melody-piano", "band", "single", "voices-2"…"voices-5", or
  * "auto" (`chooseLayout`). `splitHands` shares a piano's notes at `splitPoint`.
  * Answers `{ kind, parts }`; an empty part is left out.
  */
@@ -300,7 +300,13 @@ export function partsOf(notes, hits, layout, splitHands, splitPoint = 60) {
   const drums = hits.length ? [{ name: "Drum kit", short: "Dr.", instrument: "", clef: "percussion", drums: true, notes: hits }] : [];
   const held = struckShare(notes) < 0.6;
   let parts;
-  if (FORMATIONS[kind]) {
+  if (kind === "satb-2") {
+    const [soprano, alto, tenor, bass] = withoutFaint(splitVoices(notes, 4, FORMATIONS.satb.map((p) => p[4])));
+    const staff = (name, short, clef, upper, lower) => (upper.length || lower.length
+      ? [{ name, short, instrument: SUNG, clef, sung: true, notes: upper, shared: true }, { name, short, instrument: SUNG, clef, sung: true, notes: lower, voice: 2 }]
+      : []);
+    parts = [...staff("Soprano, Alto", "S. A.", "treble", soprano, alto), ...staff("Tenor, Bass", "T. B.", "bass", tenor, bass)];
+  } else if (FORMATIONS[kind]) {
     const people = FORMATIONS[kind];
     parts = withoutFaint(splitVoices(notes, people.length, people.map((p) => p[4]))).map((voice, i) => ({ name: people[i][0], short: people[i][1], instrument: people[i][2], clef: people[i][3], sung: people[i][2] === SUNG, notes: voice }));
   } else if (kind === "voices") {
@@ -328,5 +334,5 @@ export function partsOf(notes, hits, layout, splitHands, splitPoint = 60) {
     parts = pianoOf(notes, splitHands);
   }
   const all = [...parts, ...drums];
-  return { kind, parts: all.filter((p, i) => p.notes.length || p.brace || all[i - 1]?.brace) };
+  return { kind, parts: all.filter((p, i) => p.notes.length || p.brace || all[i - 1]?.brace || p.shared || p.voice) };
 }

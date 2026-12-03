@@ -1311,6 +1311,7 @@
             <option value="melody-piano"><%= t("app.editor.import_audio_layout_melody_piano") %></option>
             <option value="band"><%= t("app.editor.import_audio_layout_band") %></option>
             <option value="satb"><%= t("app.editor.import_audio_layout_satb") %></option>
+            <option value="satb-2"><%= t("app.editor.import_audio_layout_satb_2") %></option>
             <option value="quartet"><%= t("app.editor.import_audio_layout_quartet") %></option>
             <option value="winds"><%= t("app.editor.import_audio_layout_winds") %></option>
             <option value="voices-2"><%= t("app.editor.import_audio_layout_voices_2") %></option>

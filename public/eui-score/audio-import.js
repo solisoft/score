@@ -574,13 +574,19 @@ export function notesToScore(
   const total = Math.max(M.barStart(score, 1), Math.min(limit, Math.max(0, ...ends)));
 
   const alone = lanes.length === 1 || (lanes.length === 2 && lanes[0].brace);
+  // The staves' other voices are lanes of their own, after the staff's first.
   lanes.forEach((lane, s) => {
+    if (lane.voice) {
+      score.staves.push({ voice: lane.voice, events: [] });
+      return;
+    }
     const drums = lane.drums ? { drums: true } : {};
     const named = alone || lane.brace ? { name: "", short: "" } : { name: lane.name, short: lane.short };
     score.staves.push({ ...named, instrument: lane.instrument, clef: lane.clef, ...drums, events: [] });
     if (lane.brace) score.groups.push({ kind: "brace", first: s, last: s + 1, name: alone ? "" : lane.name, short: alone ? "" : lane.short });
   });
-  if (!score.groups.length && lanes.length > 1 && kind === "voices") score.groups.push({ kind: "bracket", first: 0, last: lanes.length - 1, name: "", short: "" });
+  const staves = lanes.filter((lane) => !lane.voice).length;
+  if (!score.groups.length && staves > 1 && ["voices", "satb-2"].includes(kind)) score.groups.push({ kind: "bracket", first: 0, last: staves - 1, name: "", short: "" });
   M.ensureLength(score, total);
   const length = M.lengthOf(score.staves[0]);
   const step = M.RECORDING_GRIDS.sixteenth;
@@ -588,7 +594,7 @@ export function notesToScore(
   lanes.forEach((lane, s) => {
     const played = lane.played.filter((n) => n.t0 < length);
     count += played.length;
-    M.writeRecording(score, s, 0, length, played, rhythm.compound ? M.WHOLE / 16 : step, { dynamics: !lane.drums });
+    M.writeRecording(score, s, 0, length, played, rhythm.compound ? M.WHOLE / 16 : step, { dynamics: !lane.drums && !lane.voice });
     if (lane.drums) return;
     // The beats in three, written over: their own grid, the notes around them tied in. Their dynamics stay.
     const edges = new Set();
@@ -606,7 +612,7 @@ export function notesToScore(
       keepDynamics(score.staves[s], dynamics);
     }
     // A voice played by a trumpet is not one in B♭: it sounds as written.
-    if (lane.sung) score.staves[s].events[0].before = [...(score.staves[s].events[0].before ?? []), "\\transposition c'"];
+    if (lane.sung && !lane.voice) score.staves[s].events[0].before = [...(score.staves[s].events[0].before ?? []), "\\transposition c'"];
   });
 
   return {

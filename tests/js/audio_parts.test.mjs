@@ -159,6 +159,32 @@ test("a first beat in three keeps the trumpet at concert pitch, and the dynamics
   assert.equal(engine.check(source), "");
 });
 
+test("a choir on two staves has two voices on each, and sounds as on four", async () => {
+  const { written } = await import("./audio_bench.mjs");
+  const two = notesToScore(choir(), { bpm: 100, time: [4, 4], layout: "satb-2" });
+  const four = notesToScore(choir(), { bpm: 100, time: [4, 4], layout: "satb" });
+  assert.equal(engine.check(two.source), "");
+  assert.equal(two.kind, "satb-2");
+  assert.equal(two.source.match(/\\new Staff /g).length, 2);
+  assert.deepEqual(two.score.staves.map((st) => st.voice ?? 1), [1, 2, 1, 2]);
+  const heard = ({ source }) => written(source).map((n) => `${n.key} ${n.beat} ${n.beats}`).sort();
+  assert.equal(heard(two).length, 32);
+  assert.deepEqual(heard(two), heard(four));
+  // Read back, each voice is still its own.
+  assert.deepEqual(reread(two.score).staves.map((st) => st.voice ?? 1), [1, 2, 1, 2]);
+});
+
+test("a choir on two staves leaves out the staff nobody sings, and keeps the silent voice of the other", async () => {
+  const { written } = await import("./audio_bench.mjs");
+  const low = choir().filter((n) => n.voice === 3);
+  const { score, source } = notesToScore(low, { bpm: 100, time: [4, 4], layout: "satb-2" });
+  assert.equal(engine.check(source), "");
+  assert.deepEqual(score.staves.map((st) => st.voice ?? 1), [1, 2]);
+  assert.match(source, /Tenor, Bass/);
+  assert.doesNotMatch(source, /Soprano/);
+  assert.equal(written(source).length, 8);
+});
+
 test("the dialog offers no layout the import does not know", async () => {
   const page = await readFile(new URL("app/views/shared/_studio.html.slv", root), "utf8");
   const form = page.slice(page.indexOf("<form data-audio-import-form>"));

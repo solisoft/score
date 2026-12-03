@@ -893,6 +893,7 @@ fr:
       import_audio_layout_melody_piano: "Voix et piano"
       import_audio_layout_band: "Groupe : voix, guitare, basse, batterie"
       import_audio_layout_satb: "Chœur (SATB)"
+      import_audio_layout_satb_2: "Chœur (SATB) sur deux portées"
       import_audio_layout_quartet: "Quatuor à cordes"
       import_audio_layout_winds: "Quintette à vent"
       import_audio_layout_voices_2: "2 parties"

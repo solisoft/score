@@ -87,6 +87,15 @@ describe("audio import settings, in the app") do
     evaluate("document.querySelector('[data-act=\"undo\"]').click()")
     sleep(1)
     assert_eq(audio_source(), imported)
+    # A choir on two staves, two voices on each.
+    assert(audio_open_settings(), "the settings open again")
+    audio_write_again("satb-2")
+    choir = audio_source()
+    assert_contains(choir, "Soprano, Alto")
+    assert_contains(choir, "Tenor, Bass")
+    evaluate("document.querySelector('[data-act=\"undo\"]').click()")
+    sleep(1)
+    assert_eq(audio_source(), imported)
     # Read again after the change, it is still that page's.
     sleep(3)
     visit(page_path())

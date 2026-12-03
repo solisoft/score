@@ -13,6 +13,12 @@ class Changelog
       {"date": "2026-12-03", "entries": [
         {
           "area": "editor",
+          "title": "Audio import: a choir on two staves",
+          "text": "File ▸ Import audio… writes a choir on two staves too: soprano and alto on one, tenor and bass "
+          + "on the other, each voice with its own stems, as in a hymn book (#1207)."
+        },
+        {
+          "area": "editor",
           "title": "Audio import: a note too many no longer upsets the voices",
           "text": "Asked for a choir, a quartet, winds or parts, File ▸ Import audio… shares the notes among the "
           + "voices. One note too many, often a harmonic of another, moved the other voices by one: it is now "
