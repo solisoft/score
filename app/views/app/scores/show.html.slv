@@ -1,5 +1,6 @@
 <%- partial("shared/studio", {
-  "examples": examples, "figure": figure, "source": source, "app": true, "owner": owner, "ai_link": ai_link, "ai_name": ai_name,
+  "examples": examples, "figure": figure, "source": source, "app": true, "owner": owner,
+  "ai_link": ai_link, "ai_name": ai_name,
   "editor_words": editor_words
 }) %>
 
