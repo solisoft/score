@@ -2,7 +2,7 @@
 name = "score"
 version = "0.1.0"
 main = "app.sl"
-# soli_version = "2.27.2"    # minimum soli version required to run this project
+soli_version = "2.27.2"
 # soli_version = "=2.27.2"   # or pin exactly: soli fetches and runs this version here
 
 # The engraver the server runs (Soli 2.44+): eui-score-server built at the
