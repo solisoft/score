@@ -23,7 +23,9 @@ const SCORE_ASSISTANT_TASKS = {
   + "which staff a note belongs to, spurious notes (a harmonic of a lower note, a doubled attack) and missing "
   + "ones the recording supports. The players were slightly irregular: write the simple notation a musician "
   + "would. Do not make music up, and do not quote a piece from memory: every note must be supported by what "
-  + "was heard. Keep the same staves, in the same order, every \\transposition, and the length of the "
+  + "was heard. Keep the same staves, in the same order, and every \\transposition, unless the request names the "
+  + "instruments: then write a staff for each, in the order named, with its clef (a \\transposition for a "
+  + "transposing one), and give each the notes heard that it plays. Keep the length of the "
   + "recording: no bar repeated, added or dropped but for a metre or beat corrected, and as many bars in each "
   + "staff. In the explanation, name what you changed, and what stays unsure.",
   "ask": "Do what the request asks with this score."

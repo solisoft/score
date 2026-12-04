@@ -945,6 +945,30 @@ ${problem.linkText}?`)) location.href = problem.link;
     aiPart("request").value = last.request || "";
     aiFollow(last.id, aiBusy());
   });
+  // Audio import ▸ Improve with AI (#1242): the import, on this page or the one that opened it,
+  // left in the tab when it asked, the instruments and whether to write the chords; the
+  // assistant is asked once, for the import heard here, with them said in the request.
+  const improveAsked = () => {
+    try {
+      const asked = JSON.parse(sessionStorage.getItem("eui-score:audio-improve") ?? "null");
+      sessionStorage.removeItem("eui-score:audio-improve");
+      return asked?.at > 0 && Date.now() - asked.at < 5 * 60 * 1000 ? asked : null;
+    } catch {
+      return null;
+    }
+  };
+  const improveAudio = async () => {
+    const asked = improveAsked();
+    if (!asked || !(await heardHere())) return;
+    document.querySelector('[data-ai-ask="audio"]')?.click();
+    const said = [];
+    if (asked.instruments) said.push(say("audio_instruments", { list: String(asked.instruments) }));
+    if (asked.chords) said.push(say("audio_chords"));
+    aiPart("request").value = said.join(" ");
+    if (!aiRefused) aiPart("form").requestSubmit();
+  };
+  root.addEventListener("eui-score:audio-improve", improveAudio);
+  improveAudio();
   aiPart("apply").addEventListener("click", async () => {
     if (!aiAnswer) return;
     await save();

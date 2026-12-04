@@ -315,6 +315,8 @@ def editor_page_words
     "audio_about",
     "audio_about_score",
     "audio_hint",
+    "audio_instruments",
+    "audio_chords",
     "ask_title",
     "ask_about",
     "ask_hint"

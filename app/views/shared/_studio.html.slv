@@ -1358,6 +1358,16 @@
             <option value="force"><%= t("app.editor.import_audio_drums_force") %></option>
           </select>
         </label>
+        <% if locals["app"] %>
+          <label class="tool-check" title="<%= t("app.editor.import_audio_improve_note", {"name": locals["ai_name"]}) %>"><input type="checkbox" name="improve" data-audio-import-improve> <%= t("app.editor.import_audio_improve", {"name": locals["ai_name"]}) %></label>
+          <%# What the AI is told besides (#1242): the instruments, and the chords. %>
+          <div data-audio-import-asks hidden>
+            <label class="tool-field"><%= t("app.editor.import_audio_instruments") %>
+              <input type="text" name="instruments" maxlength="200" placeholder="<%= t("app.editor.import_audio_instruments_hint") %>">
+            </label>
+            <label class="tool-check"><input type="checkbox" name="chords"> <%= t("app.editor.import_audio_chords") %></label>
+          </div>
+        <% end %>
         <p class="muted" data-audio-import-status role="status" aria-live="polite"></p>
         <div class="tool-row studio-new-actions">
           <button type="button" class="tool tool-wide" data-audio-import-close><%= t("app.editor.cancel") %></button>

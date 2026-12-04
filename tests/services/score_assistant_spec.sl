@@ -49,6 +49,8 @@ describe("ScoreAssistant") do
       text = ScoreAssistant.turns(MELODY, "audio", "in three", ASSISTANT_HEARD)[0]["text"]
       assert_contains(text, "from a recording")
       assert_contains(text, "every \\transposition")
+      # Instruments named in the request (#1242): a staff for each.
+      assert_contains(text, "unless the request names the instruments: then write a staff for each")
       assert_contains(text, "doubled attacks included):\n#{ASSISTANT_HEARD}\nThe request: in three\n")
       assert_not(text.includes?("{HEARD}"), "every placeholder filled")
     end

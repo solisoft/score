@@ -298,6 +298,17 @@ export function install(ctx) {
   const audioAgain = audioDialog?.querySelector("[data-audio-import-again]");
   // The app's AI assistant, asked to correct the import (its page's own button: app/scores/show).
   const audioCorrect = audioDialog?.querySelector("[data-audio-import-correct]");
+  // Improve with AI (#1242): ticked, the assistant is asked once the score is written (app/scores/show
+  // reads the word left in the tab); the choice stays for the next import.
+  const audioImprove = audioDialog?.querySelector("[data-audio-import-improve]");
+  // What the AI is told besides, shown while it is asked: the instruments, and whether to write the chords.
+  const audioAsks = audioDialog?.querySelector("[data-audio-import-asks]");
+  const showAsks = () => {
+    if (audioAsks) audioAsks.hidden = !audioImprove?.checked;
+  };
+  audioImprove?.addEventListener("change", showAsks);
+  const IMPROVE_KEY = "eui-score:audio-improve";
+  const IMPROVE_CHOICE = "eui-score:audio-improve-choice";
   const audioTempos = [...(audioDialog?.querySelectorAll("[data-audio-tempo]") ?? [])];
   let pendingAudioFile = null;
   let audioBusy = false;
@@ -366,8 +377,12 @@ export function install(ctx) {
     audioForm.reset();
     for (const [field, value] of Object.entries(entry?.choices ?? {})) {
       const control = audioForm.elements.namedItem(field);
-      if (control) control.value = value;
+      if (!control || control === audioImprove) continue;
+      if (control.type === "checkbox") control.checked = value === "on";
+      else control.value = value;
     }
+    if (audioImprove) audioImprove.checked = improveChosen();
+    showAsks();
     setAudioStatus("");
     audioDialog.showModal();
   }
@@ -412,6 +427,29 @@ export function install(ctx) {
     root.querySelector('[data-ai-ask="audio"]')?.click();
   });
 
+  function improveChosen() {
+    try {
+      return globalThis.localStorage.getItem(IMPROVE_CHOICE) === "1";
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * The choice kept for the next import, and the assistant asked for this one when it is ticked,
+   * told the instruments and whether to write the chords.
+   */
+  function askImprove(ticked, { instruments = "", chords } = {}) {
+    try {
+      globalThis.localStorage.setItem(IMPROVE_CHOICE, ticked ? "1" : "0");
+    } catch {}
+    const tab = tabStorage();
+    try {
+      if (ticked) tab?.setItem(IMPROVE_KEY, JSON.stringify({ at: Date.now(), instruments: String(instruments).trim(), chords: chords === "on" }));
+      else tab?.removeItem(IMPROVE_KEY);
+    } catch {}
+  }
+
   /** What an import wrote, said. */
   function audioSummary(name, result) {
     const left = result.warnings.length ? tr("Left out: {what}.", { what: result.warnings.join("; ") }) : "";
@@ -427,7 +465,10 @@ export function install(ctx) {
     audioEntry = { ...audioEntry, choices, found: foundIn(result), source: result.source, path: location.pathname };
     A.keep(tabStorage(), audioEntry);
     audioDialog.close();
+    askImprove(audioImprove?.checked, choices);
     load(result.source, `${audioSummary(audioEntry.file, result)} ${tr("Undo brings back the score as it was.")}`);
+    // The score stays on this page: it is told now.
+    root.dispatchEvent(new CustomEvent("eui-score:audio-improve"));
   }
 
   async function importAudio(file, choices) {
@@ -450,6 +491,7 @@ export function install(ctx) {
     audioBusy = false;
     pendingAudioFile = null;
     audioDialog.close();
+    askImprove(audioImprove?.checked, choices);
     openScore(result.source, `${audioSummary(file.name, result)} ${tr("File ▸ Audio import settings… changes them.")}`);
   }
 
@@ -457,6 +499,8 @@ export function install(ctx) {
     event.preventDefault();
     if (audioBusy || (audioRedoing ? !audioEntry : !pendingAudioFile)) return;
     const choices = Object.fromEntries(new FormData(event.target));
+    // Not a setting of the score: kept apart (askImprove).
+    delete choices.improve;
     audioBusy = true;
     audioStop = audioRedoing ? null : new AbortController();
     const stopped = audioStop?.signal;

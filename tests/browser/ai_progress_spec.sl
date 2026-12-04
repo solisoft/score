@@ -206,4 +206,40 @@ describe("The AI dialog, while the AI works") do
     # Nothing changed in the score.
     assert_eq(Score.find(opened["score"]._key).source, PROGRESS_SOURCE)
   end
+
+  test("an audio import that asked to be improved sends its correction by itself, with what was heard (#1242)") do
+    opened = progress_open
+    evaluate("(() => { const real = window.fetch; window.sentToAi = []; window.fetch = (url, options) => "
+    + "options?.method === 'POST' && String(url).endsWith('/suggestions') "
+    + "? (window.sentToAi.push(JSON.parse(options.body)), "
+    + "Promise.resolve(new Response('{\"error\":\"stopped here\"}', { status: 429 }))) "
+    + ": real(url, options); })()")
+    # Asked, with nothing heard on this page: nothing is sent.
+    evaluate("sessionStorage.setItem('eui-score:audio-improve', JSON.stringify({ at: Date.now(), chords: true })); "
+    + "document.getElementById('studio').dispatchEvent(new CustomEvent('eui-score:audio-improve'))")
+    sleep(1)
+    assert_eq(evaluate("window.sentToAi.length"), 0)
+    assert_eq(evaluate("document.querySelector('[data-ai]').open"), false)
+    # Heard here: asked, it goes by itself, once.
+    evaluate("(async () => { const A = await import('/eui-score/audio-settings.js'); A.keep(sessionStorage, "
+    + "{ file: 'a.mp3', title: 'a', "
+    + "analysis: { notes: [{ key: 60, startSec: 0, endSec: 0.5, velocity: 80 }], hits: [], "
+    + "kit: false, warnings: [] }, choices: {}, found: { bpm: 120, time: [4, 4], kind: 'piano' }, "
+    + "path: location.pathname, source: '' }); })()")
+    sleep(0.5)
+    evaluate("document.getElementById('studio').dispatchEvent(new CustomEvent('eui-score:audio-improve'))")
+    sleep(1)
+    assert_eq(evaluate("window.sentToAi.length"), 0, "not asked: the word was used up")
+    evaluate("sessionStorage.setItem('eui-score:audio-improve', JSON.stringify({ at: Date.now(), chords: true })); "
+    + "document.getElementById('studio').dispatchEvent(new CustomEvent('eui-score:audio-improve'))")
+    progress_wait("window.sentToAi.length === 1")
+    assert_eq(evaluate("window.sentToAi[0].action"), "audio")
+    assert_contains(evaluate("window.sentToAi[0].heard"), "0.00 0.50 C4 80")
+    assert_eq(evaluate("window.sentToAi[0].request"), "Write the chord symbols too, above the melody.")
+    assert_eq(evaluate("document.querySelector('[data-ai]').open"), true)
+    evaluate("document.getElementById('studio').dispatchEvent(new CustomEvent('eui-score:audio-improve'))")
+    sleep(1)
+    assert_eq(evaluate("window.sentToAi.length"), 1, "once")
+    assert_eq(Score.find(opened["score"]._key).source, PROGRESS_SOURCE)
+  end
 end
