@@ -53,3 +53,4 @@ config/eui_publisher.pkcs8
 # scripts/sounds/link.sh, uploaded by deploy/sounds-upload.sh
 /public/soundfonts/orchestra/
 __pycache__/
+/public/models/demucs/*.onnx

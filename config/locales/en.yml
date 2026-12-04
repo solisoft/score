@@ -923,6 +923,8 @@ en:
       import_audio_chords: "Write the chords too"
       import_audio_tempo_half: "Tempo ÷ 2"
       import_audio_tempo_double: "Tempo × 2"
+      import_audio_separate: "Separate the voice (slower)"
+      import_audio_separate_note: "The voice, the drums, the bass and the rest are heard apart: a sung tune is no longer lost in the band. A model of 166 MB is downloaded once, and listening takes about as long as the music on a recent computer (Chrome or Edge)."
       import_audio_drums: "Drums"
       import_audio_drums_none: "No drums"
       import_audio_drums_force: "Write the drums"

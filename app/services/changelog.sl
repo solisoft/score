@@ -13,6 +13,14 @@ class Changelog
       {"date": "2026-12-04", "entries": [
         {
           "area": "editor",
+          "title": "Audio import: separate the voice",
+          "text": "Import audio… has a Separate the voice box: the voice, the drums, the bass and the rest are "
+          + "heard apart, so that a sung tune is no longer lost in the band, nor the drums in it. A model of "
+          + "166 MB is downloaded once and kept by your browser; listening takes about as long as the music "
+          + "on a recent computer, in Chrome or Edge. Nothing leaves your browser (#1245)."
+        },
+        {
+          "area": "editor",
           "title": "Audio import: slow songs at their own tempo, drums and tunes for the AI",
           "text": "A slow song played in eighths is no longer written twice as fast: a bass that changes only "
           + "every two bars says the beat is too fast. Improve with AI now gets the drum strikes heard even "

@@ -1368,6 +1368,9 @@
             <option value="eighth-triplet"><%= t("app.editor.import_audio_grid_triplet") %></option>
           </select>
         </label>
+        <%# The voice heard on its own, the rest without it (#1245): a model fetched once, a slower listening. %>
+        <label class="tool-check" title="<%= t("app.editor.import_audio_separate_note") %>"><input type="checkbox" name="separate" data-audio-import-separate> <%= t("app.editor.import_audio_separate") %></label>
+        <p class="muted" data-audio-import-separate-note><%= t("app.editor.import_audio_separate_note") %></p>
         <label class="tool-field"><%= t("app.editor.import_audio_drums") %>
           <select name="drums">
             <option value="auto" selected><%= t("app.editor.import_audio_auto") %></option>

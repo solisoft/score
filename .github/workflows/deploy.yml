@@ -397,6 +397,15 @@ jobs:
       - name: Fetch Basic Pitch model and ONNX Runtime Web
         run: deploy/basic-pitch.sh
 
+      - name: Keep HT-Demucs between runs
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: public/models/demucs/htdemucs_fp16weights.onnx
+          key: demucs-${{ hashFiles('deploy/demucs.sh') }}
+
+      - name: Fetch HT-Demucs (voice separation)
+        run: deploy/demucs.sh
+
       - name: Name the release
         run: |
           set -euo pipefail

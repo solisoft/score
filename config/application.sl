@@ -132,6 +132,13 @@ skip_csrf("/csp-report")
 # own). HSTS is left to soli-proxy, which sends it already.
 ContentPolicy.apply()
 
+# Cross-origin isolated (#1245): the audio import's voice separation runs
+# ONNX Runtime on several threads, which share memory only on such a page —
+# and every worker script it starts must say so too, hence the whole site.
+# Nothing is lost: the policy above already takes nothing from elsewhere.
+set_coop("same-origin")
+set_coep("require-corp")
+
 # ---------------------------------------------------------------------
 # Sessions live in SoliDB, next to the app's accounts and scores: they
 # survive restarts and deploys, and both workers and both blue-green slots

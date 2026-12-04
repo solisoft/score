@@ -92,8 +92,10 @@ test("no storage, no room, or something else there: nothing kept, nothing thrown
 });
 
 test("the dialog's fields as notesToScore takes them", () => {
-  assert.deepEqual(A.optionsOf({}), { layout: "auto", key: null, time: null, bpm: 0, grid: "auto", drums: "auto" });
-  assert.deepEqual(A.optionsOf({ layout: "band", key: "-3", time: "6/8", bpm: "90", grid: "eighth", drums: "none" }), { layout: "band", key: -3, time: [6, 8], bpm: 90, grid: "eighth", drums: "none" });
+  assert.deepEqual(A.optionsOf({}), { separate: false, layout: "auto", key: null, time: null, bpm: 0, grid: "auto", drums: "auto" });
+  assert.deepEqual(A.optionsOf({ layout: "band", key: "-3", time: "6/8", bpm: "90", grid: "eighth", drums: "none" }), { separate: false, layout: "band", key: -3, time: [6, 8], bpm: 90, grid: "eighth", drums: "none" });
+  // The voice heard apart (#1245): a ticked box.
+  assert.equal(A.optionsOf({ separate: "on" }).separate, true);
   assert.equal(A.optionsOf({ key: "0" }).key, 0, "C major is a key said");
   assert.equal(A.tempoTimes(141, 0.5), 71);
   assert.equal(A.tempoTimes(50, 0.5), null);
@@ -117,6 +119,14 @@ test("what was heard, told: the notes, and the strikes, unsure when they are not
   assert.doesNotMatch(A.heardText(entry({ analysis: analysis(true), choices: { drums: "none" } })), /DRUM/);
   assert.doesNotMatch(A.heardText(entry({ choices: { drums: "none" } })), /DRUM/);
   assert.match(A.heardText(entry({ choices: { drums: "force" } })), /\nDRUM STRIKES/);
+});
+
+test("what was heard of a separated recording: the notes heard in the voice say so (#1245)", () => {
+  const apart = entry();
+  apart.analysis = { ...apart.analysis, separated: true, notes: [{ key: 69, startSec: 1, endSec: 1.5, velocity: 90, sung: true }, { key: 45, startSec: 1, endSec: 3, velocity: 80 }] };
+  const text = A.heardText(apart);
+  assert.match(text, /\nNOTES \(start end pitch confidence; "voice": heard in the voice, separated from the rest\)\n1\.00 1\.50 A4 90 voice\n1\.00 3\.00 A2 80\n/);
+  assert.doesNotMatch(A.heardText(entry()), /voice/);
 });
 
 test("what was heard of a long recording: its beginning, within the assistant's limit, and said so", () => {

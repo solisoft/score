@@ -256,6 +256,8 @@ export function bassLine(notes, under = 52) {
  */
 export function chooseLayout(notes, hits = [], splitPoint = 60) {
   if (hits.length) return { kind: "band", voices: 1 };
+  // A voice heard on its own (#1245): it sings over what is played.
+  if (notes.some((n) => n.sung)) return { kind: "melody-piano", voices: 1 };
   if (polyphony(notes).slice(2).reduce((a, b) => a + (b ?? 0), 0) < 0.12) return { kind: "single", voices: 1 };
   const wide = notes.some((n) => n.key < splitPoint - 4) && notes.some((n) => n.key >= splitPoint + 4);
   return { kind: wide ? "piano" : "single", voices: 1 };
@@ -278,6 +280,43 @@ const clefOf = (notes) => {
 
 /** Voice `i`'s staff of `n`, when nobody said who plays. */
 const numbered = (notes, i, held) => ({ name: tr("Part {number}", { number: i + 1 }), short: `${i + 1}.`, instrument: held ? "string ensemble 1" : "acoustic grand", clef: clefOf(notes), notes });
+
+/**
+ * The notes of a voice heard on its own (`sung`, #1245), as one line, and the
+ * others; without any, `otherwise(notes)` shares them.
+ */
+function voiceApart(notes, otherwise) {
+  const sung = notes.filter((n) => n.sung);
+  if (!sung.length) return otherwise(notes);
+  return [oneAtATime(sung), notes.filter((n) => !n.sung)];
+}
+
+/** Two notes of a voice overlapping by more than this, in seconds, are not both sung. */
+const SUNG_OVERLAP = 0.12;
+/** How much louder a note must be than the one it starts over to be sung in its place. */
+const SUNG_LOUDER = 1.15;
+
+/**
+ * A voice's notes one at a time (#1245): what starts over a note still sung
+ * is what leaked from the band into it, unless clearly louder, which then
+ * ends that note (its written length is the staff's to settle). The notes
+ * kept are the ones given, not copies. On the bench's sung ballad, 0.74 of
+ * its tune found becomes 0.82.
+ */
+export function oneAtATime(notes) {
+  const out = [];
+  let sounding = -Infinity;
+  for (const n of [...notes].sort((a, b) => a.startSec - b.startSec || b.velocity - a.velocity)) {
+    const last = out.at(-1);
+    if (last && sounding - n.startSec > SUNG_OVERLAP && n.velocity <= last.velocity * SUNG_LOUDER) continue;
+    out.push(n);
+    sounding = n.endSec;
+  }
+  return out;
+}
+
+/** A voice heard on its own's clef: a man's, low, in the treble's octave below. */
+const voiceClef = (notes) => (notes.length && notes.reduce((sum, n) => sum + n.key, 0) / notes.length < 60 ? "treble_8" : "treble");
 
 /** The piano's two staves, in a brace. */
 function pianoOf(notes, splitHands, names = ["", ""]) {
@@ -312,19 +351,25 @@ export function partsOf(notes, hits, layout, splitHands, splitPoint = 60) {
   } else if (kind === "voices") {
     parts = withoutFaint(splitVoices(notes, Math.max(2, Math.min(5, found.voices)))).map((voice, i) => numbered(voice, i, held));
   } else if (kind === "melody-piano") {
-    const [melody, ...rest] = splitVoices(notes, 4, null, { tune: true });
-    parts = [{ name: "Voice", short: "V.", instrument: SUNG, clef: "treble", sung: true, notes: melody }, ...pianoOf(rest.flat(), splitHands, ["Piano", "Pno."])];
+    const [melody, rest] = voiceApart(notes, (some) => {
+      const [top, ...others] = splitVoices(some, 4, null, { tune: true });
+      return [top, others.flat()];
+    });
+    const clef = notes.some((n) => n.sung) ? voiceClef(melody) : "treble";
+    parts = [{ name: "Voice", short: "V.", instrument: SUNG, clef, sung: true, notes: melody }, ...pianoOf(rest, splitHands, ["Piano", "Pno."])];
   } else if (kind === "band") {
-    const bass = bassLine(notes, 52);
+    const [melody, played] = voiceApart(notes, (some) => [null, some]);
+    const bass = bassLine(played, 52);
     const low = new Set(bass);
     // What is low and not the bass's is the guitar's, but for a short one on a kick: the kick's own thump.
     const kicks = hits.filter((h) => h.key === 36);
     const thump = (n) => n.key < 48 && n.endSec - n.startSec < 0.2 && kicks.some((h) => Math.abs(h.startSec - n.startSec) < 0.05);
-    const under = notes.filter((n) => !low.has(n) && n.key < 48 && !thump(n));
-    const rest = notes.filter((n) => !low.has(n) && n.key >= 48);
-    const [melody, ...others] = splitVoices(rest, 3, null, { tune: true });
+    const under = played.filter((n) => !low.has(n) && n.key < 48 && !thump(n));
+    const rest = played.filter((n) => !low.has(n) && n.key >= 48);
+    // The tune is the top line of what is played, unless the voice was heard on its own.
+    const [top, ...others] = melody ? [melody, rest] : splitVoices(rest, 3, null, { tune: true });
     parts = [
-      { name: "Voice", short: "V.", instrument: SUNG, clef: "treble", sung: true, notes: melody },
+      { name: "Voice", short: "V.", instrument: SUNG, clef: melody ? voiceClef(top) : "treble", sung: true, notes: top },
       { name: "Guitar", short: "Gtr.", instrument: "acoustic guitar (steel)", clef: "treble_8", notes: [...others.flat(), ...under] },
       { name: "Bass guitar", short: "B.Gtr.", instrument: "electric bass (finger)", clef: "bass_8", notes: bass },
     ];

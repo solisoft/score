@@ -923,6 +923,8 @@ fr:
       import_audio_chords: "Écrire aussi les accords"
       import_audio_tempo_half: "Tempo ÷ 2"
       import_audio_tempo_double: "Tempo × 2"
+      import_audio_separate: "Séparer la voix (plus lent)"
+      import_audio_separate_note: "La voix, la batterie, la basse et le reste sont écoutés à part : une mélodie chantée ne se perd plus dans le groupe. Un modèle de 166 Mo est téléchargé une seule fois, et l'écoute dure à peu près le temps de la musique sur un ordinateur récent (Chrome ou Edge)."
       import_audio_drums: "Batterie"
       import_audio_drums_none: "Sans batterie"
       import_audio_drums_force: "Écrire la batterie"

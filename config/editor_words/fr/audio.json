@@ -246,5 +246,10 @@
   "Shared. Play the music in that tab: the recording starts at its first sound.": "Partagé. Lancez la musique dans cet onglet : l'enregistrement commence au premier son.",
   "Recording the tab… {time} (five minutes at most)": "Enregistrement de l'onglet… {time} (cinq minutes au plus)",
   "Nothing was heard from the tab: play the music there, then try again.": "Rien n'a été entendu dans l'onglet : lancez-y la musique, puis réessayez.",
-  "Sound of a tab": "Son d'un onglet"
+  "Sound of a tab": "Son d'un onglet",
+  "The voice separator could not be loaded ({detail}).": "Le séparateur de voix n'a pas pu être chargé ({detail}).",
+  "no voice was heard on its own": "aucune voix n'a été entendue à part",
+  "Downloading the voice separator (166 MB, once)… {percent} %": "Téléchargement du séparateur de voix (166 Mo, une seule fois)… {percent} %",
+  "Starting the voice separator…": "Démarrage du séparateur de voix…",
+  "Separating the voice from the rest… {percent} %": "Séparation de la voix et du reste… {percent} %"
 }

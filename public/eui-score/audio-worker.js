@@ -2,13 +2,15 @@
 // its own, so that the page answers while it lasts and it can be stopped
 // (#1204). audio-listen.js starts it, and ends it once it has answered:
 //
-//   ← { words, locale }              the page's language, first
+//   ← { words, locale, base }        the page's language, and where the modules are, first
 //   → { ready: true }                its modules are there (else { missing })
 //   ← { channels, sampleRate, opts } what to listen to
 //   → { progress: [fraction, stage] }, then { analysis } or { error }
 //
 // Nothing is imported at the top: a message sent before a module's own
-// imports are there would be lost.
+// imports are there would be lost. It starts from /isolated/ (#1245), with
+// the headers that let ONNX Runtime take several threads: its modules are
+// found at `base`, the folder of the page's own.
 const V = new URL(import.meta.url).search;
 let listening = null;
 
@@ -17,7 +19,7 @@ self.onmessage = async ({ data }) => {
     globalThis.EUI_WORDS = data.words;
     globalThis.EUI_WORDS_LOCALE = data.locale;
     try {
-      listening = await import(`./audio-import.js${V}`);
+      listening = await import(new URL(`audio-import.js${V}`, data.base ?? import.meta.url).href);
       self.postMessage({ ready: true });
     } catch (error) {
       self.postMessage({ missing: error?.message ?? String(error) });

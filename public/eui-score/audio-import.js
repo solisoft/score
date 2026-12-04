@@ -646,8 +646,13 @@ export async function loadBasicPitch(baseUrl = MODEL_BASE_URL, onProgress = null
     throw new Error(tr("The audio transcriber is not installed on this server yet ({detail}).", { detail: error?.message ?? "ort.wasm.min.mjs" }));
   }
 
-  ort.env.wasm.numThreads = 1;
-  ort.env.wasm.wasmPaths = baseUrl;
+  // Several threads where the page is cross-origin isolated (#1245): they
+  // start from the runtime's script served from /isolated/, with its headers.
+  const { threadsFor } = await import(`./audio-separate.js${V}`);
+  ort.env.wasm.numThreads = threadsFor(globalThis);
+  ort.env.wasm.wasmPaths = ort.env.wasm.numThreads > 1
+    ? { mjs: new URL("/isolated/ort-wasm-simd-threaded.mjs", location.href).href, wasm: new URL(`${baseUrl}ort-wasm-simd-threaded.wasm`, location.href).href }
+    : baseUrl;
 
   let modelBytes;
   try {
@@ -680,10 +685,42 @@ function pickOutputs(session, results) {
   return { noteTensor, onsetTensor };
 }
 
+/** The notes Basic Pitch hears in `pcm` (mono, 22,050 Hz), as `hearNotes` cleans them; `told(part)` window by window. */
+async function notesIn(pcm, { ort, session }, told, opts = {}) {
+  const inputName = session.inputNames[0];
+  const windows = audioWindows(pcm);
+  const noteWindows = [];
+  const onsetWindows = [];
+  for (let i = 0; i < windows.length; i++) {
+    told(i / Math.max(1, windows.length));
+    const feeds = { [inputName]: new ort.Tensor("float32", windows[i], [1, AUDIO_N_SAMPLES, 1]) };
+    const results = await session.run(feeds);
+    const { noteTensor, onsetTensor } = pickOutputs(session, results);
+    noteWindows.push({ data: new Float32Array(noteTensor.data), nFrames: noteTensor.dims[1] });
+    onsetWindows.push({ data: new Float32Array(onsetTensor.data), nFrames: onsetTensor.dims[1] });
+    // Yield to the browser between windows so progress updates stay smooth.
+    if (typeof globalThis.setTimeout === "function") await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+  const frames = unwrapOutput(noteWindows, pcm.length);
+  const onsets = unwrapOutput(onsetWindows, pcm.length);
+  return P.soundsOf(hearNotes(frames, onsets, opts), pcm);
+}
+
+/** A voice or drums this much quieter than the whole (in RMS) are none: what is heard in them leaked from the rest. */
+export const FAINT_VOICE = 0.12;
+
+const rms = (samples) => {
+  let sum = 0;
+  for (let i = 0; i < samples.length; i++) sum += samples[i] * samples[i];
+  return Math.sqrt(sum / (samples.length || 1));
+};
+
 /**
  * Transcribes raw PCM `channels` (Float32Array or Float32Array[]) at `sampleRate`
  * into what is heard in them, using Basic Pitch. `opts.signal`, an AbortSignal,
- * stops it.
+ * stops it. `opts.separate`: the recording is first split (audio-separate.js,
+ * #1245): the voice heard on its own, its notes `sung`, the rest without it,
+ * the drums on their own; `opts.separator` is the model's session, made otherwise.
  */
 export async function analysePcm(channels, sampleRate, opts = {}) {
   const { baseUrl = MODEL_BASE_URL, runtime = null, signal = null } = opts;
@@ -693,6 +730,7 @@ export async function analysePcm(channels, sampleRate, opts = {}) {
     signal?.throwIfAborted();
     opts.onProgress?.(fraction, stage);
   };
+  if (opts.separate) return analyseApart(channels, sampleRate, { ...opts, onProgress, warnings });
 
   let pcm = resampleMono(channels, sampleRate);
   if (!pcm.length) throw new Error(tr("This audio file is silent."));
@@ -703,31 +741,47 @@ export async function analysePcm(channels, sampleRate, opts = {}) {
     warnings.push(tr("only the first {minutes} minutes were transcribed", { minutes: Math.round(MAX_AUDIO_SECONDS / 60) }));
   }
 
-  const { ort, session } = runtime ?? (await loadBasicPitch(baseUrl, onProgress));
-  const inputName = session.inputNames[0];
-  const windows = audioWindows(pcm);
-  const noteWindows = [];
-  const onsetWindows = [];
-
-  for (let i = 0; i < windows.length; i++) {
-    onProgress(0.1 + 0.65 * (i / Math.max(1, windows.length)), "transcribing");
-    const feeds = { [inputName]: new ort.Tensor("float32", windows[i], [1, AUDIO_N_SAMPLES, 1]) };
-    const results = await session.run(feeds);
-    const { noteTensor, onsetTensor } = pickOutputs(session, results);
-    noteWindows.push({ data: new Float32Array(noteTensor.data), nFrames: noteTensor.dims[1] });
-    onsetWindows.push({ data: new Float32Array(onsetTensor.data), nFrames: onsetTensor.dims[1] });
-    // Yield to the browser between windows so progress updates stay smooth.
-    if (typeof globalThis.setTimeout === "function") await new Promise((resolve) => setTimeout(resolve, 0));
-  }
-
-  const frames = unwrapOutput(noteWindows, pcm.length);
-  const onsets = unwrapOutput(onsetWindows, pcm.length);
-  const notes = P.soundsOf(hearNotes(frames, onsets, opts), pcm);
+  const listener = runtime ?? (await loadBasicPitch(baseUrl, onProgress));
+  const notes = await notesIn(pcm, listener, (part) => onProgress(0.1 + 0.65 * part, "transcribing"), opts);
   onProgress(0.75, "drums");
   const spectrum = await D.splitSpectrum(pcm, (part) => onProgress(0.75 + 0.2 * part, "drums"));
   // Every strike that may be a drum's, and whether there is a kit: drums may be asked for after.
   const { measure, hits } = D.findDrums(spectrum, { force: true });
   return { notes, hits, kit: D.hasKit(measure), warnings };
+}
+
+/** analysePcm's listening of a recording split first (#1245): `opts` as it has them, its `onProgress` and `warnings` made. */
+async function analyseApart(channels, sampleRate, opts) {
+  const { baseUrl = MODEL_BASE_URL, runtime = null, signal = null, onProgress, warnings } = opts;
+  const list = (Array.isArray(channels) ? channels : [channels]).filter((c) => c?.length);
+  if (!list.length || rms(list[0]) < 1e-6) throw new Error(tr("This audio file is silent."));
+  const most = Math.ceil(MAX_AUDIO_SECONDS * sampleRate);
+  const kept = list[0].length > most ? list.map((c) => c.subarray(0, most)) : list;
+  if (kept !== list) warnings.push(tr("only the first {minutes} minutes were transcribed", { minutes: Math.round(MAX_AUDIO_SECONDS / 60) }));
+
+  const listener = runtime ?? (await loadBasicPitch(baseUrl, onProgress));
+  const S = await import(`./audio-separate.js${V}`);
+  const separator = opts.separator ?? (await S.loadDemucs(listener.ort, {
+    url: opts.separatorUrl,
+    // Told as the whole listening's share, as every step is.
+    onProgress: (part, phase) => onProgress(0.02 + 0.08 * part, phase === "downloading" ? "downloading-separator" : "loading-separator"),
+  }));
+  const stems = await S.separate(kept, sampleRate, { ort: listener.ort, session: separator.session, signal, onProgress: (part) => onProgress(0.1 + 0.55 * part, "separating") });
+  const rest = stems.bass.map((v, i) => v + stems.other[i]);
+  const whole = rms(rest.map((v, i) => v + stems.vocals[i] + stems.drums[i]));
+  // A stem far quieter than the whole is what leaked into it: made loud, it would be heard as notes.
+  const voiced = rms(stems.vocals) >= FAINT_VOICE * whole;
+  const drummed = rms(stems.drums) >= FAINT_VOICE * whole;
+  const sung = voiced ? await notesIn(resampleMono([stems.vocals], S.SEP_RATE), listener, (part) => onProgress(0.65 + 0.1 * part, "transcribing"), opts) : [];
+  // No voice in it: the instruments are heard as they were recorded, which
+  // the separation would only blur; the drums alone are still its.
+  if (!voiced) warnings.push(tr("no voice was heard on its own"));
+  const played = await notesIn(voiced ? resampleMono([rest], S.SEP_RATE) : resampleMono(kept, sampleRate), listener, (part) => onProgress(0.75 + 0.1 * part, "transcribing"), opts);
+  const drums = drummed ? resampleMono([stems.drums], S.SEP_RATE) : new Float32Array(0);
+  const spectrum = drums.length ? await D.splitSpectrum(drums, (part) => onProgress(0.85 + 0.1 * part, "drums")) : null;
+  const { measure, hits } = spectrum ? D.findDrums(spectrum, { force: true }) : { measure: null, hits: [] };
+  const notes = [...sung.map((n) => ({ ...n, sung: true })), ...played].sort((a, b) => a.startSec - b.startSec || a.key - b.key);
+  return { notes, hits, kit: measure ? D.hasKit(measure) : false, warnings, separated: true };
 }
 
 /**

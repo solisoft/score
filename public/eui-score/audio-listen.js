@@ -12,7 +12,9 @@
 
 const V = new URL(import.meta.url).search;
 
-const ownWorker = () => new Worker(new URL(`./audio-worker.js${V}`, import.meta.url), { type: "module" });
+// From /isolated/ (#1245): served with the site's cross-origin isolation
+// headers, which a worker's own script must carry for it to start.
+const ownWorker = () => new Worker(new URL(`/isolated/audio-worker.js${V}`, import.meta.url), { type: "module" });
 
 /** A worker whose modules are there, or null when the browser cannot start one. */
 async function started(makeWorker, signal) {
@@ -26,7 +28,7 @@ async function started(makeWorker, signal) {
     worker.onmessage = ({ data }) => resolve(Boolean(data.ready));
     worker.onerror = () => resolve(false);
     signal?.addEventListener("abort", () => resolve(false), { once: true });
-    worker.postMessage({ words: globalThis.EUI_WORDS ?? null, locale: globalThis.EUI_WORDS_LOCALE ?? null });
+    worker.postMessage({ words: globalThis.EUI_WORDS ?? null, locale: globalThis.EUI_WORDS_LOCALE ?? null, base: new URL("./", import.meta.url).href });
   });
   if (ready && !signal?.aborted) return worker;
   worker.terminate();

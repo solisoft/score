@@ -90,7 +90,8 @@ const HEARD_LIMIT = 60000;
  */
 export function heardText({ analysis, found, choices }, limit = HEARD_LIMIT) {
   const two = (v) => v.toFixed(2);
-  const notes = analysis.notes.map((n) => [n.startSec, `${two(n.startSec)} ${two(n.endSec)} ${NAMES[n.key % 12]}${Math.floor(n.key / 12) - 1} ${Math.round(n.velocity)}`]);
+  // A note heard in the voice alone (#1245) says so.
+  const notes = analysis.notes.map((n) => [n.startSec, `${two(n.startSec)} ${two(n.endSec)} ${NAMES[n.key % 12]}${Math.floor(n.key / 12) - 1} ${Math.round(n.velocity)}${n.sung ? " voice" : ""}`]);
   // The strikes, but when drums were refused: those not written (no kit found)
   // are said to be unsure, for a request that names drums all the same (#1244).
   const drummed = choices?.drums === "force" || (choices?.drums !== "none" && analysis.kit);
@@ -100,7 +101,7 @@ export function heardText({ analysis, found, choices }, limit = HEARD_LIMIT) {
   const head = `tempo found ${found.bpm}, metre found ${found.time.join("/")}`;
   const told = (until) => [
     head,
-    "NOTES (start end pitch confidence)",
+    analysis.separated ? "NOTES (start end pitch confidence; \"voice\": heard in the voice, separated from the rest)" : "NOTES (start end pitch confidence)",
     ...notes.filter(([t]) => t < until).map(([, line]) => line),
     ...(drums.length ? [drumHead, ...drums.filter(([t]) => t < until).map(([, line]) => line)] : []),
     ...(until === Infinity ? [] : [`(what comes after ${Math.floor(until)} s is left out)`]),
@@ -119,8 +120,10 @@ export function heardText({ analysis, found, choices }, limit = HEARD_LIMIT) {
 
 /** `notesToScore`'s options as the dialog's fields say them; what is missing or "auto" is found. */
 export function optionsOf(choices = {}) {
-  const { layout = "auto", key = "auto", time = "auto", bpm = "", grid = "auto", drums = "auto" } = choices;
+  const { layout = "auto", key = "auto", time = "auto", bpm = "", grid = "auto", drums = "auto", separate = "" } = choices;
   return {
+    // Heard apart first (#1245): the voice, the drums, the bass and the rest.
+    separate: separate === "on",
     layout: String(layout),
     key: key === "auto" ? null : Number(key),
     time: time === "auto" ? null : M.metreOf(String(time)).time,

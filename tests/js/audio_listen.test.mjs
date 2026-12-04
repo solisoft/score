@@ -42,7 +42,8 @@ test("the worker is told the language, then the samples, handed over; its progre
     delete globalThis.EUI_WORDS;
     delete globalThis.EUI_WORDS_LOCALE;
   }
-  assert.deepEqual(worker.sent[0], { words: { a: "b" }, locale: "fr" });
+  // And where the modules are: it starts from /isolated/ (#1245), they are not there.
+  assert.deepEqual(worker.sent[0], { words: { a: "b" }, locale: "fr", base: new URL("../../public/eui-score/", import.meta.url).href });
   assert.equal(worker.sent[1].channels[1][0], 0.25);
   assert.equal(worker.sent[1].sampleRate, 48000);
   assert.deepEqual(worker.sent[1].opts, { layout: "satb" });

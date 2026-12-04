@@ -81,6 +81,8 @@ get("/examples/:category/:slug/source.ly", "examples#source", name: "example_sou
 
 get("/hero/scores/:slug", "home#hero_score", name: "hero_score")
 get("/playground", "playground#show", name: "playground")
+# The scripts a worker of the audio import starts from, cross-origin isolated (#1245).
+get("/isolated/:name", "isolated_scripts#show", name: "isolated_script")
 
 # The score-writing app: accounts and saved scores, in SoliDB.
 # The room of a score open in the editor: who is there, and saves live.

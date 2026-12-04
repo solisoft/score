@@ -27,6 +27,9 @@
  "audio-rhythm.js": [
   "score-model.js"
  ],
+ "audio-separate.js": [
+  "words.js"
+ ],
  "audio-settings.js": [
   "score-model.js"
  ],

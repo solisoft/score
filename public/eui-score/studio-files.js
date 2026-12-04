@@ -305,6 +305,7 @@ export function install(ctx) {
   // Improve with AI (#1242): ticked, the assistant is asked once the score is written (app/scores/show
   // reads the word left in the tab); the choice stays for the next import.
   const audioImprove = audioDialog?.querySelector("[data-audio-import-improve]");
+  const audioSeparate = audioDialog?.querySelector("[data-audio-import-separate]");
   // What the AI is told besides, shown while it is asked: the instruments, and whether to write the chords.
   const audioAsks = audioDialog?.querySelector("[data-audio-import-asks]");
   const showAsks = () => {
@@ -386,6 +387,8 @@ export function install(ctx) {
       else control.value = value;
     }
     if (audioImprove) audioImprove.checked = improveChosen();
+    // Separated or not, it was heard so: changing it means listening again (#1245).
+    if (audioSeparate) audioSeparate.disabled = Boolean(entry);
     showAsks();
     setAudioStatus("");
     audioDialog.showModal();
@@ -569,7 +572,9 @@ export function install(ctx) {
 
   const foundIn = (result) => ({ bpm: result.bpm, time: result.time, kind: result.kind });
 
-  async function redoAudio(choices) {
+  async function redoAudio(asked) {
+    // The separation stays as it was heard (its box is not sent, being disabled).
+    const choices = { ...asked, ...(audioEntry.choices?.separate ? { separate: audioEntry.choices.separate } : {}) };
     const [I, A] = await Promise.all([audioImport(), audioSettings()]);
     const result = I.scoreOf(audioEntry.analysis, { ...A.optionsOf(choices), title: title() });
     audioEntry = { ...audioEntry, choices, found: foundIn(result), source: result.source, path: location.pathname };
@@ -590,6 +595,9 @@ export function install(ctx) {
       signal: audioStop.signal,
       onProgress: (fraction, stage) => {
         if (stage === "loading") setAudioStatus(tr("Loading the audio transcriber (once)…"));
+        else if (stage === "downloading-separator") setAudioStatus(tr("Downloading the voice separator (166 MB, once)… {percent} %", { percent: Math.round(fraction * 100) }));
+        else if (stage === "loading-separator") setAudioStatus(tr("Starting the voice separator…"));
+        else if (stage === "separating") setAudioStatus(tr("Separating the voice from the rest… {percent} %", { percent: Math.round(fraction * 100) }));
         else if (stage === "transcribing") setAudioStatus(tr("Transcribing audio… {percent} %", { percent: Math.round(fraction * 100) }));
         else if (stage === "drums") setAudioStatus(tr("Listening for drums… {percent} %", { percent: Math.round(fraction * 100) }));
         else if (stage === "quantizing") setAudioStatus(tr("Fitting notes to bars…"));

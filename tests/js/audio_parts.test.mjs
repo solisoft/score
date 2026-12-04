@@ -197,3 +197,46 @@ test("the dialog offers no layout the import does not know", async () => {
     if (layout !== "auto") assert.ok(layout.startsWith(kind), `${layout} read as ${kind}`);
   }
 });
+
+test("a voice heard on its own (#1245) is the Voice staff, whatever is played higher; the rest plays without it", () => {
+  const n = (key, startSec, sung = false) => ({ key, startSec, endSec: startSec + 0.45, velocity: 80, ...(sung ? { sung } : {}) });
+  // A low tune sung under a high keyboard line: the top line would take the keyboard's.
+  const tune = [55, 57, 59, 60].map((key, i) => n(key, i * 0.5, true));
+  const keys = [76, 79, 81, 83].map((key, i) => n(key, i * 0.5));
+  const bass = [n(40, 0), n(43, 1)];
+  const notes = [...tune, ...keys, ...bass];
+  const kick = [{ key: 36, startSec: 0, velocity: 90 }];
+  const hands = (some) => splitPianoHands(some, 60);
+  for (const layout of ["band", "melody-piano"]) {
+    const { parts } = P.partsOf(notes, layout === "band" ? kick : [], layout, hands);
+    assert.equal(parts[0].name, "Voice", layout);
+    assert.deepEqual(parts[0].notes.map((x) => x.key), [55, 57, 59, 60], `${layout}: the tune sung, not the keyboard's`);
+    assert.equal(parts[0].clef, "treble_8", `${layout}: a man's tune, an octave below`);
+    assert.ok(parts.slice(1).every((p) => p.notes.every((x) => !x.sung)), `${layout}: the voice nowhere else`);
+    assert.ok(parts.slice(1).some((p) => p.notes.some((x) => x.key === 83)), `${layout}: the keyboard still played`);
+  }
+  // Nothing sung apart: the top line, in the treble, as before.
+  const { parts } = P.partsOf([...keys, ...bass], kick, "band", hands);
+  assert.ok(parts[0].notes.length > 0 && parts[0].notes.every((x) => x.key >= 76));
+  assert.equal(parts[0].clef, "treble");
+  // Auto: a voice and no drums is a melody with piano; with drums, a band.
+  assert.equal(P.chooseLayout(notes, []).kind, "melody-piano");
+  assert.equal(P.chooseLayout(notes, kick).kind, "band");
+  assert.equal(P.chooseLayout([...keys, ...bass], []).kind === "melody-piano", false);
+});
+
+test("a voice sings one note at a time: what starts over a held note leaked into it, unless clearly louder", () => {
+  const n = (key, startSec, endSec, velocity) => ({ key, startSec, endSec, velocity, sung: true });
+  const sung = [
+    n(71, 0, 1, 90),
+    n(64, 0.1, 0.5, 92), // over the held B, not much louder: leaked
+    n(72, 0.95, 1.5, 80), // after it, but for a slight overlap: sung
+    n(76, 1.2, 2, 100), // over the C, clearly louder: sung, the C ends there
+    n(60, 1.25, 1.4, 99), // over the E, quieter: leaked
+    n(67, 1.9, 2.4, 70), // as the E ends: sung
+  ];
+  const line = P.oneAtATime(sung);
+  assert.deepEqual(line.map((x) => x.key), [71, 72, 76, 67]);
+  assert.equal(line[0], sung[0], "the very notes, not copies: the score finds them by themselves");
+  assert.deepEqual(P.oneAtATime([]), []);
+});
