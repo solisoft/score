@@ -30,6 +30,7 @@ const PIECES = {
   waltz: ["scores/piano/waltz.ly", "piano"],
   "fur-elise": ["scores/piano/fur-elise.ly", "piano"],
   band: ["tests/js/fixtures/audio-bench/band.ly", "band"],
+  ballad: ["tests/js/fixtures/audio-bench/ballad.ly", "band"],
 };
 // What Basic Pitch is less sure of than this is nothing: kept, it is most of the file.
 const FAINT = 32;

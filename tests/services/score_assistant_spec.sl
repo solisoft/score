@@ -51,6 +51,11 @@ describe("ScoreAssistant") do
       assert_contains(text, "every \\transposition")
       # Instruments named in the request (#1242): a staff for each.
       assert_contains(text, "unless the request names the instruments: then write a staff for each")
+      # A slow song read in eighths, a tune taken from a pad, an empty drum staff (#1244).
+      assert_contains(text, "change only every two bars or slower all along, the beat found is an eighth")
+      assert_contains(text, "never the notes a pad or a keyboard holds or repeats under it")
+      assert_contains(text, "\\new DrumStaff \\drummode staff (bd, sn, hh, hho, cymc) written from the drum strikes")
+      assert_contains(text, "Never fill a staff with rests alone")
       assert_contains(text, "doubled attacks included):\n#{ASSISTANT_HEARD}\nThe request: in three\n")
       assert_not(text.includes?("{HEARD}"), "every placeholder filled")
     end

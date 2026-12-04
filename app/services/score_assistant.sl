@@ -21,11 +21,18 @@ const SCORE_ASSISTANT_TASKS = {
   "audio": "A machine wrote this score from a recording. Correct what it got wrong about the rhythm (a beat "
   + "halved or doubled, a wrong metre or upbeat, ragged ties, false short rests between notes that are held), "
   + "which staff a note belongs to, spurious notes (a harmonic of a lower note, a doubled attack) and missing "
-  + "ones the recording supports. The players were slightly irregular: write the simple notation a musician "
+  + "ones the recording supports. When the bass and the harmony change only every two bars or slower all "
+  + "along, the beat found is an eighth: halve the tempo and write each two bars as one. The players were "
+  + "slightly irregular: write the simple notation a musician "
   + "would. Do not make music up, and do not quote a piece from memory: every note must be supported by what "
   + "was heard. Keep the same staves, in the same order, and every \\transposition, unless the request names the "
   + "instruments: then write a staff for each, in the order named, with its clef (a \\transposition for a "
-  + "transposing one), and give each the notes heard that it plays. Keep the length of the "
+  + "transposing one), and give each the notes heard that it plays. A sung or melody staff gets the tune: "
+  + "the line that moves above or through the accompaniment, never the notes a pad or a keyboard holds or "
+  + "repeats under it; where the tune is not heard clearly, write rests and say so. A drum staff is a "
+  + "\\new DrumStaff \\drummode staff (bd, sn, hh, hho, cymc) written from the drum strikes heard, "
+  + "on the beat they fall on. Never fill a staff with rests alone: leave out an instrument nothing heard "
+  + "belongs to, and say why. Keep the length of the "
   + "recording: no bar repeated, added or dropped but for a metre or beat corrected, and as many bars in each "
   + "staff. In the explanation, name what you changed, and what stays unsure.",
   "ask": "Do what the request asks with this score."
@@ -45,7 +52,7 @@ Answer with a short explanation for a musician, in the language of the request
 short list. Then write the whole new score as one ```lilypond block. Keep the
 \header, the parts and every bar you were not asked to change. Write only
 LilyPond the engraver reads: \score, \new Staff, \new PianoStaff,
-\new ChoirStaff, \relative, \key, \time, \clef, \tempo, dynamics, slurs,
+\new ChoirStaff, \new DrumStaff \drummode, \relative, \key, \time, \clef, \tempo, dynamics, slurs,
 ties, \addlyrics, voices with << { … } \\ { … } >>. Write a chord symbol as
 a mark above the melody note it starts on, c'4^"Am7" (the editor reads them
 so), never as a \new ChordNames staff.

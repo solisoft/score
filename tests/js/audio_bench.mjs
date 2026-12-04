@@ -1,4 +1,4 @@
-// The audio import's bench (#1204): nine short pieces whose notes are known,
+// The audio import's bench (#1204): ten short pieces whose notes are known,
 // played by Score's own sounds a little unevenly (scripts/audio-bench.mjs),
 // and what Basic Pitch heard in them, kept in fixtures/audio-bench/. The model
 // and the sounds are not needed to measure what is made of it: notes, parts,

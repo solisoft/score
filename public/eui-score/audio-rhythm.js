@@ -122,11 +122,42 @@ function reading(attacks, beats) {
   return { plain, three, empty, inThree: three < plain, cost: Math.min(plain, three) + 0.9 * empty };
 }
 
+/** A bass waiting longer than this, in beats, says its beats are too fast: the harmony moves once a bar or more. */
+const BAR_OF_BASS = 4;
+
+/**
+ * Where the bass changes note, in seconds: the starts of the low notes
+ * (under E3) that are not the one before again, an octave away or not. Under
+ * a slow song in eighths, they say where the bars are when the attacks alone
+ * say eighths (#1244).
+ */
+export function lowStarts(notes) {
+  const low = notes.filter((n) => n.key < 52 && n.endSec - n.startSec >= 0.25).sort((a, b) => a.startSec - b.startSec);
+  const changes = [];
+  let was = -1;
+  for (const n of low) {
+    if (n.key % 12 === was) continue;
+    was = n.key % 12;
+    if (changes.length && n.startSec - changes.at(-1) <= TOGETHER * 2) changes[changes.length - 1] = n.startSec;
+    else changes.push(n.startSec);
+  }
+  return changes;
+}
+
+/** What the bass's pace costs `period`: nothing while it moves at least once in BAR_OF_BASS beats of it, more the longer it waits. */
+export function bassCost(low, period) {
+  if (low.length < 5) return 0;
+  const gaps = low.slice(1).map((t, k) => t - low[k]).sort((a, b) => a - b);
+  const beats = gaps[gaps.length >> 1] / period;
+  return Math.max(0, Math.log2(beats / BAR_OF_BASS));
+}
+
 /**
  * The beats of the music: the tempo whose beats read the attacks at the
- * least cost, near a walking one when several do. `bpm` says it instead.
+ * least cost, near a walking one when several do, and under which the bass
+ * (`low`, lowStarts') does not wait two bars. `bpm` says it instead.
  */
-export function findBeats(attacks, { bpm = 0 } = {}) {
+export function findBeats(attacks, { bpm = 0, low = [] } = {}) {
   if (attacks.length < 4) {
     const period = 60 / (bpm || 100);
     const start = attacks[0]?.t ?? 0;
@@ -158,7 +189,7 @@ export function findBeats(attacks, { bpm = 0 } = {}) {
     const read = reading(attacks, beats);
     const real = (beats.at(-1) - beats[0]) / (beats.length - 1);
     const felt = Math.log2(60 / real / 92);
-    const cost = read.cost + 0.42 * felt * felt;
+    const cost = read.cost + 0.42 * felt * felt + 0.6 * bassCost(low, real);
     if (!best || cost < best.cost) best = { beats, period: real, inThree: read.inThree, cost };
   }
   return best ?? { beats: [attacks[0].t, attacks[0].t + 0.6, attacks[0].t + 1.2], period: 0.6, inThree: false };
@@ -306,7 +337,7 @@ export function findRhythm(notes, hits = [], { bpm = 0, time = null } = {}) {
   const compoundAsked = time ? time[1] === 8 && time[0] % 3 === 0 && time[0] > 3 : null;
   // A tempo said is the quarter's: a half note's beat is slower, an eighth's faster.
   const beatTicks = compoundAsked ? (3 * M.WHOLE) / 8 : time ? M.WHOLE / time[1] : M.WHOLE / 4;
-  const found = findBeats(attacks, { bpm: (bpm * (M.WHOLE / 4)) / beatTicks });
+  const found = findBeats(attacks, { bpm: (bpm * (M.WHOLE / 4)) / beatTicks, low: lowStarts(notes) });
   const beats = settle(found.beats, attacks, found.period);
   // A tempo said is the quarter's: its beats are not dotted.
   const compound = compoundAsked ?? (bpm ? false : found.inThree);
@@ -374,7 +405,7 @@ export function placeNotes(notes, rhythm, { grid = "auto" } = {}) {
         weight += w;
       }
       const cost = error / weight + price;
-      if (!best || cost < best.cost) best = { points, cost };
+    if (!best || cost < best.cost) best = { points, cost };
     }
     // Three to a beat only where the beat has an attack on a third of it.
     const three = !compound && best.points.length === 4;

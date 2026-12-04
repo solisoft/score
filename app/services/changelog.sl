@@ -13,6 +13,14 @@ class Changelog
       {"date": "2026-12-04", "entries": [
         {
           "area": "editor",
+          "title": "Audio import: slow songs at their own tempo, drums and tunes for the AI",
+          "text": "A slow song played in eighths is no longer written twice as fast: a bass that changes only "
+          + "every two bars says the beat is too fast. Improve with AI now gets the drum strikes heard even "
+          + "when no kit was found, writes a drum staff from them, takes the tune and not a held chord for a "
+          + "voice, and leaves out a staff it has nothing for instead of filling it with rests (#1244)."
+        },
+        {
+          "area": "editor",
           "title": "Audio import: the sound of a tab",
           "text": "File ▸ Import the sound of a tab… records what another tab plays (a YouTube video, say), "
           + "from its first sound to its last, then transcribes it like an audio file. It stays in your browser. "

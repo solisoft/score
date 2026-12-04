@@ -178,3 +178,29 @@ test("music that ends on a long note starts its bars where that note falls; cut 
   assert.equal(start(20, 1.5, 7), 2);
   assert.equal(start(22.5, 3, 5), 1);
 });
+
+test("where the bass changes note: low and held notes only, a note again or an octave away no change (#1244)", () => {
+  const n = (key, startSec, endSec = startSec + 1) => ({ key, startSec, endSec, velocity: 80 });
+  const low = R.lowStarts([
+    n(47, 0), n(35, 0.02), n(47, 1), n(59, 1.5), n(45, 2), n(43, 3, 3.1), n(43, 4), n(40, 6), n(52, 6.5),
+  ]);
+  // B (and its octave), B again, a high B, A, a short G, G, E, an E3.
+  assert.deepEqual(low, [0, 2, 4, 6]);
+  assert.deepEqual(R.lowStarts([n(60, 0), n(64, 1)]), []);
+});
+
+test("a beat under which the bass waits more than a bar costs; a bass that moves, or too little of it, does not", () => {
+  const everyBar = [0, 2, 4, 6, 8, 10];
+  assert.equal(R.bassCost(everyBar, 0.5), 0, "a change every four beats of 0.5 s");
+  assert.ok(Math.abs(R.bassCost(everyBar, 0.25) - 1) < 1e-9, "every eight beats of 0.25 s: the beat is an eighth");
+  assert.ok(R.bassCost(everyBar, 0.125) > R.bassCost(everyBar, 0.25));
+  assert.equal(R.bassCost([0, 4, 8, 12], 0.25), 0, "four changes say nothing");
+  // A walking bass, a change every beat, never.
+  assert.equal(R.bassCost(Array.from({ length: 32 }, (_, k) => k * 0.6), 0.3), 0);
+});
+
+test("a walking bass in quarters keeps its tempo, the bass's pace notwithstanding", () => {
+  const beat = 60 / 132;
+  const notes = Array.from({ length: 48 }, (_, k) => ({ key: [36, 40, 43, 45][k % 4], startSec: 0.5 + k * beat, endSec: 0.5 + (k + 0.9) * beat, velocity: 90 }));
+  assert.ok(Math.abs(R.findRhythm(notes).bpm - 132) <= 2);
+});

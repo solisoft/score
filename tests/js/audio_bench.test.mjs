@@ -8,16 +8,20 @@ import { PIECES, piece, analysisOf, measure, measureAll, written } from "./audio
 
 const { mean, pieces } = measureAll();
 
-/** What each measure must reach over the nine pieces, and the written ties it must not pass. */
-const FLOORS = { heard: 0.81, written: 0.8, voice: 0.85, length: 0.765, metre: 7, tempo: 8, bars: 7 };
-const MOST_TIES = 6;
+/**
+ * What each measure must reach over the ten pieces, and the written ties it
+ * must not pass. The ballad (#1244) is the hardest: its tempo and bars are
+ * those read in eighths when the bass's pace is not heard.
+ */
+const FLOORS = { heard: 0.8, written: 0.78, voice: 0.84, length: 0.74, metre: 8, tempo: 9, bars: 8 };
+const MOST_TIES = 10;
 
-test("nine pieces, each with its notes and what was heard of them", () => {
-  assert.equal(PIECES.length, 9);
+test("ten pieces, each with its notes and what was heard of them", () => {
+  assert.equal(PIECES.length, 10);
   for (const name of PIECES) {
     const p = piece(name);
     assert.ok(p.truth.length > 30 && p.frames.length > 500 && p.frames.length === p.onsets.length, name);
-    assert.equal(p.kit, name === "band", `${name}: drums in the band alone`);
+    assert.equal(p.kit, name === "band" || name === "ballad", `${name}: drums in the band and the ballad alone`);
   }
 });
 
@@ -27,7 +31,7 @@ for (const [key, floor] of Object.entries(FLOORS)) {
 test(`ties: at most ${MOST_TIES} a piece`, () => assert.ok(mean.ties <= MOST_TIES, mean.ties.toFixed(1)));
 
 test("no piece is written much worse than it was", () => {
-  const before = { band: 0.71, "fur-elise": 0.9, "jazz-trio": 0.88, "minuet-in-g": 0.96, "satb-chorale": 0.75, "string-quartet": 0.76, "voice-and-piano": 0.8, waltz: 0.91, "wind-quintet": 0.74 };
+  const before = { ballad: 0.46, band: 0.71, "fur-elise": 0.9, "jazz-trio": 0.88, "minuet-in-g": 0.96, "satb-chorale": 0.75, "string-quartet": 0.76, "voice-and-piano": 0.8, waltz: 0.91, "wind-quintet": 0.74 };
   for (const [name, was] of Object.entries(before)) assert.ok(pieces[name].written > was - 0.05, `${name}: ${pieces[name].written.toFixed(3)}, was ${was}`);
 });
 

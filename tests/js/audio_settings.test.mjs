@@ -100,15 +100,23 @@ test("the dialog's fields as notesToScore takes them", () => {
   assert.equal(A.tempoTimes(130, 2), null);
 });
 
-test("what was heard, told: the notes, the strikes only when they are written", () => {
-  const text = A.heardText(entry());
+test("what was heard, told: the notes, and the strikes, unsure when they are not written, none when drums are refused", () => {
+  const notesOnly = entry();
+  notesOnly.analysis.hits = [];
+  const text = A.heardText(notesOnly);
   assert.match(text, /^tempo found 120, metre found 4\/4\nNOTES/);
   assert.match(text, /\n0\.00 0\.45 C5 80\n/);
   assert.equal(text.split("\n").length, 2 + 64);
   assert.doesNotMatch(text, /DRUM/);
-  assert.match(A.heardText(entry({ analysis: analysis(true) })), /DRUM STRIKES[^\n]*\n0\.00 kick\n0\.50 snare/);
+  const written = A.heardText(entry({ analysis: analysis(true) }));
+  assert.match(written, /\nDRUM STRIKES[^\n]*\n0\.00 kick\n0\.50 snare/);
+  assert.doesNotMatch(written, /POSSIBLE/);
+  // No kit found (#1244): the strikes go all the same, for a request that names drums, said to be unsure.
+  const unsure = A.heardText(entry());
+  assert.match(unsure, /\nPOSSIBLE DRUM STRIKES \(start what; no drum kit was found[^\n]*\n0\.00 kick\n0\.50 snare/);
   assert.doesNotMatch(A.heardText(entry({ analysis: analysis(true), choices: { drums: "none" } })), /DRUM/);
-  assert.match(A.heardText(entry({ choices: { drums: "force" } })), /DRUM/);
+  assert.doesNotMatch(A.heardText(entry({ choices: { drums: "none" } })), /DRUM/);
+  assert.match(A.heardText(entry({ choices: { drums: "force" } })), /\nDRUM STRIKES/);
 });
 
 test("what was heard of a long recording: its beginning, within the assistant's limit, and said so", () => {
