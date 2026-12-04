@@ -10,14 +10,23 @@
 class Changelog
   static def days
     [
-      {"date": "2026-12-04", "entries": [{
-        "area": "editor",
-        "title": "Audio import: improve it with AI as it is imported",
-        "text": "In the app, File ▸ Import audio… has an Improve with AI box: once the score is written, your own "
-        + "AI corrects it from the notes heard. Name the instruments and it writes a staff for each; tick "
-        + "Write the chords too and it adds chord symbols. Nothing changes until you apply it (#1242).",
-        "app": true
-      }]},
+      {"date": "2026-12-04", "entries": [
+        {
+          "area": "editor",
+          "title": "Audio import: the sound of a tab",
+          "text": "File ▸ Import the sound of a tab… records what another tab plays (a YouTube video, say), "
+          + "from its first sound to its last, then transcribes it like an audio file. It stays in your browser. "
+          + "Chrome or Edge on a computer (#1243)."
+        },
+        {
+          "area": "editor",
+          "title": "Audio import: improve it with AI as it is imported",
+          "text": "In the app, File ▸ Import audio… has an Improve with AI box: once the score is written, your "
+          + "own AI corrects it from the notes heard. Name the instruments and it writes a staff for each; tick "
+          + "Write the chords too and it adds chord symbols. Nothing changes until you apply it (#1242).",
+          "app": true
+        }
+      ]},
       {"date": "2026-12-03", "entries": [
         {
           "area": "editor",

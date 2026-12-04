@@ -431,6 +431,9 @@
   "channels.js",
   "words.js"
  ],
+ "tab-audio.js": [
+  "words.js"
+ ],
  "takes.js": [
   "words.js"
  ],

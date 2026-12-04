@@ -16,6 +16,10 @@ const isMidiName = (name) => /\.(mid|midi|smf|kar)$/i.test(name ?? "");
 const audioImport = () => import(`./audio-import.js${V}`);
 /** What the last audio import heard, kept to write it again with other settings (#1213). */
 const audioSettings = () => import(`./audio-settings.js${V}`);
+/** The sound of another tab (#1243), and the microphone's recorder it goes through, loaded when asked. */
+const tabAudio = () => import(`./tab-audio.js${V}`);
+const micModule = () => import(`./mic.js${V}`);
+const takesModule = () => import(`./takes.js${V}`);
 const isAudioName = (name) => /\.(mp3|wav|wave|flac|ogg|oga|opus|m4a|aac|webm)$/i.test(name ?? "");
 
 /** A template's name and what it holds (score-model.js's TEMPLATES), in the page's language. */
@@ -406,6 +410,112 @@ export function install(ctx) {
     showAudioDialog(audioEntry.file, audioEntry);
   }
 
+  // File ▸ Import the sound of a tab… (#1243): another tab's sound recorded here, from its first
+  // sound to its last, then imported as a file is. Nothing leaves the browser.
+  const tabDialog = root.querySelector("[data-tab-audio]");
+  const tabStatus = tabDialog?.querySelector("[data-tab-audio-status]");
+  const tabStart = tabDialog?.querySelector("[data-tab-audio-start]");
+  const tabEnd = tabDialog?.querySelector("[data-tab-audio-stop]");
+  // The recording under way: { stream, ctx, rec, blocks, length, heard, timer }; null when there is none.
+  let tabRec = null;
+  const setTabStatus = (text, isError = false) => {
+    if (!tabStatus) return;
+    tabStatus.textContent = text;
+    tabStatus.classList.toggle("studio-error", isError);
+  };
+  const showTabButtons = (recording) => {
+    if (tabStart) tabStart.hidden = recording;
+    if (tabEnd) tabEnd.hidden = !recording;
+  };
+  /** The recording stopped, the tab no longer shared; answers what it kept. */
+  function endTabRecording() {
+    const done = tabRec;
+    tabRec = null;
+    if (!done) return null;
+    clearInterval(done.timer);
+    done.rec?.stop();
+    done.T.closeTab(done.stream);
+    done.ctx.close?.().catch(() => {});
+    showTabButtons(false);
+    return done;
+  }
+  function askTabAudio() {
+    if (!tabDialog) return;
+    if (!tabRec) {
+      setTabStatus("");
+      showTabButtons(false);
+    }
+    tabDialog.showModal();
+  }
+  async function startTabRecording() {
+    if (tabRec) return;
+    // Made inside the click, so that it plays: after the browser's question, it would wait for one.
+    const AudioCtx = globalThis.AudioContext ?? globalThis.webkitAudioContext;
+    const ctx = AudioCtx ? new AudioCtx() : null;
+    let stream = null;
+    try {
+      const [T, Mic] = await Promise.all([tabAudio(), micModule()]);
+      if (!ctx) throw new Error(tr("This browser cannot decode audio files."));
+      stream = await T.openTab();
+      await ctx.resume?.();
+      const rate = ctx.sampleRate;
+      const recording = { T, stream, ctx, rec: null, blocks: [], length: 0, heard: -1, timer: 0 };
+      tabRec = recording;
+      showTabButtons(true);
+      recording.rec = await Mic.capture(ctx, new MediaStream(stream.getAudioTracks()), ({ samples }) => {
+        if (tabRec !== recording) return;
+        if (recording.heard < 0 && samples.some((v) => Math.abs(v) >= T.GATE)) recording.heard = recording.length;
+        // Nothing kept before the first sound but a margin.
+        if (recording.heard < 0) recording.blocks = recording.blocks.slice(-4);
+        recording.blocks.push(samples);
+        recording.length += samples.length;
+        if (recording.heard >= 0 && recording.length - recording.heard >= T.MAX_SECONDS * rate) finishTabRecording();
+      });
+      const tell = () => {
+        if (tabRec !== recording) return;
+        if (recording.heard < 0) return setTabStatus(tr("Shared. Play the music in that tab: the recording starts at its first sound."));
+        const seconds = Math.floor((recording.length - recording.heard) / rate);
+        setTabStatus(tr("Recording the tab… {time} (five minutes at most)", { time: `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}` }));
+      };
+      recording.timer = setInterval(tell, 500);
+      tell();
+      // Sharing stopped from the browser's own bar: what was recorded is imported.
+      for (const track of stream.getTracks()) track.addEventListener("ended", () => finishTabRecording());
+    } catch (error) {
+      if (tabRec) endTabRecording();
+      else {
+        stream?.getTracks().forEach((track) => track.stop());
+        ctx?.close?.().catch(() => {});
+      }
+      setTabStatus(error?.message ?? String(error), true);
+    }
+  }
+  /** The recording stopped and imported: the audio import's dialog, with it as its file. */
+  async function finishTabRecording() {
+    const done = endTabRecording();
+    if (!done) return;
+    const range = done.T.sounding(done.blocks, done.ctx.sampleRate);
+    if (!range) return setTabStatus(tr("Nothing was heard from the tab: play the music there, then try again."), true);
+    const W = await takesModule();
+    const wav = W.encodeWav(done.T.joined(done.blocks, range.from, range.to), done.ctx.sampleRate);
+    const now = new Date();
+    const name = `${tr("Sound of a tab")} ${String(now.getHours()).padStart(2, "0")}-${String(now.getMinutes()).padStart(2, "0")}.wav`;
+    tabDialog?.close();
+    askAudioImport(new File([wav], name, { type: "audio/wav" }));
+  }
+  tabStart?.addEventListener("click", startTabRecording);
+  tabEnd?.addEventListener("click", finishTabRecording);
+  // Closed or cancelled: the recording is dropped, the tab no longer shared.
+  for (const close of tabDialog?.querySelectorAll("[data-tab-audio-close]") ?? []) {
+    close.addEventListener("click", () => {
+      if (endTabRecording()) setTabStatus("");
+      tabDialog.close();
+    });
+  }
+  tabDialog?.addEventListener("cancel", () => {
+    if (endTabRecording()) setTabStatus("");
+  });
+
   for (const button of audioTempos) {
     button.addEventListener("click", async () => {
       if (!audioEntry) return;
@@ -676,5 +786,5 @@ export function install(ctx) {
     }
   }
 
-  return { newDialog, askAudioSettings, openParts, openSpacing, share, title, fileName, openChosen, saveWav, saveSound, saveImage };
+  return { newDialog, askAudioSettings, askTabAudio, openParts, openSpacing, share, title, fileName, openChosen, saveWav, saveSound, saveImage };
 }

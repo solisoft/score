@@ -33,6 +33,7 @@
             <button type="button" role="menuitem" data-act="new"><%= t("app.editor.new") %> <kbd><%- t("app.editor.from_a_template") %></kbd></button>
             <label role="menuitem" class="studio-dropdown-file"><%= t("app.editor.open_a_file") %> <kbd>.ly, MusicXML, MIDI</kbd><input type="file" accept=".ly,.ily,.txt,.musicxml,.mxl,.xml,.mid,.midi,.mp3,.wav,.flac,.ogg,.m4a,.aac,text/plain,audio/midi,audio/*" data-act="open" hidden></label>
             <label role="menuitem" class="studio-dropdown-file"><%= t("app.editor.import_audio") %> <kbd>.mp3, .wav, .ogg</kbd><input type="file" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a,.aac,.opus" data-act="open-audio" hidden></label>
+            <button type="button" role="menuitem" data-act="audio-tab"><%= t("app.editor.import_audio_tab") %> <kbd>YouTube…</kbd></button>
             <button type="button" role="menuitem" data-act="audio-settings"><%= t("app.editor.import_audio_settings") %></button>
             <% if locals["app"] && locals["ai_link"] %>
               <%# No usable AI key (#396): the way to one, before any photo is chosen. %>
@@ -1294,6 +1295,22 @@
           <button type="submit" class="tool tool-wide tool-primary"><%= t("app.editor.create") %></button>
         </div>
       </form>
+    </dialog>
+
+    <%# File ▸ Import the sound of a tab (#1243): recorded here, never sent. %>
+    <dialog class="studio-keys studio-new" data-tab-audio aria-labelledby="studio-tab-audio-title">
+      <div class="studio-keys-head">
+        <h2 id="studio-tab-audio-title"><%= t("app.editor.tab_audio_title") %></h2>
+        <button type="button" class="studio-menu" data-tab-audio-close aria-label="<%= t("app.editor.close") %>">×</button>
+      </div>
+      <p class="muted"><%= t("app.editor.tab_audio_note") %></p>
+      <p class="muted"><%= t("app.editor.tab_audio_rights") %></p>
+      <p data-tab-audio-status role="status" aria-live="polite"></p>
+      <div class="tool-row studio-new-actions">
+        <button type="button" class="tool tool-wide" data-tab-audio-close><%= t("app.editor.cancel") %></button>
+        <button type="button" class="tool tool-wide tool-primary" data-tab-audio-start><%= t("app.editor.tab_audio_start") %></button>
+        <button type="button" class="tool tool-wide tool-primary" data-tab-audio-stop hidden><%= t("app.editor.tab_audio_stop") %></button>
+      </div>
     </dialog>
 
     <dialog class="studio-keys studio-new" data-audio-import aria-labelledby="studio-audio-import-title">

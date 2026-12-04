@@ -236,5 +236,15 @@
   "{combo}× · {pct} %": "{combo}× · {pct} %",
   "Guitar Hero view": "Vue Guitar Hero",
   "The Guitar Hero view needs the score tools: this piece is edited in its text.": "La vue Guitar Hero demande les outils de partition : cette pièce se modifie dans son texte.",
-  "Guitar Hero view: press Space to play, 1–5 or A–G to play along.": "Vue Guitar Hero : Espace pour lire, 1–5 ou A–G pour jouer avec la musique."
+  "Guitar Hero view: press Space to play, 1–5 or A–G to play along.": "Vue Guitar Hero : Espace pour lire, 1–5 ou A–G pour jouer avec la musique.",
+  "No tab was shared: nothing was recorded.": "Aucun onglet n'a été partagé : rien n'a été enregistré.",
+  "The tab could not be shared: try again, or choose another tab.": "L'onglet n'a pas pu être partagé : réessayez, ou choisissez un autre onglet.",
+  "The tab could not be shared: {why}": "L'onglet n'a pas pu être partagé : {why}",
+  "The tab could not be shared.": "L'onglet n'a pas pu être partagé.",
+  "This browser cannot share the sound of a tab: use Chrome or Edge on a computer, or record with the microphone.": "Ce navigateur ne sait pas partager le son d'un onglet : utilisez Chrome ou Edge sur ordinateur, ou enregistrez au micro.",
+  "The tab was shared without its sound: choose a tab, and leave “Also share tab audio” ticked.": "L'onglet a été partagé sans son son : choisissez un onglet et laissez cochée « Partager aussi l'audio de l'onglet ».",
+  "Shared. Play the music in that tab: the recording starts at its first sound.": "Partagé. Lancez la musique dans cet onglet : l'enregistrement commence au premier son.",
+  "Recording the tab… {time} (five minutes at most)": "Enregistrement de l'onglet… {time} (cinq minutes au plus)",
+  "Nothing was heard from the tab: play the music there, then try again.": "Rien n'a été entendu dans l'onglet : lancez-y la musique, puis réessayez.",
+  "Sound of a tab": "Son d'un onglet"
 }
