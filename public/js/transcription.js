@@ -333,6 +333,8 @@
       finishing = true;
       if (source) source.close();
       clearInterval(poll);
+      // Written down: the header's Imports counts one fewer (#1265), here or in the editor around the frame.
+      try { ((window.top || window).euiBell || function () {})(); } catch (error) {}
       says.textContent = fill(words.done, { time: timeText(state.seconds) });
       scoreBox.hidden = false;
       engraved.textContent = words.engraving;

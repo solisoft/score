@@ -1959,6 +1959,9 @@
   .app-nav .app-bell { position: relative; display: inline-flex; align-items: center; padding: 7px 9px; }
   .app-bell-count { position: absolute; top: 0; right: -2px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: var(--accent); color: #fff; font: 700 10.5px/17px var(--font-sans); text-align: center; }
   .app-bell-count[hidden] { display: none; }
+  /* Imports' count (#1265): the songs and photos on their way. */
+  .app-going { display: inline-block; min-width: 17px; height: 17px; margin-left: 6px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: #fff; font: 700 10.5px/17px var(--font-sans); text-align: center; vertical-align: 1px; }
+  .app-going[hidden] { display: none; }
   .app-notifications { max-width: 720px; margin: 32px auto; padding: 0 20px; }
   .app-notifications-head h1 { margin: 0; font: 600 30px/1.2 var(--font-serif); }
   .app-notifications-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

@@ -13,6 +13,10 @@
   <section class="start">
     <h1><%= t("app.home.title") %></h1>
 
+    <% if songs_going > 0 %>
+      <p class="callout import-banner" data-songs-going><%= t(songs_going == 1 ? "app.home.songs_going_one" : "app.home.songs_going_other", {"count": songs_going}) %>
+        <a href="<%= app_imports_path() %>"><%= t("app.home.follow_imports") %></a></p>
+    <% end %>
     <% if photos_going > 0 %>
       <p class="callout import-banner" data-imports-going><%= t(photos_going == 1 ? "app.home.photos_going_one" : "app.home.photos_going_other", {"count": photos_going}) %>
         <a href="<%= app_imports_path() %>"><%= t("app.home.follow_imports") %></a></p>

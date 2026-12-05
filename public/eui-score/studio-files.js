@@ -698,6 +698,8 @@ export function install(ctx) {
     songDialog.querySelector("[data-song-dialog-page]")?.setAttribute("href", url);
     songFrame.src = `${url}?frame=1`;
     songDialog.showModal();
+    // Imports, in the header, counts it on its way (#1265).
+    globalThis.euiBell?.();
   }
   // The frame as tall as its page (same site, so it can be measured): the dialog fits
   // the song while it is written, and grows when its score comes.

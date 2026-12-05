@@ -12,6 +12,13 @@ class Changelog
     [
       {"date": "2026-12-05", "entries": [
         {
+          "area": "site",
+          "title": "Your songs and photos on their way, always in sight",
+          "text": "The header now has Imports, with how many songs and photos are on their way; Start says when "
+          + "songs are being written down; and the Imports page lists your songs first, then your photos (#1265).",
+          "app": true
+        },
+        {
           "area": "editor",
           "title": "A guitar heard alone gets its chord diagrams",
           "text": "When the transcriber hears only a guitar, its staff is now named, and its chords are drawn on "

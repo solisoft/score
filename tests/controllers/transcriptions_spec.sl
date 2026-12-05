@@ -390,6 +390,42 @@ describe("Songs written down by the transcriber") do
       assert_eq(assigns()["songs"].length, 1)
     end
 
+    test("on their way: counted for the header's Imports, told on Start, listed first in Imports; nobody else's") do
+      user = song_user()
+      song_sign_in(user)
+      # Nothing sent: no count, no banner, the link there all the same.
+      start = get("/app")
+      assert_eq(assigns()["songs_going"], 0)
+      assert_not(res_body(start).contains("data-songs-going"))
+      assert_contains(res_body(start), "data-imports-link")
+      assert_eq(res_json(get("/app/notifications/unread"))["going"], 0)
+      sending = song_of(user)
+      song_of(user, "queued")
+      working = song_of(user, "working", {"title": "Working song"})
+      song_of(user, "done")
+      song_of(user, "failed")
+      # Another's song counts for them, not here.
+      song_of(song_user(), "working")
+      assert_eq(AudioTranscription.going(user), 3)
+      assert_eq(res_json(get("/app/notifications/unread"))["going"], 3)
+      start = res_body(get("/app"))
+      assert_eq(assigns()["songs_going"], 3)
+      assert_contains(start, "3 songs are being written down.")
+      assert_contains(start, "Follow it in Imports")
+      imports = res_body(get("/app/imports"))
+      assert_contains(imports, "<h1>Imports</h1>")
+      assert_contains(imports, "Being written down")
+      # The songs before the photos.
+      assert_lt(imports.index_of("data-songs"), imports.index_of("data-no-import"))
+      assert_contains(imports, "<h2>Photos</h2>")
+      assert_contains(imports, "aria-current=\"page\">Imports")
+      # One left on its way: said in the singular.
+      sending.delete
+      working.delete
+      assert_contains(res_body(get("/app")), "A song is being written down.")
+      assert_eq(res_json(get("/app/notifications/unread"))["going"], 1)
+    end
+
     test("the editor offers only the efforts the account may use, and the dialog a sent song opens in") do
       user = song_user()
       song_sign_in(user)

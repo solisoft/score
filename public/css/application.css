@@ -8377,6 +8377,22 @@
   .app-bell-count[hidden] {
     display: none;
   }
+  .app-going {
+    display: inline-block;
+    min-width: 17px;
+    height: 17px;
+    margin-left: 6px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font: 700 10.5px/17px var(--font-sans);
+    text-align: center;
+    vertical-align: 1px;
+  }
+  .app-going[hidden] {
+    display: none;
+  }
   .app-notifications {
     max-width: 720px;
     margin: 32px auto;

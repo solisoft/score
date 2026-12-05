@@ -12,9 +12,14 @@ class AppNotificationsController < AppBaseController
     @description = SiteText.t("app.notifications.description")
   end
 
-  # GET /app/notifications/unread — JSON {count}, for the bell
+  # GET /app/notifications/unread — JSON {count, going}, for the bell, and for Imports: how many
+  # songs and photos are on their way (#1265)
   def unread
-    render_json({"count": UserNotification.unread_count(current_user())})
+    user = current_user()
+    render_json({
+      "count": UserNotification.unread_count(user),
+      "going": AudioTranscription.going(user) + ScoreReading.going(user)
+    })
   end
 
   # GET /app/notifications/:id/open — read, and off to what it is about: the

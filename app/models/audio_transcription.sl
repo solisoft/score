@@ -402,6 +402,18 @@ class AudioTranscription < Model
   end
 
   # `user`'s songs, the latest first, without their notes.
+  # How many of `user`'s songs are on their way: arriving, waiting or being written down (#1265).
+  static def going(user)
+    AudioTranscription.where(
+      "doc.user_id == @user AND doc.state IN @going",
+      {"user": user._key, "going": [
+        "sending",
+        "queued",
+        "working"
+      ]}
+    ).count
+  end
+
   static def of(user, count = 30)
     AudioTranscription.where({"user_id": user._key}).select(
       "title",

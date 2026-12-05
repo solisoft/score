@@ -65,6 +65,10 @@
             <a href="<%= lp(root_path()) %>"><%= t("app_nav.site") %></a>
             <% if signed_in?() %>
                 <a href="<%= app_scores_path() %>"<%- current_path.starts_with?("/app/scores") || current_path == app_trash_path() ? " aria-current=\"page\"" : "" %>><%= t("app.layout.your_scores") %></a>
+                <%# Imports (#1265): the songs and photos sent, how many are on their way
+                    (the bell's script below asks for it). %>
+                <% imports_here = ["/app/imports", "/app/transcriptions"].any? { |path| current_path.starts_with?(path) } %>
+                <a class="app-imports" href="<%= app_imports_path() %>" data-imports-link<%- imports_here ? " aria-current=\"page\"" : "" %>><%= t("app.layout.imports") %><span class="app-going" data-imports-going hidden></span></a>
                 <a href="<%= app_account_path() %>"<%- current_path == app_account_path() ? " aria-current=\"page\"" : "" %>><%= t("app.layout.account") %></a>
                 <% if current_user().admin?() %>
                     <a href="<%= admin_path() %>" data-admin-link<%- current_path.starts_with?("/admin") ? " aria-current=\"page\"" : "" %>><%= t("app.layout.admin") %></a>
@@ -97,6 +101,9 @@
         text never changes, its hash is in the Content-Security-Policy (#544). %>
     <% bell_words = {"none": t("app.layout.notifications"), "one": t("app.layout.unread_one")} %>
     <% bell_words["other"] = t("app.layout.unread_other") %>
+    <% bell_words["going_one"] = t("app.layout.imports_going_one") %>
+    <% bell_words["going_other"] = t("app.layout.imports_going_other") %>
+    <% bell_words["imports"] = t("app.layout.imports") %>
     <%- page_data("bell-data", {"words": bell_words, "unread": app_notifications_unread_path()}) %>
     <script data-bell-script>
       // The bell's count, asked for on every page; the editor asks again
@@ -110,6 +117,13 @@
           count.textContent = answer.count > 99 ? "99+" : String(answer.count);
           count.hidden = !answer.count;
           count.closest("[data-bell]").setAttribute("aria-label", answer.count ? window.euiBellWords[answer.count === 1 ? "one" : "other"].replace("{count}", answer.count) : window.euiBellWords.none);
+          // Imports: the songs and photos on their way (#1265).
+          const going = document.querySelector("[data-imports-going]");
+          if (going) {
+            going.textContent = String(answer.going || "");
+            going.hidden = !answer.going;
+            going.closest("a").setAttribute("aria-label", answer.going ? window.euiBellWords[answer.going === 1 ? "going_one" : "going_other"].replace("{count}", answer.going) : window.euiBellWords.imports);
+          }
         } catch (error) {}
       };
       window.euiBell();

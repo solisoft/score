@@ -27,6 +27,8 @@ class AppHomeController < AppBaseController
     @photos = @user.nil? ? nil : @_photos(@user)
     # Photos being read, found again from here (#465).
     @photos_going = @user.nil? ? 0 : ScoreReading.going(@user)
+    # And the songs being written down (#1265).
+    @songs_going = @user.nil? ? 0 : AudioTranscription.going(@user)
     @title = SiteText.t(@user.nil? ? "app.home.guest_title" : "app.home.title")
     @description = SiteText.t("app.home.description")
     # The templates' names in the app's language (#505); in English, the
