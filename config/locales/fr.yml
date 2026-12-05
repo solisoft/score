@@ -1637,6 +1637,7 @@ fr:
       says_done: "Écrit en {time}."
       close_note: "Vous pouvez fermer cette page : une notification vous prévient quand c'est prêt."
       summary: "{instruments} instruments, {notes} notes"
+      summary_one: "Un instrument, {notes} notes"
       engraving: "Gravure de la partition…"
       keep: "Garder comme partition"
       keeping: "Création de la partition…"

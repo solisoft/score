@@ -1637,6 +1637,7 @@ en:
       says_done: "Written down in {time}."
       close_note: "You may close this page: a notification tells you when it is ready."
       summary: "{instruments} instruments, {notes} notes"
+      summary_one: "One instrument, {notes} notes"
       engraving: "Engraving the score…"
       keep: "Keep as a score"
       keeping: "Making the score…"

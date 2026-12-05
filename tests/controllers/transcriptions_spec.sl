@@ -369,6 +369,7 @@ describe("Songs written down by the transcriber") do
       assert_contains(body, "id=\"song-data\"")
       assert_contains(body, "/js/transcription.js")
       assert_contains(body, "class=\"breadcrumb\"")
+      assert_contains(body, "One instrument, {notes} notes")
       # The same page, bare, in the editor's dialog: no header, no way out but the dialog's.
       framed = get("#{shown["url"]}?frame=1")
       assert_eq(res_status(framed), 200)

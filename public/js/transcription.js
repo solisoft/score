@@ -350,7 +350,8 @@
         })
         .then(function (svg) {
           engraved.innerHTML = svg;
-          summary.textContent = fill(words.summary, { instruments: numbers.format(state.lanes.length), notes: numbers.format(state.notes.length) });
+          // One instrument said in the singular.
+          summary.textContent = fill(state.lanes.length === 1 ? words.summary_one : words.summary, { instruments: numbers.format(state.lanes.length), notes: numbers.format(state.notes.length) });
           keep.disabled = false;
           keep.onclick = function () { keepIt(made.source); };
         })
