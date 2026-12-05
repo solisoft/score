@@ -1638,6 +1638,8 @@ en:
       close_note: "You may close this page: a notification tells you when it is ready."
       summary: "{instruments} instruments, {notes} notes"
       summary_one: "One instrument, {notes} notes"
+      feel_swing: "Heard swung: written in even eighths, played swung ({amount} %)."
+      feel_triplets: "Heard in triplets: written in triplets."
       engraving: "Engraving the score…"
       keep: "Keep as a score"
       keeping: "Making the score…"

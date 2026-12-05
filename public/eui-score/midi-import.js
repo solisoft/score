@@ -250,10 +250,12 @@ function instrumentFor(program) {
 /**
  * The file as a score: { source, score, warnings }. `title` names a score
  * whose file names none; `grid` is one of RECORDING_GRIDS (sixteenths when
- * not said). Throws, with a sentence a person can read, on a file that is
- * not a MIDI file or holds no note.
+ * not said). `warp`, if given, moves each note's start and end (file ticks
+ * in, file ticks out) before they are fitted to the grid: a swung song's
+ * eighths made even (transcribed.js). Throws, with a sentence a person can
+ * read, on a file that is not a MIDI file or holds no note.
  */
-export function fromMidi(bytes, { title = "", grid = "sixteenth" } = {}) {
+export function fromMidi(bytes, { title = "", grid = "sixteenth", warp = null } = {}) {
   const midi = parseMidi(bytes);
   const warnings = new Set();
   const step = M.RECORDING_GRIDS[grid] ?? M.RECORDING_GRIDS.sixteenth;
@@ -278,6 +280,7 @@ export function fromMidi(bytes, { title = "", grid = "sixteenth" } = {}) {
 
   let parts = partsOf(midi, warnings);
   if (!parts.length) throw new Error(tr("This MIDI file holds no note to write."));
+  if (warp) parts = parts.map((part) => ({ ...part, notes: part.notes.map((n) => ({ ...n, t0: warp(n.t0), t1: Math.max(warp(n.t0) + 1, warp(n.t1)) })) }));
   // The first track's name is the piece's, when the track holds no note itself (format 1's tempo track).
   const named = midi.format === 1 && !parts.some((p) => p.track === 0) ? textOf(midi.tracks[0].events.find((e) => e.kind === "meta" && e.type === 0x03)?.data ?? new Uint8Array()) : "";
 

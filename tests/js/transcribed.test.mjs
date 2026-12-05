@@ -12,6 +12,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import init, { check, score_json } from "../../public/eui-score/eui_score_web.js";
 import * as T from "../../public/eui-score/transcribed.js";
+import * as I from "../../public/eui-score/midi-import.js";
 const M = await import("../../public/eui-score/score-model.js");
 
 await init({ module_or_path: readFileSync(new URL("../../public/eui-score/eui_score_web_bg.wasm", import.meta.url)) });
@@ -175,4 +176,69 @@ test("transcribed: a voice alone, or notes that say no chord: no chords' line", 
   assert.doesNotMatch(plain, /ChordNames|fret-diagram/);
   const cluster = file([conductor, track([[0, ...name("acoustic guitar")], ...chord(0, [60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71], 0, 4)])]);
   assert.doesNotMatch(T.scoreOfSong(cluster).source, /ChordNames|fret-diagram/);
+});
+
+// ---- The rhythm (#1266) ----------------------------------------------------------------
+
+/** A piano playing, every beat for four bars, a note at each of `phases` (parts of the beat), each start off by up to `stray` of a beat. */
+function played(phases, stray = 0) {
+  const events = [[0, ...name("acoustic piano")], [0, 0xc0, 0]];
+  const offs = [0.6, -1, 0.2, 1, -0.4, -0.8, 0.9, -0.1];
+  let n = 0;
+  for (let beat = 0; beat < 16; beat++) {
+    phases.forEach((p, k) => {
+      const t0 = Math.max(0, Math.round((beat + p + offs[n++ % offs.length] * stray) * DIVISION));
+      const t1 = Math.round((beat + (phases[k + 1] ?? 1)) * DIVISION) - 10;
+      events.push([t0, 0x90, 60 + k, 90], [Math.max(t0 + 5, t1), 0x80, 60 + k, 0]);
+    });
+  }
+  return file([conductor, track(events)]);
+}
+
+const feelOf = (bytes) => T.feelOfSong(I.parseMidi(bytes));
+
+test("transcribed: straight eighths played a little loose stay straight, the looseness kept as humanize", () => {
+  const exact = feelOf(played([0, 0.5]));
+  assert.deepEqual({ ...exact, warp: null }, { grid: "sixteenth", swing: null, warp: null, humanize: null });
+  const loose = T.scoreOfSong(played([0, 0.5], 0.04), { title: "Loose" });
+  assert.equal(loose.feel.grid, "sixteenth");
+  assert.equal(loose.feel.swing, null);
+  // 0.04 of a beat at 120 is 20 ms at most: on average some 12 ms off.
+  assert.ok(loose.feel.humanize.time >= 6 && loose.feel.humanize.time <= 25, JSON.stringify(loose.feel));
+  assert.match(loose.source, /c'8 cis'8 c'8 cis'8/);
+  assert.equal((editable(loose.source), M.readMeta(loose.source)).humanize.time, loose.feel.humanize.time);
+  // Sixteenths, and a dotted rhythm (long-short, but a three-to-one): not swing.
+  assert.equal(feelOf(played([0, 0.25, 0.5, 0.75], 0.02)).swing, null);
+  assert.equal(feelOf(played([0, 0.75], 0.02)).swing, null);
+});
+
+test("transcribed: swung eighths written even and played swung, at the swing heard", () => {
+  const swung = T.scoreOfSong(played([0, 0.66], 0.03), { title: "Swung" });
+  assert.equal(swung.feel.grid, "sixteenth");
+  assert.equal(swung.feel.swing.unit, 8);
+  assert.ok(Math.abs(swung.feel.swing.amount - 66) <= 2, JSON.stringify(swung.feel));
+  // Even eighths on the page, not a dotted eighth and a sixteenth.
+  assert.match(swung.source, /c'8 cis'8 c'8 cis'8/);
+  assert.doesNotMatch(swung.source, /c'8\. cis'16/);
+  assert.deepEqual((editable(swung.source), M.readMeta(swung.source)).swing, swung.feel.swing);
+  // A lighter swing is heard too.
+  const light = feelOf(played([0, 0.6], 0.02)).swing.amount;
+  assert.ok(light >= 58 && light <= 62, String(light));
+});
+
+test("transcribed: triplets written as triplets, also from a file already fitted to them", () => {
+  for (const stray of [0, 0.03]) {
+    const read = T.scoreOfSong(played([0, 1 / 3, 2 / 3], stray), { title: "Three" });
+    assert.equal(read.feel.grid, "eighth-triplet");
+    assert.equal(read.feel.swing, null);
+    assert.match(read.source, /\\tuplet 3\/2 \{ c'8 cis'8 d'8 \}/);
+    editable(read.source);
+  }
+});
+
+test("transcribed: too few notes say no feel: straight, nothing added", () => {
+  const few = file([conductor, track([[0, ...name("acoustic piano")], [0, 0xc0, 0], ...chord(0, [60], 0, 1), ...chord(0, [62], 1.66, 1)])]);
+  const read = T.scoreOfSong(few, { title: "Few" });
+  assert.deepEqual(read.feel, { grid: "sixteenth", swing: null, humanize: null });
+  assert.doesNotMatch(read.source, /eui-score \{/);
 });

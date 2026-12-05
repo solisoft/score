@@ -46,6 +46,8 @@
 <% words["sound"] = t("app.transcriptions.sound") %>
 <% words["summary"] = t("app.transcriptions.summary") %>
 <% words["summary_one"] = t("app.transcriptions.summary_one") %>
+<% words["feel_swing"] = t("app.transcriptions.feel_swing") %>
+<% words["feel_triplets"] = t("app.transcriptions.feel_triplets") %>
 <% words["engraving"] = t("app.transcriptions.engraving") %>
 <% words["keep"] = t("app.transcriptions.keep") %>
 <% words["keeping"] = t("app.transcriptions.keeping") %>

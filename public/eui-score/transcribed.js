@@ -15,7 +15,14 @@
 //   chordsOf(midi, { tracks, bass })    → [{ chord, ticks }] the chords `tracks` play, segment by segment
 //   chordMode(chords, division, flats)  → the chords as \chordmode writes them
 //   shapeOf(chord)                      → its guitar shape, as the editor's diagrams take it
-//   scoreOfSong(bytes, { title })       → { source, warnings }
+//   feelOfSong(midi)                    → { grid, swing, warp, humanize }: how the song was played
+//   scoreOfSong(bytes, { title })       → { source, warnings, feel }
+//
+// The rhythm (#1266): the transcriber sends where each note truly starts, its
+// beats the file's quarters. Written straight on sixteenths; on eighth
+// triplets when the starts sit on thirds of the beat; swung eighths written
+// even and played swung, as a musician writes them. How far the starts stray
+// from their places is kept too, as the score's humanize: played, not written.
 //
 // No DOM: tests/js/transcribed.test.mjs.
 
@@ -114,6 +121,87 @@ function notesOf(track) {
     }
   }
   return notes;
+}
+
+// ---- The rhythm ------------------------------------------------------------------------
+
+const STRAIGHT = { grid: "sixteenth", swing: null, warp: null, humanize: null };
+// Fewer starts than this say nothing of a feel.
+const FEW_STARTS = 8;
+// Another reading must fit the starts this much better than straight sixteenths to be taken.
+const CLEARLY = 0.6;
+// The swing read: the long eighth's share of the pair, between these.
+const SWING = [0.56, 0.78];
+// Starts that stray less than this (ms) are as good as on their places; more is taken as this.
+const HUMAN = [6, 25];
+
+/** How far `t` (in beats) is from the nearest step of `step` beats: after it (> 0) or before. */
+function signedOff(t, step) {
+  const steps = t / step;
+  return (steps - Math.round(steps)) * step;
+}
+
+/** How far `t` (in beats) is from the nearest step of `step` beats. */
+function offGrid(t, step) {
+  return Math.abs(signedOff(t, step));
+}
+
+const mean = (xs) => xs.reduce((sum, x) => sum + x, 0) / Math.max(1, xs.length);
+
+/** The beat's moment `t` with its eighths made even, the long one lasting `ratio` of the beat. */
+function evened(t, ratio) {
+  const beat = Math.floor(t);
+  const p = t - beat;
+  return beat + (p < ratio ? (p * 0.5) / ratio : 0.5 + ((p - ratio) * 0.5) / (1 - ratio));
+}
+
+/**
+ * How the song in `midi` (parseMidi's) was played, from its notes' starts:
+ * { grid, swing, warp, humanize }. `grid` the one to write it on
+ * (RECORDING_GRIDS), `swing` and `humanize` the score's meta (feel.js),
+ * `warp` the file ticks' move that makes swung eighths even, or null.
+ */
+export function feelOfSong(midi) {
+  const division = midi.division;
+  const starts = midi.tracks.flatMap((track) => notesOf(track).map((n) => n.t0 / division));
+  if (starts.length < FEW_STARTS) return STRAIGHT;
+  const phases = starts.map((t) => t - Math.floor(t));
+  const straight = mean(starts.map((t) => offGrid(t, 1 / 4)));
+  const triplets = mean(starts.map((t) => offGrid(t, 1 / 3)));
+  // The off-beats: the starts past the beat's middle; their median, the long eighth's share.
+  const late = phases.filter((p) => p > 0.4 && p < 0.85).sort((a, b) => a - b);
+  const ratio = late.length ? late[Math.floor(late.length / 2)] : 0.5;
+  const swung = ratio >= SWING[0] && ratio <= SWING[1] ? mean(starts.map((t) => offGrid(evened(t, ratio), 1 / 4))) : Infinity;
+  // Swung eighths are long-short pairs: few starts on the beat's first third, where a triplet has one.
+  const near = (at) => phases.filter((p) => Math.abs(p - at) < 0.06).length;
+  const pairs = near(1 / 3) < 0.2 * Math.max(1, near(2 / 3));
+  let feel = STRAIGHT;
+  // Each start's place on the grid it is written on, after the evening of a swing.
+  let placed = starts.map((t) => signedOff(t, 1 / 4));
+  if (swung < CLEARLY * straight && pairs) {
+    const amount = Math.round(ratio * 100);
+    feel = { ...STRAIGHT, swing: { amount, unit: 8 }, warp: (tick) => Math.round(evened(tick / division, ratio) * division) };
+    placed = starts.map((t) => signedOff(evened(t, ratio), 1 / 4));
+  } else if (triplets < CLEARLY * straight) {
+    feel = { ...STRAIGHT, grid: "eighth-triplet" };
+    placed = starts.map((t) => signedOff(t, 1 / 3));
+  }
+  // How far the starts stray, one from another, in ms at the song's tempo: their spread around
+  // where they lean (the transcriber hears every start a little early or late alike: not played so).
+  const lean = mean(placed);
+  const spread = Math.sqrt(mean(placed.map((d) => (d - lean) ** 2)));
+  const strayed = Math.round(spread * (60000 / tempoOf(midi)));
+  if (strayed < HUMAN[0]) return feel;
+  return { ...feel, humanize: { time: Math.min(HUMAN[1], strayed), velocity: 0, seed: 1 } };
+}
+
+/** The file's first tempo, a quarter a minute (120 when it sets none). */
+function tempoOf(midi) {
+  for (const track of midi.tracks) {
+    const set = track.events.find((e) => e.kind === "meta" && e.type === 0x51 && e.data.length >= 3);
+    if (set) return 60e6 / ((set.data[0] << 16) | (set.data[1] << 8) | set.data[2]);
+  }
+  return 120;
 }
 
 /** A track's name (its 0x03 meta event), lower case. */
@@ -260,14 +348,19 @@ function staffAt(source, name) {
 }
 
 /**
- * The song's MIDI `bytes` as a score: { source, warnings }. `title` names
- * it; the staves are named in the page's language, a low voice gets its
- * octave clef, and a guitar its chords, named and drawn over it.
+ * The song's MIDI `bytes` as a score: { source, warnings, feel }. `title`
+ * names it; its rhythm written as it was played (feelOfSong, `feel` without
+ * its warp); the staves are named in the page's language, a low voice gets
+ * its octave clef, and a guitar its chords, named and drawn over it.
  */
 export function scoreOfSong(bytes, { title = "" } = {}) {
   const midi = I.parseMidi(bytes);
-  const read = I.fromMidi(bytes, { title, grid: "sixteenth" });
+  const feel = feelOfSong(midi);
+  const read = I.fromMidi(bytes, { title, grid: feel.grid, warp: feel.warp });
   const score = read.score;
+  // Played as it was: swung, and the starts a little off their places.
+  const playedAs = Object.fromEntries(["swing", "humanize"].filter((name) => feel[name]).map((name) => [name, feel[name]]));
+  if (Object.keys(playedAs).length) score.meta = { ...(score.meta ?? {}), ...playedAs };
   const names = midi.tracks.map(trackName);
   // One instrument heard: the file's one staff goes unnamed; it takes its track's name,
   // so it is found (a guitar gets its diagrams) and named in the page's language.
@@ -302,5 +395,5 @@ export function scoreOfSong(bytes, { title = "" } = {}) {
     if (at >= 0 && together) source = `${source.slice(0, at)}${line}\n  ${source.slice(at)}`;
     else if (at >= 0) source = `${source.slice(0, at)}<<\n  ${line}\n  ${source.slice(at).trimEnd()}\n>>\n`;
   }
-  return { source, warnings: read.warnings };
+  return { source, warnings: read.warnings, feel: { grid: feel.grid, swing: feel.swing, humanize: feel.humanize } };
 }

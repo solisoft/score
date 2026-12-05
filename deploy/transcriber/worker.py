@@ -239,7 +239,9 @@ class Job:
         grid = transcriber.detect_beat_grid_for((stereo, rate), "best-effort")
         if grid is not None:
             grid = grid.with_onset_delay([e.start_time for e in events if isinstance(e, NoteStartEvent)])
-        midi = transcriber.events_to_midi_bytes(iter(events), beat_grid=grid, export=ExportOptions(quantize=True))
+        # Where each note truly starts, on the tracked beats: Score reads the rhythm from it (straight,
+        # triplets, swung) and keeps how far the notes stray from their places (#1266).
+        midi = transcriber.events_to_midi_bytes(iter(events), beat_grid=grid, export=ExportOptions(quantize=False))
         notes = [[e.start_event.instrument, e.start_event.pitch, e.start_event.start_time, e.end_time]
                  for e in events if not isinstance(e, NoteStartEvent)]
         key = key_of(notes)

@@ -352,6 +352,10 @@
           engraved.innerHTML = svg;
           // One instrument said in the singular.
           summary.textContent = fill(state.lanes.length === 1 ? words.summary_one : words.summary, { instruments: numbers.format(state.lanes.length), notes: numbers.format(state.notes.length) });
+          // How the rhythm was heard, when it is not plain (#1266).
+          var feel = made.feel || {};
+          if (feel.swing) summary.textContent += " · " + fill(words.feel_swing, { amount: feel.swing.amount });
+          else if (feel.grid === "eighth-triplet") summary.textContent += " · " + words.feel_triplets;
           keep.disabled = false;
           keep.onclick = function () { keepIt(made.source); };
         })

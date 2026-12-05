@@ -1638,6 +1638,8 @@ fr:
       close_note: "Vous pouvez fermer cette page : une notification vous prévient quand c'est prêt."
       summary: "{instruments} instruments, {notes} notes"
       summary_one: "Un instrument, {notes} notes"
+      feel_swing: "Entendu swingué : écrit en croches égales, joué swingué ({amount} %)."
+      feel_triplets: "Entendu en triolets : écrit en triolets."
       engraving: "Gravure de la partition…"
       keep: "Garder comme partition"
       keeping: "Création de la partition…"
