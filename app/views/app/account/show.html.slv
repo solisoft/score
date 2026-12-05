@@ -3,6 +3,7 @@
     apps, your data — reached from a side menu (tabs on a phone). Settings
     read as rows: what it is, how it stands, Change to open its form. %>
 <% two_step_on = user.two_step?() %>
+<% passkeys = user.passkeys() %>
 <% connections = (locals["tokens"] ?? []).length %>
 <div class="account-page">
   <header class="account-head">
@@ -24,6 +25,7 @@
     </div>
     <ul class="account-glance" aria-label="<%- t("app.account.at_a_glance") %>">
       <li><span><%- t("app.account.two_step") %></span><strong class="<%= two_step_on ? "is-on" : "is-off" %>"><%= two_step_on ? t("app.account.state_on") : t("app.account.state_off") %></strong></li>
+      <li><span><%- t("passkeys_1258.title") %></span><strong class="<%= passkeys.length > 0 ? "is-on" : "is-off" %>"><%= passkeys.length > 0 ? passkeys.length.to_s : t("app.account.none") %></strong></li>
       <li><span><%- t("app.account.ai_key") %></span><strong class="<%= user.own_ai?() ? "is-on" : "is-off" %>"><%= user.own_ai?() ? user.ai_provider_name() : t("app.account.none") %></strong></li>
       <li><span><%- t("app.account.apps_connected") %></span><strong><%= connections %></strong></li>
     </ul>
@@ -166,6 +168,55 @@
               </form>
             </details>
           <% end %>
+        </div>
+
+        <%# Passkeys (#1258): sign in without a password, and open the admin section. %>
+        <div class="setting" id="passkeys" data-passkeys
+          data-unsupported="<%= t("passkeys_1258.unsupported") %>"
+          data-failed="<%= t("passkeys_1258.add_failed") %>">
+          <div class="setting-row">
+            <div class="setting-what">
+              <h3><%- t("passkeys_1258.title") %></h3>
+              <p class="muted"><%- t("passkeys_1258.lead") %></p>
+            </div>
+          </div>
+          <% if passkeys.length > 0 %>
+            <ul class="token-list" data-passkey-list>
+              <% for passkey in passkeys %>
+                <li data-passkey="<%= passkey._key %>">
+                  <span><strong><%= passkey.name %></strong>
+                    <span class="muted"><%= t("app.account.made_ago", {"ago": time_ago(passkey.created_at)}) %>
+                      <% used = passkey.last_used_at.nil? ? nil : time_ago(passkey.last_used_at) %>
+                      <%= used.nil? ? t("app.account.never_used") : t("app.account.last_used", {"ago": used}) %></span></span>
+                  <form action="<%= app_account_passkey_remove_path(passkey._key) %>" method="POST">
+                    <%- csrf_field() %>
+                    <button type="submit" class="btn btn-ghost"><%- t("passkeys_1258.remove") %></button>
+                  </form>
+                </li>
+              <% end %>
+            </ul>
+          <% end %>
+          <details class="setting-change">
+            <summary><%- t("passkeys_1258.add") %></summary>
+            <form class="auth-form" data-passkey-add
+              data-options-url="<%= app_account_passkey_options_path() %>"
+              data-url="<%= app_account_passkeys_path() %>">
+              <%- csrf_field() %>
+              <label class="field"><%- t("passkeys_1258.name") %> <span class="muted"><%- t("passkeys_1258.name_hint") %></span>
+                <input name="name" type="text" maxlength="60" placeholder="<%- t("passkeys_1258.name_placeholder") %>">
+              </label>
+              <label class="field"><%- t("app.account.password_to_confirm") %>
+                <input id="passkey_password" name="password" type="password" required autocomplete="current-password">
+              </label>
+              <% if two_step_on %>
+                <label class="field"><%- t("app.account.code_or_backup") %>
+                  <input id="passkey_code" name="code" type="text" required autocomplete="one-time-code" maxlength="12" spellcheck="false">
+                </label>
+              <% end %>
+              <p class="form-error" role="alert" data-passkey-error hidden></p>
+              <button type="submit" class="btn btn-primary"><%- t("passkeys_1258.add") %></button>
+            </form>
+          </details>
         </div>
       </section>
 
@@ -520,3 +571,4 @@
     mark("security");
   })();
 </script>
+<script src="<%= public_path("js/passkeys.js") %>"></script>

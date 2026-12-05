@@ -153,12 +153,25 @@ describe("The Content-Security-Policy, in a browser") do
     admin.set_password(CSP_BROWSER_PASSWORD)
     admin.confirmed_at = DateTime.utc.to_unix
     admin.save
-    secret = User.find_by("email", email).start_two_step
-    User.find_by("email", email).confirm_two_step(Crypto.totp_generate(secret, DateTime.utc.to_unix, 30))
-    login(email, CSP_BROWSER_PASSWORD)
-    post("/login/code", {"code": Crypto.totp_generate(secret, DateTime.utc.to_unix + 30, 30)})
-
-    visit("/admin")
+    # The admin opens with a passkey (#1258), made for the site's name: the
+    # pages at localhost, the passkey added from the account page.
+    visit("/limits")
+    origin = "http://localhost:#{evaluate("location.port")}"
+    virtual_authenticator()
+    visit("#{origin}/login")
+    fill_in("#email", email)
+    fill_in("#password", CSP_BROWSER_PASSWORD)
+    evaluate("document.querySelector('form.auth-form button[type=\"submit\"]').click()")
+    wait_for("body")
+    visit("#{origin}/app/account#passkeys")
+    wait_for("[data-passkeys-ready] [data-passkey-add]")
+    evaluate("document.querySelector('#passkeys details').open = true")
+    fill_in("#passkey_password", CSP_BROWSER_PASSWORD)
+    evaluate("document.querySelector('[data-passkey-add] button[type=\"submit\"]').click()")
+    wait_for("[data-passkey-list]")
+    visit("#{origin}/admin/passkey")
+    wait_for("[data-passkeys-ready] [data-passkey-admin]")
+    click("[data-passkey-admin]")
     wait_for("[data-admin=\"dashboard\"]")
     csp_watch()
     csp_go("/admin/customers/#{score.user_id}")

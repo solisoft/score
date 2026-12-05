@@ -16,26 +16,48 @@ def lib_user(name = nil, role = "member")
   user.set_password(LIB_PASSWORD)
   user.confirmed_at = DateTime.utc.to_unix
   user.save
-  # An admin reaches the admin section only with two-step on (#544).
+  # An admin reaches the admin section with a passkey (#544, #1258).
   if role == "admin"
-    secret = User.find(user._key).start_two_step
-    User.find(user._key).confirm_two_step(Crypto.totp_generate(secret, DateTime.utc.to_unix, 30))
+    Passkey.create({
+      "user_id": user._key,
+      "credential_id": Base64.urlsafe_encode(uuid_v4),
+      "public_key": "x"
+    })
   end
   user
 end
 
-# Signed in as `user`: the password, then the code when two-step is on.
+# Signed in as `user`: the password, then its passkey shown when it has one.
 def lib_sign_in(user)
   clear_cookies()
   response = post(
     "/login",
     {"email": user.email, "password": LIB_PASSWORD}
   )
-  account = User.find(user._key)
-  return response unless account.two_step?
+  lib_show_passkey(user) if Passkey.any_of?(user)
+  response
+end
 
-  secret = Crypto.decrypt(account.totp_secret, getenv("SOLI_ENCRYPTION_KEY"))
-  post("/login/code", {"code": Crypto.totp_generate(secret, DateTime.utc.to_unix + 30, 30)})
+# The sessions of `user` marked as having shown its passkey now (#1258,
+# SecondStep), as a passkey sign-in leaves them.
+def lib_show_passkey(user)
+  owner = user._key
+  sessions = @sdbql{
+    FOR s IN sessions
+    FILTER s.data.user_id == #{owner}
+    RETURN s
+  }
+  sessions.each do |session|
+    data = session["data"]
+    data["second_step_user"] = owner
+    data["second_step_at"] = DateTime.utc.to_unix
+    data["second_step_passkey"] = Passkey.of(user)[0]._key
+    session_key = session["_key"]
+    patch = {"data": data}
+    @sdbql{
+      UPDATE #{session_key} WITH #{patch} IN sessions
+    }
+  end
 end
 
 def lib_fields(title = "Waltz strum")
@@ -537,7 +559,7 @@ describe("SectionsController and AppSectionsController") do
       hidden = lib_section(author, "Hidden strum")
       hidden.hidden = true
       hidden.update()
-      # An admin without two-step: signed in on the password, no second step.
+      # An admin without a passkey: signed in on the password, no second step.
       admin = lib_user("Admin")
       admin.role = "admin"
       admin.update()

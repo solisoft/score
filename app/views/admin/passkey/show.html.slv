@@ -1,0 +1,20 @@
+<%# An admin whose session showed no passkey, or showed it too long ago,
+    sent here by `require_admin` (#544, #687, #1258): why the admin section
+    is closed to them, and how to open it — the passkey, or one to add. %>
+<section class="auth" data-admin-passkey data-passkeys
+  data-unsupported="<%= t("passkeys_1258.unsupported") %>"
+  data-failed="<%= t("passkeys_1258.admin_failed") %>">
+  <h1><%- t("passkeys_1258.admin_title") %></h1>
+  <p><%- t("passkeys_1258.admin_lead") %></p>
+  <% if has_passkey %>
+    <%- csrf_field() %>
+    <p><button type="button" class="btn btn-primary" data-passkey-admin
+      data-options-url="<%= admin_passkey_options_path() %>"
+      data-url="<%= admin_passkey_path() %>"><%- t("passkeys_1258.admin_button") %></button></p>
+    <p class="form-error" role="alert" data-passkey-error hidden></p>
+  <% else %>
+    <p><strong><%- t("passkeys_1258.admin_none") %></strong></p>
+    <p><a class="btn btn-primary" href="<%= account_passkeys %>" data-add-passkey><%- t("passkeys_1258.admin_add") %></a></p>
+  <% end %>
+</section>
+<script src="<%= public_path("js/passkeys.js") %>"></script>

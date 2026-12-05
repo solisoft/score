@@ -8,8 +8,8 @@
 
 const ADMIN_626_PASSWORD = "correct horse battery"
 
-# An account; an admin has two-step sign-in on unless `two_step` is false.
-def admin_626_user(role = "member", two_step = true)
+# An account; an admin has a passkey (#1258) unless `passkey` is false.
+def admin_626_user(role = "member", passkey = true)
   user = User.new()
   user.email = "admin-626-#{uuid_v4}@example.com"
   user.name = "Customer #{uuid_v4.substring(0, 6)}"
@@ -17,25 +17,47 @@ def admin_626_user(role = "member", two_step = true)
   user.set_password(ADMIN_626_PASSWORD)
   user.confirmed_at = DateTime.utc.to_unix
   user.save
-  if role == "admin" && two_step
-    secret = User.find(user._key).start_two_step
-    User.find(user._key).confirm_two_step(Crypto.totp_generate(secret, DateTime.utc.to_unix, 30))
+  if role == "admin" && passkey
+    Passkey.create({
+      "user_id": user._key,
+      "credential_id": Base64.urlsafe_encode(uuid_v4),
+      "public_key": "x"
+    })
   end
   User.find(user._key)
 end
 
-# Signed in as `user`: the password, then the code when two-step is on.
+# Signed in as `user`: the password, then its passkey shown when it has one.
 def admin_626_sign_in(user)
   clear_cookies()
   response = post(
     "/login",
     {"email": user.email, "password": ADMIN_626_PASSWORD}
   )
-  account = User.find(user._key)
-  return response unless account.two_step?
+  admin_626_show_passkey(user) if Passkey.any_of?(user)
+  response
+end
 
-  secret = Crypto.decrypt(account.totp_secret, getenv("SOLI_ENCRYPTION_KEY"))
-  post("/login/code", {"code": Crypto.totp_generate(secret, DateTime.utc.to_unix + 30, 30)})
+# The sessions of `user` marked as having shown its passkey now (#1258,
+# SecondStep), as a passkey sign-in leaves them.
+def admin_626_show_passkey(user)
+  owner = user._key
+  sessions = @sdbql{
+    FOR s IN sessions
+    FILTER s.data.user_id == #{owner}
+    RETURN s
+  }
+  sessions.each do |session|
+    data = session["data"]
+    data["second_step_user"] = owner
+    data["second_step_at"] = DateTime.utc.to_unix
+    data["second_step_passkey"] = Passkey.of(user)[0]._key
+    session_key = session["_key"]
+    patch = {"data": data}
+    @sdbql{
+      UPDATE #{session_key} WITH #{patch} IN sessions
+    }
+  end
 end
 
 # A score of `user`'s, titled `title`.
@@ -231,7 +253,7 @@ describe("A customer's scores, for an admin") do
       assert_eq(res_status(get(paths[0])), 404)
       admin_626_sign_in(admin_626_user("admin", false))
       paths.each do |path|
-        assert_eq(res_location(get(path)), "/admin/two-step", path)
+        assert_eq(res_location(get(path)), "/admin/passkey", path)
       end
       as_guest()
       clear_cookies()

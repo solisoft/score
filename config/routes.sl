@@ -127,6 +127,9 @@ middleware("require_app_database", fn() {
   delete("/logout", "sessions#destroy", name: "logout")
   account_routes(true)
   namespace("fr", fn() { account_routes(false) })
+  # Signing in with a passkey (#1258), JSON, from either language's page.
+  post("/login/passkey/options", "passkey_sessions#options", name: "login_passkey_options")
+  post("/login/passkey", "passkey_sessions#create", name: "login_passkey")
 
   middleware("require_login", fn() {
     get("/app/account", "app/account#show", name: "app_account")
@@ -134,6 +137,10 @@ middleware("require_app_database", fn() {
     post("/app/account/two-step", "app/account#two_step", name: "app_account_two_step")
     post("/app/account/two-step/confirm", "app/account#confirm_two_step", name: "app_account_two_step_confirm")
     post("/app/account/two-step/stop", "app/account#stop_two_step", name: "app_account_two_step_stop")
+    # The account's passkeys (#1258): adding one is JSON, from public/js/passkeys.js.
+    post("/app/account/passkeys/options", "app/passkeys#options", name: "app_account_passkey_options")
+    post("/app/account/passkeys", "app/passkeys#create", name: "app_account_passkeys")
+    post("/app/account/passkeys/:id/remove", "app/passkeys#remove", name: "app_account_passkey_remove")
     post("/app/account/ai", "app/account#ai_key", name: "app_account_ai")
     post("/app/account/ai/remove", "app/account#forget_ai_key", name: "app_account_ai_remove")
     # The consent page of an MCP client asking to connect (#461).
@@ -231,14 +238,16 @@ middleware("require_app_database", fn() {
     post("/app/sections/:id/reports", "app/sections#report", name: "app_section_reports")
     post("/app/sections/:id/remove", "app/sections#remove", name: "app_section_remove")
 
-    # An admin without two-step sign-in is sent here by `require_admin`
-    # (#544): what to turn on, and where. Anyone else is answered 404.
-    get("/admin/two-step", "admin/two_step#show", name: "admin_two_step")
-    # Its code asked again there, when the session's ran out (#687).
-    post("/admin/two-step", "admin/two_step#create", name: "admin_two_step_code")
+    # An admin whose session showed no passkey is sent here by
+    # `require_admin` (#544, #1258): the passkey asked, or where to add one.
+    # Anyone else is answered 404.
+    get("/admin/passkey", "admin/passkey#show", name: "admin_passkey")
+    post("/admin/passkey/options", "admin/passkey#options", name: "admin_passkey_options")
+    post("/admin/passkey", "admin/passkey#create")
+    get("/admin/two-step", "admin/passkey#former", name: "admin_two_step")
 
     # The admin section (#399): the accounts, the library's reports.
-    # Admins only (User#admin?), with two-step on: anyone else is answered 404.
+    # Admins only (User#admin?), having shown a passkey: anyone else is answered 404.
     middleware("require_admin", fn() {
       get("/admin", "admin/dashboard#index", name: "admin")
       get("/admin/customers", "admin/customers#index", name: "admin_customers")

@@ -258,6 +258,7 @@ class AccountErasure
     AccessToken.delete_all_of(user)
     OauthCode.where({"user_id": user._key}).delete_all
     TwoStepGuard.delete_of(user)
+    Passkey.forget_all(user)
   end
 
   # The counts kept of what they asked (RateCount), under the names they

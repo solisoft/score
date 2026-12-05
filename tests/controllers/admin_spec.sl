@@ -2,14 +2,14 @@
 # sign in, a member is answered 404 and changes nothing. An admin sees the
 # figures, finds a customer by address, name or filter, opens one, unlocks
 # signing in, confirms an address. The paid plan's pages (payments, Pro
-# offered) are gone (#1097): 404. An admin signs in in two steps, or is sent
-# to turn it on (#544); every change an admin makes is kept as an AdminAction.
+# offered) are gone (#1097): 404. An admin shows a passkey, or is sent to
+# add one (#544, #1258); every change an admin makes is kept as an AdminAction.
 
 const ADMIN_SPEC_PASSWORD = "correct horse battery"
 const ADMIN_SPEC_DAY = 86400
 
-# An account; an admin has two-step sign-in on unless `two_step` is false.
-def admin_spec_user(role = "member", name = nil, two_step = true)
+# An account; an admin has a passkey (#1258) unless `passkey` is false.
+def admin_spec_user(role = "member", name = nil, passkey = true)
   user = User.new()
   user.email = "admin-spec-#{uuid_v4}@example.com"
   user.name = name unless name.nil?
@@ -17,39 +17,51 @@ def admin_spec_user(role = "member", name = nil, two_step = true)
   user.set_password(ADMIN_SPEC_PASSWORD)
   user.confirmed_at = DateTime.utc.to_unix
   user.save
-  if role == "admin" && two_step
-    secret = User.find(user._key).start_two_step
-    User.find(user._key).confirm_two_step(Crypto.totp_generate(secret, DateTime.utc.to_unix, 30))
+  if role == "admin" && passkey
+    Passkey.create({
+      "user_id": user._key,
+      "credential_id": Base64.urlsafe_encode(uuid_v4),
+      "public_key": "x"
+    })
   end
   User.find(user._key)
 end
 
-# Signed in as `user`: the password, then the code when two-step is on.
+# Signed in as `user` with the password; an account with a passkey shows
+# it too (its sessions marked as Passkey.signer leaves them: SecondStep).
 def admin_spec_sign_in(user)
   clear_cookies()
   response = post(
     "/login",
     {"email": user.email, "password": ADMIN_SPEC_PASSWORD}
   )
-  account = User.find(user._key)
-  return response unless account.two_step?
-
-  secret = Crypto.decrypt(account.totp_secret, getenv("SOLI_ENCRYPTION_KEY"))
-  post("/login/code", {"code": Crypto.totp_generate(secret, DateTime.utc.to_unix + 30, 30)})
+  admin_spec_show_passkey(user) if Passkey.any_of?(user)
+  response
 end
 
-# An admin with two-step on: [the account, its backup codes]. The sign-in
-# takes the app's code of the next step, the last one it would take: a
-# code asked again is a backup code.
-def admin_spec_with_codes
-  admin = admin_spec_user("admin", nil, false)
-  secret = User.find(admin._key).start_two_step
-  codes = User.find(admin._key).confirm_two_step(Crypto.totp_generate(secret, DateTime.utc.to_unix, 30))
-  [User.find(admin._key), codes]
+# The sessions of `user` marked as having shown its passkey now.
+def admin_spec_show_passkey(user)
+  owner = user._key
+  sessions = @sdbql{
+    FOR s IN sessions
+    FILTER s.data.user_id == #{owner}
+    RETURN s
+  }
+  sessions.each do |session|
+    data = session["data"]
+    data["second_step_user"] = owner
+    data["second_step_at"] = DateTime.utc.to_unix
+    data["second_step_passkey"] = Passkey.of(user)[0]._key
+    session_key = session["_key"]
+    patch = {"data": data}
+    @sdbql{
+      UPDATE #{session_key} WITH #{patch} IN sessions
+    }
+  end
 end
 
-# Its sessions' second step said to be passed at `marked_at` (#687: a code
-# lasts SECOND_STEP_SECONDS) — the sessions are SoliDB documents.
+# Its sessions' passkey said to be shown at `marked_at` (#687: it lasts
+# SECOND_STEP_SECONDS) — the sessions are SoliDB documents.
 def admin_spec_mark_at(user, marked_at)
   owner = user._key
   sessions = @sdbql{
@@ -110,7 +122,7 @@ describe("The admin section") do
       assert_eq(AdminAction.about(target._key).length, 0)
     end
 
-    test("an admin without two-step is sent to turn it on, and changes nothing") do
+    test("an admin without a passkey is sent to add one, and changes nothing") do
       admin = admin_spec_user("admin", nil, false)
       target = admin_spec_user()
       admin_spec_sign_in(admin)
@@ -118,42 +130,34 @@ describe("The admin section") do
       pages.each do |path|
         response = get(path)
         assert_eq(res_status(response), 302, path)
-        assert_eq(res_location(response), "/admin/two-step", path)
+        assert_eq(res_location(response), "/admin/passkey", path)
       end
       unlock = post("/admin/customers/#{target._key}/unlock", {})
-      assert_eq(res_location(unlock), "/admin/two-step")
+      assert_eq(res_location(unlock), "/admin/passkey")
       assert_eq(AdminAction.about(target._key).length, 0)
 
-      page = get("/admin/two-step")
+      page = get("/admin/passkey")
       assert_eq(res_status(page), 200)
-      assert_contains(res_body(page), "Turn on two-step sign-in in your account to use the admin.")
-      assert_contains(res_body(page), "href=\"/app/account#two-step\" data-turn-on-two-step")
+      assert_contains(res_body(page), "Your account has no passkey yet")
+      assert_contains(res_body(page), "href=\"/app/account#passkeys\" data-add-passkey")
       # Not locked out: the rest of the app still opens.
       assert_eq(res_status(get("/app/account")), 200)
     end
 
-    test("the two-step page: 404 for a member, the section for an admin with two-step, sign-in for a guest") do
-      assert_contains(res_location(get("/admin/two-step")), "/login")
+    test("the passkey page: 404 for a member, the section for an admin who showed one, sign-in for a guest") do
+      assert_contains(res_location(get("/admin/passkey")), "/login")
       admin_spec_sign_in(admin_spec_user())
-      assert_eq(res_status(get("/admin/two-step")), 404)
+      assert_eq(res_status(get("/admin/passkey")), 404)
       admin_spec_sign_in(admin_spec_user("admin"))
-      assert_eq(res_location(get("/admin/two-step")), "/admin")
+      assert_eq(res_location(get("/admin/passkey")), "/admin")
       assert_eq(res_status(get("/admin")), 200)
     end
 
-    test("a session that passed no second step is refused, even once the account has two-step on") do
-      admin = admin_spec_user("admin", nil, false)
+    test("a session that showed no passkey is refused: the password alone, a remembered browser, a code") do
+      admin = admin_spec_user("admin")
       target = admin_spec_user()
-      # Signed in with the password alone, then two-step turned on behind
-      # this session's back (by whoever holds the password, say): turning it
-      # on signs that session out (#538), so it reaches no admin page.
-      admin_spec_sign_in(admin)
       secret = User.find(admin._key).start_two_step
-      codes = User.find(admin._key).confirm_two_step(Crypto.totp_generate(secret, DateTime.utc.to_unix, 30))
-      assert(User.find(admin._key).two_step?)
-      assert_contains(res_location(get("/admin")), "/login")
-      # A session opened by a remembered browser gave no code either: the
-      # sign-in that remembered it did, this session did not.
+      User.find(admin._key).confirm_two_step(Crypto.totp_generate(secret, DateTime.utc.to_unix, 30))
       clear_cookies()
       post(
         "/login",
@@ -163,132 +167,56 @@ describe("The admin section") do
           "remember_me": "1"
         }
       )
-      headers = str(res_headers(post("/login/code", {"code": codes[0]})))
+      code = Crypto.totp_generate(secret, DateTime.utc.to_unix + 30, 30)
+      headers = str(res_headers(post("/login/code", {"code": code})))
+      assert_eq(res_status(get("/app/account")), 200, "signed in, with the code")
+      ["/admin", "/admin/customers", "/admin/actions"].each do |path|
+        response = get(path)
+        assert_eq(res_status(response), 302, path)
+        assert_eq(res_location(response), "/admin/passkey", path)
+      end
       remembered = headers.split("remember_token=")[1].to_s.split(";")[0]
       assert(remembered.present?, "a remembered browser")
       clear_cookies()
       set_request_cookie("remember_token", remembered)
-      ["/admin", "/admin/customers", "/admin/actions"].each do |path|
-        response = get(path)
-        assert_eq(res_status(response), 302, path)
-        assert_eq(res_location(response), "/admin/two-step", path)
-      end
       unlock = post("/admin/customers/#{target._key}/unlock", {})
-      assert_eq(res_location(unlock), "/admin/two-step")
+      assert_eq(res_location(unlock), "/admin/passkey")
       assert_eq(AdminAction.about(target._key).length, 0)
-      page = get("/admin/two-step")
+      page = get("/admin/passkey")
       assert_eq(res_status(page), 200)
-      assert_contains(res_body(page), "type the code of your authenticator app to use the admin")
-      assert_contains(res_body(page), "data-admin-code")
-      assert_contains(res_body(page), "data-sign-in-again")
-      assert_not(res_body(page).contains("data-turn-on-two-step"))
-
-      # The same account, signed in again with its code: the section opens.
-      admin_spec_sign_in(User.find(admin._key))
-      assert_eq(res_status(get("/admin")), 200)
-      assert_eq(res_location(get("/admin/two-step")), "/admin")
+      assert_contains(res_body(page), "data-passkey-admin")
+      assert_not(res_body(page).contains("data-add-passkey"))
     end
 
-    test("a code sign-in opens it for that account only, not for the next one signed in on the browser") do
+    test("a passkey shown opens it for that account only, not for the next one signed in on the browser") do
       admin = admin_spec_user("admin")
       admin_spec_sign_in(admin)
       assert_eq(res_status(get("/admin")), 200)
       # Another admin signs in on the same browser with the password alone:
-      # the first one's code does not carry over.
-      other = admin_spec_user("admin", nil, false)
+      # the first one's passkey does not carry over.
+      other = admin_spec_user("admin")
       post(
         "/login",
         {"email": other.email, "password": ADMIN_SPEC_PASSWORD}
       )
-      assert_eq(res_location(get("/admin")), "/admin/two-step")
-      # Two-step then turned on outside this session: the session is signed
-      # out (#538), the first admin's code still not carried over.
-      secret = User.find(other._key).start_two_step
-      User.find(other._key).confirm_two_step(Crypto.totp_generate(secret, DateTime.utc.to_unix, 30))
-      assert_contains(res_location(get("/admin")), "/login")
+      assert_eq(res_location(get("/admin")), "/admin/passkey")
     end
 
-    test("turning two-step on in this session, with a first code, opens it") do
-      admin = admin_spec_user("admin", nil, false)
-      admin_spec_sign_in(admin)
-      assert_eq(res_location(get("/admin")), "/admin/two-step")
-      post("/app/account/two-step", {"password": ADMIN_SPEC_PASSWORD})
-      secret = User.find(admin._key).pending_two_step
-      assert_not_null(secret)
-      # A wrong first code turns nothing on, and opens nothing.
-      post("/app/account/two-step/confirm", {"code": "000000"})
-      assert_eq(res_location(get("/admin")), "/admin/two-step")
-      confirmed = post("/app/account/two-step/confirm", {"code": Crypto.totp_generate(
-        secret,
-        DateTime.utc.to_unix,
-        30
-      )})
-      assert_eq(res_status(confirmed), 200)
-      assert(User.find(admin._key).two_step?)
-      assert_eq(res_status(get("/admin")), 200)
-    end
-
-    test("a code lasts 12 hours (#687): then the admin is closed until the code is typed again, counted") do
-      made = admin_spec_with_codes()
-      admin = made[0]
+    test("a passkey shown lasts 12 hours (#687): then the admin is closed until it is shown again") do
+      admin = admin_spec_user("admin")
       target = admin_spec_user()
       admin_spec_sign_in(admin)
-      assert_eq(res_status(get("/admin")), 200, "open: the code just given")
-      # The code given 12 hours and a second ago.
+      assert_eq(res_status(get("/admin")), 200, "open: the passkey just shown")
+      # Shown 12 hours and a second ago.
       admin_spec_mark_at(admin, DateTime.utc.to_unix - SECOND_STEP_SECONDS - 1)
-      assert_eq(res_location(get("/admin")), "/admin/two-step")
+      assert_eq(res_location(get("/admin")), "/admin/passkey")
       unlock = post("/admin/customers/#{target._key}/unlock", {})
-      assert_eq(res_location(unlock), "/admin/two-step")
+      assert_eq(res_location(unlock), "/admin/passkey")
       assert_eq(AdminAction.about(target._key).length, 0)
-      page = get("/admin/two-step")
-      assert_eq(res_status(page), 200)
-      assert_contains(res_body(page), "data-admin-code")
-      # A wrong code: refused, counted, the admin still closed.
-      wrong = post("/admin/two-step", {"code": "000000"})
-      assert_eq(res_status(wrong), 422)
-      assert_contains(res_body(wrong), "That code is not right, or it was already used.")
-      assert_eq(TwoStepGuard.find_by("user_id", admin._key).wrong, 1)
-      assert_eq(res_location(get("/admin")), "/admin/two-step")
-      # The step its enrolment used is spent: refused too.
-      secret = Crypto.decrypt(User.find(admin._key).totp_secret, getenv("SOLI_ENCRYPTION_KEY"))
-      reused = post("/admin/two-step", {"code": Crypto.totp_generate(secret, DateTime.utc.to_unix, 30)})
-      assert_eq(res_status(reused), 422)
-      # The right one opens it again, and the count starts again.
-      right = post("/admin/two-step", {"code": made[1][0]})
-      assert_eq(res_location(right), "/admin")
-      assert_eq(res_status(get("/admin")), 200)
-      assert_eq(TwoStepGuard.find_by("user_id", admin._key).wrong, 0)
-      assert_eq(res_location(get("/admin/two-step")), "/admin")
-      assert_eq(res_location(post("/admin/two-step", {"code": "000000"})), "/admin", "open: no code asked")
-      # Given 11 hours ago: still open.
+      assert_contains(res_body(get("/admin/passkey")), "data-passkey-admin")
+      # Shown 11 hours ago: still open.
       admin_spec_mark_at(admin, DateTime.utc.to_unix - 11 * 3600)
       assert_eq(res_status(get("/admin")), 200)
-    end
-
-    test("the code asked again: paused after too many wrong ones; a member gets a 404, a plain admin none of it") do
-      made = admin_spec_with_codes()
-      admin = made[0]
-      admin_spec_sign_in(admin)
-      admin_spec_mark_at(admin, DateTime.utc.to_unix - SECOND_STEP_SECONDS - 1)
-      guard = TwoStepGuard.of(admin)
-      guard.locked_at = DateTime.utc.to_unix
-      guard.save
-      paused = post("/admin/two-step", {"code": made[1][0]})
-      assert_eq(res_status(paused), 429)
-      assert_contains(res_body(paused), "Too many wrong codes for this account")
-      assert_eq(res_location(get("/admin")), "/admin/two-step", "paused: the right code opened nothing")
-
-      member = admin_spec_user()
-      admin_spec_sign_in(member)
-      assert_eq(res_status(post("/admin/two-step", {"code": "000000"})), 404)
-      assert_eq(TwoStepGuard.find_by("user_id", member._key), nil, "nothing counted for a member")
-
-      plain = admin_spec_user("admin", nil, false)
-      admin_spec_sign_in(plain)
-      assert_eq(res_location(post("/admin/two-step", {"code": "000000"})), "/admin/two-step")
-      assert_eq(res_location(get("/admin")), "/admin/two-step")
-      clear_cookies()
-      assert_eq(res_status(post("/admin/two-step", {"code": "000000"})), 401, "a guest")
     end
 
     test("SecondStep.fresh?: the account's own mark, SECOND_STEP_SECONDS long") do
@@ -363,8 +291,9 @@ describe("The admin section") do
       assert_eq(res_status(response), 200)
       assert_eq(assigns()["figures"]["accounts"], User.count)
       assert_eq(assigns()["figures"]["scores"], Score.where("doc.trashed_at == null").count)
-      # The five counts in one round-trip, then the weeks and the newest.
-      assert_max_queries(response, 5)
+      # The five counts in one round-trip, then the weeks and the newest; and
+      # the passkey that opened the session, still the admin's (#1258).
+      assert_max_queries(response, 6)
     end
 
     test("puts each sign-up in its week, the oldest first") do

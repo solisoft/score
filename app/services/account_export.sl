@@ -358,6 +358,16 @@ class AccountExport
       "email_change_waiting_for": user.email_change_to,
       "two_step_sign_in": user.two_step?(),
       "two_step_since": AccountExport.iso(user.totp_enabled_at),
+      "passkeys": Passkey.of(user).map do |passkey|
+
+        # Their passkeys by name and date (#1258): not the keys, which open nothing read back.
+
+        {
+          "name": passkey.name,
+          "added_at": AccountExport.iso(passkey.created_at),
+          "last_used_at": AccountExport.iso(passkey.last_used_at)
+        }
+      end,
       "own_ai": user.own_ai?() ? {
         "provider": user.ai_provider,
         "model": user.ai_model

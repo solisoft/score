@@ -1762,17 +1762,6 @@ fr:
     push_queued_other: "En route vers {n} appareils."
     take_room_full: "Vos prises dépasseraient les {room} que garde un compte : supprimez-en d'abord."
   # ---
-  # (#544) security: CSP, configuration and admin — keys under `security_544:` right below
-  security_544:
-    admin_two_step_title: "Connexion en deux étapes requise"
-    admin_two_step_description: "L'administration s'ouvre à un administrateur qui se connecte en deux étapes."
-    admin_two_step_lead: "L'administration modifie les comptes des autres : elle ne s'ouvre qu'à un administrateur qui se connecte en deux étapes, pour qu'un mot de passe seul ne suffise jamais."
-    admin_two_step_do: "Activez la connexion en deux étapes dans votre compte pour utiliser l'administration."
-    admin_two_step_button: "Activer la connexion en deux étapes"
-    admin_two_step_unavailable: "Ce serveur ne peut pas encore garder les secrets de la connexion en deux étapes : la personne qui l'administre doit d'abord définir SOLI_ENCRYPTION_KEY."
-    admin_two_step_again: "Cette session n'a pas encore donné de code, ou l'a donné il y a plus de 12 heures (connexion avant l'activation des deux étapes, ou navigateur mémorisé) : saisissez le code de votre application d'authentification pour utiliser l'administration."
-    admin_two_step_sign_out: "Se déconnecter"
-  # ---
   # (#626) admin: a customer's scores, read only — keys under `admin_626:` right below
   admin_626:
     scores: "Partitions"
@@ -1822,9 +1811,36 @@ fr:
     removed_section: "A retiré la section « {title} » de la bibliothèque"
     removed_comment: "A retiré un commentaire de la section « {title} »"
     enrol_expired: "Cette activation a expiré au bout de {minutes} minutes : saisissez votre mot de passe pour recommencer."
-    admin_code_label: "Code de votre application d'authentification"
-    admin_code_submit: "Ouvrir l'admin"
-    admin_code_wrong: "Ce code n'est pas le bon, ou il a déjà servi."
+  # (#1258) passkeys : connexion, celles du compte, l'étape de l'admin — clés sous `passkeys_1258:` juste en dessous
+  passkeys_1258:
+    title: "Passkeys"
+    lead: "Connectez-vous avec votre empreinte, votre visage ou le verrouillage de votre appareil au lieu d'un mot de passe : une passkey reste sur votre téléphone ou votre ordinateur, ne sert que sur ce site, et ne peut pas être saisie dans une page qui l'imite. Un administrateur ouvre l'administration avec elle."
+    add: "Ajouter une passkey"
+    name: "Nom"
+    name_hint: "(pour la reconnaître)"
+    name_placeholder: "Mon téléphone"
+    remove: "Retirer"
+    unsupported: "Ce navigateur ne sait pas utiliser les passkeys : essayez un Chrome, Edge, Safari ou Firefox récent."
+    add_failed: "La passkey n'a pas pu être ajoutée : réessayez."
+    sign_in: "Se connecter avec une passkey"
+    sign_in_failed: "La connexion par passkey a échoué : réessayez, ou connectez-vous avec votre mot de passe."
+    or: "ou"
+    too_many: "Un compte garde {n} passkeys au plus : retirez-en une d'abord."
+    not_verified: "La passkey n'a pas pu être vérifiée : réessayez."
+    already: "Cette passkey est déjà sur votre compte."
+    default_name: "Passkey"
+    expired: "Cela a pris trop de temps : recommencez."
+    added: "Passkey « {name} » ajoutée. Vous pouvez maintenant vous connecter avec."
+    removed: "Passkey retirée."
+    wrong_password: "Ce n'est pas votre mot de passe."
+    wrong_password_or_code: "Le mot de passe ou le code n'est pas le bon."
+    admin_title: "Votre passkey, pour ouvrir l'administration"
+    admin_description: "L'administration s'ouvre à un administrateur qui présente une passkey."
+    admin_lead: "L'administration modifie les comptes des autres : elle ne s'ouvre qu'une fois que votre passkey confirme que c'est vous, et la redemande au bout de 12 heures. Un mot de passe, ou un code saisi dans une page, ne suffit pas."
+    admin_button: "Confirmer avec ma passkey"
+    admin_failed: "Votre passkey n'a pas ouvert l'administration : réessayez, avec une passkey de ce compte."
+    admin_none: "Votre compte n'a pas encore de passkey : ajoutez-en une dans votre compte, puis revenez."
+    admin_add: "Ajouter une passkey"
   # (#1034) les pages d'erreur : un bloc par statut (app/helpers/error_page_helper.sl), e4xx et e5xx pour les autres
   error_pages:
     error_id: "Identifiant de l'erreur, pour le support :"

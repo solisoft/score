@@ -120,8 +120,6 @@ class AppAccountController < AppBaseController
     session_set("user_id", @user["_key"])
     session_set("session_version", @user.current_session_version())
     set_cookie("device", @user.device_cookie, User.device_cookie_options)
-    # A right code, given in this session: as good as a code sign-in (#544).
-    SecondStep.mark(@user)
     @codes = codes
     @title = SiteText.t("app.account.backup_title")
     @description = SiteText.t("app.account.backup_description")

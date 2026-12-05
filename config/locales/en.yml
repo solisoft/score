@@ -1762,17 +1762,6 @@ en:
     push_queued_other: "On its way to {n} devices."
     take_room_full: "Your takes would pass the {room} an account keeps: delete some first."
   # ---
-  # (#544) security: CSP, configuration and admin — keys under `security_544:` right below
-  security_544:
-    admin_two_step_title: "Two-step sign-in needed"
-    admin_two_step_description: "The admin section opens to an admin who signs in in two steps."
-    admin_two_step_lead: "The admin section changes other people's accounts: it opens only to an admin who signs in in two steps, so that a password alone never opens it."
-    admin_two_step_do: "Turn on two-step sign-in in your account to use the admin."
-    admin_two_step_button: "Turn on two-step sign-in"
-    admin_two_step_unavailable: "This server cannot keep two-step secrets yet: whoever runs it must set SOLI_ENCRYPTION_KEY first."
-    admin_two_step_again: "This session gave no code yet, or gave it more than 12 hours ago (signed in before two-step was turned on, or on a remembered browser): type the code of your authenticator app to use the admin."
-    admin_two_step_sign_out: "Sign out"
-  # ---
   # (#626) admin: a customer's scores, read only — keys under `admin_626:` right below
   admin_626:
     scores: "Scores"
@@ -1822,9 +1811,36 @@ en:
     removed_section: "Took the section “{title}” away from the library"
     removed_comment: "Took away a comment on the section “{title}”"
     enrol_expired: "That setup ran out after {minutes} minutes: type your password to start again."
-    admin_code_label: "Code of your authenticator app"
-    admin_code_submit: "Open the admin"
-    admin_code_wrong: "That code is not right, or it was already used."
+  # (#1258) passkeys: signing in, the account's, the admin's step — keys under `passkeys_1258:` right below
+  passkeys_1258:
+    title: "Passkeys"
+    lead: "Sign in with your fingerprint, face or screen lock instead of a password: a passkey stays on your phone or computer, works only on this site, and cannot be typed into a page that imitates it. An admin opens the admin section with one."
+    add: "Add a passkey"
+    name: "Name"
+    name_hint: "(to tell it apart)"
+    name_placeholder: "My phone"
+    remove: "Remove"
+    unsupported: "This browser cannot use passkeys: try a recent Chrome, Edge, Safari or Firefox."
+    add_failed: "The passkey could not be added: try again."
+    sign_in: "Sign in with a passkey"
+    sign_in_failed: "Signing in with a passkey failed: try again, or sign in with your password."
+    or: "or"
+    too_many: "An account keeps {n} passkeys at most: remove one first."
+    not_verified: "The passkey could not be checked: try again."
+    already: "This passkey is already on your account."
+    default_name: "Passkey"
+    expired: "That took too long: start again."
+    added: "Passkey “{name}” added. You can now sign in with it."
+    removed: "Passkey removed."
+    wrong_password: "That is not your password."
+    wrong_password_or_code: "The password or the code is not right."
+    admin_title: "Your passkey, to open the admin"
+    admin_description: "The admin section opens to an admin who shows a passkey."
+    admin_lead: "The admin section changes other people's accounts: it opens only once your passkey confirms it is you, and asks again after 12 hours. A password, or a code typed into a page, is not enough."
+    admin_button: "Confirm with my passkey"
+    admin_failed: "Your passkey did not open the admin: try again, with a passkey of this account."
+    admin_none: "Your account has no passkey yet: add one in your account, then come back."
+    admin_add: "Add a passkey"
   # (#1034) the error pages: a block per status (app/helpers/error_page_helper.sl), e4xx and e5xx for any other
   error_pages:
     error_id: "Error ID, for support:"

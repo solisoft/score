@@ -59,8 +59,6 @@ class TwoStepController < SessionsController
       # passwords start again, as a sign-in without two-step does.
       user.clear_failed_attempts(ip)
       @_finish_sign_in(user, remember)
-      # This session passed the second step: the admin section asks for it.
-      SecondStep.mark(user)
       return redirect(back.blank? ? app_home_path() : back)
     end
 

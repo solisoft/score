@@ -27,5 +27,17 @@
     </div>
     <button type="submit" class="btn btn-primary"><%= t("auth.sign_in") %></button>
   </form>
+  <%# Or a passkey (#1258): no address, no password, no code. It takes the
+      Remember me and the page to go back to of the form above. %>
+  <div class="auth-passkey" data-passkeys
+    data-unsupported="<%= t("passkeys_1258.unsupported") %>"
+    data-failed="<%= t("passkeys_1258.sign_in_failed") %>">
+    <p class="auth-or"><span><%= t("passkeys_1258.or") %></span></p>
+    <button type="button" class="btn btn-ghost" data-passkey-sign-in
+      data-options-url="<%= login_passkey_options_path() %>"
+      data-url="<%= login_passkey_path() %>"><%= t("passkeys_1258.sign_in") %></button>
+    <p class="form-error" role="alert" data-passkey-error hidden></p>
+  </div>
   <p class="auth-alt"><%= t("auth.no_account") %> <a href="<%= lp(signup_path()) %>"><%= t("auth.create_one") %></a></p>
 </section>
+<script src="<%= public_path("js/passkeys.js") %>"></script>

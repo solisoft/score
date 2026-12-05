@@ -432,6 +432,9 @@ class User < Model
     # The access tokens too (#539): the MCP clients and the apps connected
     # by OAuth would otherwise keep acting as the account, sessions or not.
     @_revoke_access
+    # And the passkeys (#1258): one added from a stolen session would
+    # outlive the reset that was meant to put its thief out.
+    Passkey.forget_all(this)
   end
 
   # Every access token of the account's deleted, and every authorization
@@ -1182,6 +1185,11 @@ class User < Model
 
   # The backup codes not spent yet: the set issued, less those the
   # second step's record has as spent (TwoStepGuard).
+  # The account's passkeys, oldest first (#1258): what its page lists.
+  def passkeys
+    Passkey.of(this)
+  end
+
   def backup_codes_left
     TwoStepGuard.codes_left(this, this.totp_backup ?? [])
   end

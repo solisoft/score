@@ -10,6 +10,15 @@
 class Changelog
   static def days
     [
+      {"date": "2026-12-05", "entries": [{
+        "area": "site",
+        "title": "Sign in with a passkey",
+        "text": "Your account page can now keep passkeys: your phone, your computer or a security key "
+        + "unlocks your account with its screen lock, fingerprint or PIN, with no password to type. Add one "
+        + "under Sign-in and security (your password asks for it), name it, remove it when you like; then "
+        + "Sign in with a passkey on the sign-in page. A new password takes the passkeys away (#1258).",
+        "app": true
+      }]},
       {"date": "2026-12-04", "entries": [
         {
           "area": "editor",
