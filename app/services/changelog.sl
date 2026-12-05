@@ -13,6 +13,13 @@ class Changelog
       {"date": "2026-12-05", "entries": [
         {
           "area": "editor",
+          "title": "A guitar heard alone gets its chord diagrams",
+          "text": "When the transcriber hears only a guitar, its staff is now named, and its chords are drawn on "
+          + "the fretboard over it as well as named (#1264).",
+          "app": true
+        },
+        {
+          "area": "editor",
           "title": "Audio import: songs written down by our transcriber",
           "text": "Import audio… can now send the song to Score's transcriber, MuScriptor (by Kyutai and "
           + "Mirelo), which runs on a machine of ours: each instrument is written down, the voice heard apart, "

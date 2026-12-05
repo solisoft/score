@@ -142,6 +142,18 @@ test("transcribed: the staves named in the page's language; a high voice keeps i
   }
 });
 
+test("transcribed: a guitar alone, its one staff named, its chords named and drawn over it", () => {
+  globalThis.EUI_WORDS = undefined;
+  const strums = [[48, 52, 55, 60, 64], [45, 52, 57, 60, 64]];
+  const alone = file([conductor, track([[0, ...name("acoustic guitar")], [0, 0xc0, 25], ...strums.flatMap((keys, bar) => chord(0, keys, bar * 4, 4))])]);
+  const { source } = T.scoreOfSong(alone, { title: "Solo" });
+  const score = editable(source);
+  assert.match(source, /\\new ChordNames \\chordmode \{ c1 a1:m \}/);
+  const guitar = score.staves.find((staff) => staff.name === "Acoustic guitar");
+  assert.ok(guitar, source);
+  assert.deepEqual(guitar.events.filter((ev) => ev.fret).map((ev) => ev.fret), ["x;3;2;o;1;o;", "x;o;2;2;1;o;"]);
+});
+
 test("transcribed: no guitar, the chords still named from the piano, over the top staff, no diagram", () => {
   const piano = track([[0, ...name("acoustic piano")], ...chord(0, [48, 60, 64, 67], 0, 4), ...chord(0, [43, 59, 62, 65, 67], 4, 4)]);
   const voice = track([[0, ...name("voice")], ...chord(1, [72], 0, 8)]);

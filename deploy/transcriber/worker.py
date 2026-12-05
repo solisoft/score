@@ -218,10 +218,15 @@ class Job:
                                 lambda part: self.report("split", band_share + split_share * part))
         loudness = float(np.sqrt(np.mean(np.square(np.mean(np.stack(channels), axis=0))))) or 1e-9
         heard = []
-        if float(np.sqrt(np.mean(np.square(voice)))) / loudness >= SILENT_VOICE:
+        level = float(np.sqrt(np.mean(np.square(voice)))) / loudness
+        found = sorted({e.instrument for e in band if isinstance(e, NoteStartEvent)})
+        log(f"song {self.id}: the band heard as {', '.join(found) or 'nothing'}; the voice set apart at {level:.3f}"
+            f" of the song's loudness ({'heard' if level >= SILENT_VOICE else 'taken as silent'})")
+        if level >= SILENT_VOICE:
             self.report("voice", band_share + split_share, force=True)
             heard = self.hear(self.effort["voice"], (torch.from_numpy(voice), separate.SEP_RATE), ["voice"],
                               lambda name: name == "voice", "voice", band_share + split_share, voice_share)
+        log(f"song {self.id}: {sum(isinstance(e, NoteStartEvent) for e in heard)} notes of voice")
         self.report("writing", 0.99, force=True)
         # One numbering for the starts: the voice's follow the band's.
         offset = 1 + max((e.index for e in band if isinstance(e, NoteStartEvent)), default=0)

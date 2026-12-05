@@ -269,6 +269,10 @@ export function scoreOfSong(bytes, { title = "" } = {}) {
   const read = I.fromMidi(bytes, { title, grid: "sixteenth" });
   const score = read.score;
   const names = midi.tracks.map(trackName);
+  // One instrument heard: the file's one staff goes unnamed; it takes its track's name,
+  // so it is found (a guitar gets its diagrams) and named in the page's language.
+  const played = names.filter((_, k) => notesOf(midi.tracks[k]).length > 0);
+  if (score.staves.length === 1 && !score.staves[0].name && played.length === 1) score.staves[0].name = played[0];
   const harmony = harmonyOf(names);
   const bass = names.findIndex((name) => name.includes("bass"));
   const chords = harmony.length ? chordsOf(midi, { tracks: harmony, bass }) : [];
