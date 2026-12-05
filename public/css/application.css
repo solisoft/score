@@ -3725,6 +3725,26 @@
     font-size: 14px;
     color: var(--muted);
   }
+  .auth-passkey {
+    display: grid;
+    gap: 10px;
+  }
+  .auth-passkey .btn {
+    justify-content: center;
+  }
+  .auth-or {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .auth-or::before, .auth-or::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid var(--line, #e3ddd3);
+  }
   .form-error {
     border: 1px solid #e6b9b4;
     background: #fbecea;
@@ -8876,6 +8896,185 @@
       height: auto;
       break-inside: avoid;
       page-break-inside: avoid;
+    }
+  }
+  .audio-engine {
+    border: 0;
+    margin: 4px 0 10px;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+  }
+  .audio-engine legend {
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .audio-engine[hidden] {
+    display: none;
+  }
+  .audio-engine-choice {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .audio-engine-choice:has(input:checked) {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .audio-engine-choice > span {
+    display: grid;
+    gap: 1px;
+  }
+  .audio-engine-choice .muted {
+    font-size: 13px;
+  }
+  .song-page {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1180px;
+    margin: 28px auto 56px;
+    padding: 0 20px;
+  }
+  .song-head {
+    margin: 6px 0 18px;
+  }
+  .song-head h1 {
+    margin: 0;
+    font: 600 clamp(28px, 4vw, 42px)/1.1 var(--font-serif);
+    letter-spacing: -0.015em;
+    overflow-wrap: anywhere;
+  }
+  .song-says {
+    min-height: 1.6em;
+    margin: 8px 0 0;
+    font: italic 400 18px/1.5 var(--font-serif);
+    color: var(--ink-soft);
+  }
+  .song-page[data-state="working"] .song-says::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin: 0 10px 2px 2px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: song-breathe 1.6s ease-in-out infinite;
+  }
+  .song-page[data-state="failed"] .song-says {
+    color: var(--accent-ink);
+    font-style: normal;
+  }
+  @keyframes song-breathe {
+    50% {
+      opacity: .25;
+      transform: scale(.7);
+    }
+  }
+  .song-sheet {
+    margin: 0;
+    padding: 22px 22px 16px;
+    background: var(--sheet);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    box-shadow: var(--shadow);
+  }
+  .song-sheet canvas {
+    display: block;
+    width: 100%;
+  }
+  .song-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 26px;
+    margin: 14px 0 0;
+    padding: 12px 0 0;
+    border-top: 1px solid var(--line);
+    list-style: none;
+    counter-reset: song-step;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .song-steps li {
+    counter-increment: song-step;
+  }
+  .song-steps li::before {
+    content: counter(song-step);
+    display: inline-grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    margin-right: 8px;
+    border: 1px solid var(--line-strong);
+    border-radius: 50%;
+    font: 600 11px/1 var(--font-sans);
+  }
+  .song-steps li[data-at="done"] {
+    color: var(--ink);
+  }
+  .song-steps li[data-at="done"]::before {
+    content: "✓";
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--sheet);
+  }
+  .song-steps li[data-at="now"] {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .song-steps li[data-at="now"]::before {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .song-close {
+    margin: 12px 2px 0;
+    font-size: 14px;
+  }
+  .song-score {
+    margin-top: 34px;
+  }
+  .song-score[hidden] {
+    display: none;
+  }
+  .song-score-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .song-score-head p {
+    margin: 0;
+  }
+  .song-score-page {
+    min-height: 120px;
+    padding: 28px;
+    background: var(--sheet);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    box-shadow: var(--shadow);
+    color: var(--muted);
+    overflow-x: auto;
+  }
+  .song-score-page svg {
+    color: var(--ink);
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+  }
+  @media (max-width: 640px) {
+    .song-sheet, .song-score-page {
+      padding: 14px 10px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .song-page[data-state="working"] .song-says::before {
+      animation: none;
     }
   }
 }
