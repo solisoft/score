@@ -1,0 +1,64 @@
+<%# A song being written down by the transcriber (#1259): its sound drawn at the
+    top, each instrument a line of its own where the notes come as they are
+    heard, a pen at where it listens; then the score, engraved here, to keep.
+    public/js/transcription.js draws and follows it; its words and addresses
+    come in the JSON blocks below (an inline script's text never changes, its
+    hash is in the Content-Security-Policy, #544). %>
+<section class="song-page" data-song-page="<%= transcription._key %>" data-state="<%= transcription.state %>">
+  <p class="breadcrumb"><a href="<%= app_imports_path() %>"><%= t("app.transcriptions.imports") %></a></p>
+  <header class="song-head">
+    <h1><%= transcription.title %></h1>
+    <p class="song-says" data-song-says role="status" aria-live="polite">
+      <% if transcription.state == "failed" %><%= transcription.shown_error %><% end %>
+    </p>
+  </header>
+
+  <figure class="song-sheet" data-song-sheet>
+    <canvas data-song-canvas role="img" aria-label="<%= t("app.transcriptions.page_description") %>"></canvas>
+    <ol class="song-steps" data-song-steps>
+      <li data-step="band"><%= t("app.transcriptions.stage_band") %></li>
+      <li data-step="split"><%= t("app.transcriptions.stage_split") %></li>
+      <li data-step="voice"><%= t("app.transcriptions.stage_voice") %></li>
+      <li data-step="writing"><%= t("app.transcriptions.stage_writing") %></li>
+    </ol>
+  </figure>
+  <p class="muted song-close" data-song-close<%= ["done", "failed"].includes?(transcription.state) ? " hidden" : "" %>><%= t("app.transcriptions.close_note") %></p>
+
+  <section class="song-score" data-song-score hidden>
+    <div class="song-score-head">
+      <p class="muted" data-song-summary></p>
+      <button type="button" class="btn btn-primary" data-song-keep disabled><%= t("app.transcriptions.keep") %></button>
+    </div>
+    <div class="song-score-page" data-song-engraved></div>
+  </section>
+  <%- csrf_field() %>
+</section>
+
+<%- page_data("eui-words", {"words": editor_words.length > 0 ? editor_words : nil, "locale": I18n.locale()}) %>
+<script>({ words: window.EUI_WORDS, locale: window.EUI_WORDS_LOCALE } = JSON.parse(document.getElementById("eui-words").textContent));</script>
+<% words = {} %>
+<% said = ["sending", "queued_none", "queued_one", "queued_other", "band", "split", "voice", "writing", "left", "done"] %>
+<% for word in said %>
+  <% words[word] = t("app.transcriptions.says_#{word}") %>
+<% end %>
+<% words["sound"] = t("app.transcriptions.sound") %>
+<% words["summary"] = t("app.transcriptions.summary") %>
+<% words["engraving"] = t("app.transcriptions.engraving") %>
+<% words["keep"] = t("app.transcriptions.keep") %>
+<% words["keeping"] = t("app.transcriptions.keeping") %>
+<% words["not_engraved"] = t("app.transcriptions.not_engraved") %>
+<% words["empty"] = t("app.transcriptions.empty") %>
+<% words["numbers"] = t("app.readings.number_locale") %>
+<%- page_data("song-data", {
+  "words": words,
+  "state": transcription.state,
+  "effort": transcription.effort,
+  "duration": transcription.duration,
+  "peaks": transcription.peaks ?? [],
+  "news": app_transcription_news_path(transcription._key),
+  "events": app_transcription_events_path(transcription._key),
+  "keep": app_transcription_score_path(transcription._key),
+  "song": eui_module_path("transcribed.js"),
+  "engine": eui_module_path("eui-score.js")
+}) %>
+<script src="<%= public_path("js/transcription.js") %>"></script>

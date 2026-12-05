@@ -251,5 +251,17 @@
   "no voice was heard on its own": "aucune voix n'a été entendue à part",
   "Downloading the voice separator (166 MB, once)… {percent} %": "Téléchargement du séparateur de voix (166 Mo, une seule fois)… {percent} %",
   "Starting the voice separator…": "Démarrage du séparateur de voix…",
-  "Separating the voice from the rest… {percent} %": "Séparation de la voix et du reste… {percent} %"
+  "Separating the voice from the rest… {percent} %": "Séparation de la voix et du reste… {percent} %",
+  "about {minutes} min for this song": "environ {minutes} min pour ce morceau",
+  "Sending the song… {percent} %": "Envoi du morceau… {percent} %",
+  "A song of 10 minutes at most can be sent: cut it shorter.": "Un morceau de 10 minutes au plus peut être envoyé : raccourcissez-le.",
+  "Sent. Its page shows it being written down…": "Envoyé. Sa page le montre en train de s'écrire…",
+  "Stopped: nothing was sent.": "Arrêté : rien n'a été envoyé.",
+  "Mallets": "Percussions à clavier",
+  "Acoustic guitar": "Guitare acoustique",
+  "Distorted guitar": "Guitare saturée",
+  "Synth strings": "Cordes synthétiques",
+  "Horn": "Cor",
+  "Synth lead": "Synthé solo",
+  "Synth pad": "Nappe de synthé"
 }

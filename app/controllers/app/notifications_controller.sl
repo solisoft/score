@@ -23,6 +23,8 @@ class AppNotificationsController < AppBaseController
   def visit
     notification = @_notification
     notification.read!
+    return redirect(app_transcription_path(notification.transcription_id)) if notification.kind == "transcribed"
+
     score = Score.find_by("_key", notification.score_id)
     if score.nil? || score.trashed? || score.access_of(current_user()).nil?
       flash("notice", SiteText.t("app.notifications.gone"))

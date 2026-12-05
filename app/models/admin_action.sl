@@ -30,7 +30,8 @@ const ADMIN_ACTION_KINDS = [
   "report_dismiss",
   "view_score",
   "section_remove",
-  "comment_remove"
+  "comment_remove",
+  "fine_transcription"
 ]
 
 class AdminAction < Model
@@ -94,6 +95,10 @@ class AdminAction < Model
     return "Ended the offer of Pro" if @action == "stop_gift"
     return "Unlocked signing in" if @action == "unlock"
     return "Confirmed the address" if @action == "confirm"
+    if @action == "fine_transcription"
+      return details["allowed"] == true ? "Allowed careful and finest transcription" : "Fast transcription only"
+    end
+
     return "Report: #{outcome}" if @action.starts_with?("report_") && !outcome.nil?
     return @_viewed(details) if @action == "view_score"
     return @_removed(details) if ["section_remove", "comment_remove"].includes?(@action)

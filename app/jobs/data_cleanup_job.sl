@@ -6,7 +6,8 @@
 # newest ENGRAVINGS_KEPT; the OAuth clients registered long ago that never
 # got a token (#541); the counts of what was asked a minute whose window
 # has ended (#684, RateCount); and the account erasures an interruption
-# stopped half-way, finished (#686, AccountErasure). Answers what it did.
+# stopped half-way, finished (#686, AccountErasure); the songs sent to the
+# transcriber that lost it, failed, and those past their time (#1259). Answers what it did.
 class DataCleanupJob
   static cron: String = Cron.daily_at("03:30")
 
@@ -15,6 +16,7 @@ class DataCleanupJob
       "scores": Score.purge_all_trash,
       "readings": ScoreReading.expire_stuck,
       "old_readings": ScoreReading.let_go,
+      "transcriptions": AudioTranscription.let_go,
       "suggestions": ScoreSuggestion.expire_stuck,
       "engravings": Engraving.expire,
       "oauth_clients": OauthClient.purge_unused,

@@ -505,6 +505,35 @@ describe("The admin section") do
       post("/admin/customers/#{customer._key}/unlock", {})
       assert_not(User.find(customer._key).locked?)
     end
+
+    test("allows an account the careful and finest transcriptions, then takes them back (#1259)") do
+      admin = admin_spec_user("admin")
+      customer = admin_spec_user()
+      assert_eq(AudioTranscription.efforts_for(customer), ["fast"])
+      admin_spec_sign_in(admin)
+      page = res_body(get("/admin/customers/#{customer._key}"))
+      assert_contains(page, "data-fine-transcription=\"false\">Fast only")
+      assert_contains(page, "Allow careful and finest transcription")
+      allowed = post("/admin/customers/#{customer._key}/transcription", {"allowed": "true"})
+      assert_eq(res_status(allowed), 302)
+      assert_eq(User.find(customer._key).fine_transcription, true)
+      assert_eq(AudioTranscription.efforts_for(User.find(customer._key)), AUDIO_TRANSCRIPTION_EFFORTS)
+      assert_contains(
+        res_body(get("/admin/customers/#{customer._key}")),
+        "data-fine-transcription=\"true\">Fast, careful and finest"
+      )
+      post("/admin/customers/#{customer._key}/transcription", {"allowed": "false"})
+      assert_eq(User.find(customer._key).fine_transcription, false)
+      assert_eq(AudioTranscription.efforts_for(User.find(customer._key)), ["fast"])
+      kept = AdminAction.about(customer._key)
+      assert_eq(kept.map(&:summary), ["Fast transcription only", "Allowed careful and finest transcription"])
+      # An admin has them all, no switch shown; a member reaches none of it.
+      assert_eq(AudioTranscription.efforts_for(admin), AUDIO_TRANSCRIPTION_EFFORTS)
+      assert_not(res_body(get("/admin/customers/#{admin._key}")).contains("data-fine-transcription-form"))
+      admin_spec_sign_in(customer)
+      assert_eq(res_status(post("/admin/customers/#{customer._key}/transcription", {"allowed": "true"})), 404)
+      assert_eq(User.find(customer._key).fine_transcription, false)
+    end
   end
 
   describe("the words") do

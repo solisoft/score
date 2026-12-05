@@ -23,6 +23,8 @@
         <dt>Own AI key</dt><dd><%= customer.ai_key.blank? ? "None" : "#{customer.ai_provider} · …#{customer.ai_key_hint}" %></dd>
         <dt>Scores</dt><dd><%= picture["score_count"] %></dd>
         <dt>Audio takes</dt><dd><%= (picture["take_bytes"] / 1000000).to_i %> MB</dd>
+        <%# The transcriber's slower, finer efforts (#1259): an admin has them anyway. %>
+        <dt>Transcription</dt><dd data-fine-transcription="<%= customer.fine_transcription == true %>"><%= customer.admin?() || customer.fine_transcription == true ? "Fast, careful and finest" : "Fast only" %></dd>
       </dl>
       <div class="admin-actions">
         <% if customer.locked?() %>
@@ -30,6 +32,13 @@
         <% end %>
         <% unless customer.confirmed?() %>
           <form action="<%= admin_customer_confirm_path(customer) %>" method="POST"><%- csrf_field() %><button type="submit" class="btn btn-ghost">Confirm the address</button></form>
+        <% end %>
+        <% unless customer.admin?() %>
+          <form action="<%= admin_customer_transcription_path(customer) %>" method="POST" data-fine-transcription-form>
+            <%- csrf_field() %>
+            <input type="hidden" name="allowed" value="<%= customer.fine_transcription == true ? "false" : "true" %>">
+            <button type="submit" class="btn btn-ghost"><%= customer.fine_transcription == true ? "Fast transcription only" : "Allow careful and finest transcription" %></button>
+          </form>
         <% end %>
       </div>
     </section>

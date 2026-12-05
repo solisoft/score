@@ -10,15 +10,28 @@
 class Changelog
   static def days
     [
-      {"date": "2026-12-05", "entries": [{
-        "area": "site",
-        "title": "Sign in with a passkey",
-        "text": "Your account page can now keep passkeys: your phone, your computer or a security key "
-        + "unlocks your account with its screen lock, fingerprint or PIN, with no password to type. Add one "
-        + "under Sign-in and security (your password asks for it), name it, remove it when you like; then "
-        + "Sign in with a passkey on the sign-in page. A new password takes the passkeys away (#1258).",
-        "app": true
-      }]},
+      {"date": "2026-12-05", "entries": [
+        {
+          "area": "editor",
+          "title": "Audio import: songs written down by our transcriber",
+          "text": "Import audio… can now send the song to Score's transcriber, MuScriptor (by Kyutai and "
+          + "Mirelo), which runs on a machine of ours: each instrument is written down, the voice heard apart, "
+          + "and the song's page shows the notes coming, instrument by instrument, then the score, its chords "
+          + "named, and drawn on the fretboard over a guitar. Keep it as a score in one click; a notification "
+          + "says when it is ready. The song is erased once written down. Your browser still does it, as before, when "
+          + "you choose In my browser (#1259).",
+          "app": true
+        },
+        {
+          "area": "site",
+          "title": "Sign in with a passkey",
+          "text": "Your account page can now keep passkeys: your phone, your computer or a security key "
+          + "unlocks your account with its screen lock, fingerprint or PIN, with no password to type. Add one "
+          + "under Sign-in and security (your password asks for it), name it, remove it when you like; then "
+          + "Sign in with a passkey on the sign-in page. A new password takes the passkeys away (#1258).",
+          "app": true
+        }
+      ]},
       {"date": "2026-12-04", "entries": [
         {
           "area": "editor",

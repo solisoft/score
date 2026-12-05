@@ -246,9 +246,11 @@ class AccountErasure
     section.recount unless section.nil?
   end
 
-  # Their photo readings and the requests they made of the AI.
+  # Their photo readings, the requests they made of the AI, and the songs
+  # they sent to the transcriber (#1259) with their sound.
   static def their_requests(user)
     ScoreReading.delete_all_of(user)
+    AudioTranscription.delete_all_of(user)
     ScoreSuggestion.delete_all_of(user)
   end
 

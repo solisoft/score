@@ -3725,27 +3725,6 @@
     font-size: 14px;
     color: var(--muted);
   }
-  /* Or a passkey (#1258): under the password's form, the same width. */
-  .auth-passkey {
-    display: grid;
-    gap: 10px;
-  }
-  .auth-passkey .btn {
-    justify-content: center;
-  }
-  .auth-or {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin: 0;
-    font-size: 13px;
-    color: var(--muted);
-  }
-  .auth-or::before, .auth-or::after {
-    content: "";
-    flex: 1;
-    border-top: 1px solid var(--line, #e3ddd3);
-  }
   .form-error {
     border: 1px solid #e6b9b4;
     background: #fbecea;

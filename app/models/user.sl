@@ -1322,6 +1322,13 @@ class User < Model
   # Signing in allowed again after too many wrong passwords, from every
   # address, and the code step's pause lifted too (#538): an admin lifts
   # the lock whole.
+  # Whether they may ask the transcriber for its slower, finer efforts
+  # (#1259, AudioTranscription.efforts_for), as an admin said: written alone.
+  def allow_fine_transcription(allowed)
+    @fine_transcription = allowed == true
+    @save_changes
+  end
+
   def unlock
     TwoStepGuard.clear_wrong(this)
     @locked_at = nil

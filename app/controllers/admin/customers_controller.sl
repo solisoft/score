@@ -49,6 +49,15 @@ class AdminCustomersController < AdminBaseController
     @_back(customer, "The address is confirmed.")
   end
 
+  # POST /admin/customers/:id/transcription — `allowed` ("true"/"false"): the careful and finest efforts (#1259)
+  def transcription
+    customer = User.find(params["id"])
+    allowed = params["allowed"].to_s == "true"
+    customer.allow_fine_transcription(allowed)
+    @_record("fine_transcription", customer, {"allowed": allowed})
+    @_back(customer, allowed ? "Careful and finest transcription allowed." : "Fast transcription only.")
+  end
+
   private
 
   # The change kept: which admin made it, to which account, and how.

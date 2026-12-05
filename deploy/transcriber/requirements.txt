@@ -1,0 +1,8 @@
+# Score's transcriber (#1259). torch and torchaudio come from PyTorch's CPU
+# index (no GPU on the machine):
+#   pip install torch==2.15.0+cpu --index-url https://download.pytorch.org/whl/cpu
+#   pip install torchaudio==2.11.1+cpu --no-deps --index-url https://download.pytorch.org/whl/cpu
+muscriptor
+onnxruntime
+mido
+numpy

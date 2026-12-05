@@ -263,6 +263,7 @@
                 <label class="tool-check"><input type="checkbox" name="kinds[]" value="reply"<%= user.pushes?("reply") ? " checked" : "" %>> <span><%- t("app.account.kind_reply") %></span></label>
                 <label class="tool-check"><input type="checkbox" name="kinds[]" value="mention"<%= user.pushes?("mention") ? " checked" : "" %>> <span><%- t("app.account.kind_mention") %></span></label>
                 <label class="tool-check"><input type="checkbox" name="kinds[]" value="changed"<%= user.pushes?("changed") ? " checked" : "" %>> <span><%- t("app.account.kind_changed") %> <span class="muted"><%- t("app.account.kind_changed_push_hint") %></span></span></label>
+                <label class="tool-check"><input type="checkbox" name="kinds[]" value="transcribed"<%= user.pushes?("transcribed") ? " checked" : "" %>> <span><%- t("app.account.kind_transcribed") %></span></label>
                 <button type="submit" class="btn btn-ghost"><%- t("app.account.save_push") %></button>
               </form>
               <% push_words = {} %>

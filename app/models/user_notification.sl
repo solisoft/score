@@ -13,11 +13,14 @@
 # "failed" (NOTIFICATION_MAIL_TRIES tries), or "none" for a share, whose
 # invitation e-mail (AppScoresController#invite) tells of it already. The
 # changes are mailed together, in one digest a person, once their hour is over.
+# A song written down by the transcriber ("transcribed", #1259) is listed and
+# pushed, never mailed: its page holds it, not a score.
 const NOTIFICATION_KINDS = [
   "shared",
   "reply",
   "mention",
-  "changed"
+  "changed",
+  "transcribed"
 ]
 const NOTIFICATION_CHANGED_SECONDS = 3600
 const NOTIFICATIONS_LISTED = 100
@@ -54,6 +57,25 @@ class UserNotification < Model
       "mail_tries": 0
     })
     # To their devices too, when they turned push on (#400).
+    WebPush.queue(notification)
+    notification
+  end
+
+  # `transcription` (AudioTranscription) written down: its sender told, in
+  # the app and on their devices; not mailed ("none").
+  static def transcribed(transcription)
+    notification = UserNotification.create({
+      "user_id": transcription.user_id,
+      "kind": "transcribed",
+      "transcription_id": transcription._key,
+      "score_title": transcription.title,
+      "actor_ids": [],
+      "actor_names": [],
+      "created_at": DateTime.utc.to_unix,
+      "read_at": nil,
+      "mail": "none",
+      "mail_tries": 0
+    })
     WebPush.queue(notification)
     notification
   end

@@ -114,6 +114,12 @@ middleware("require_app_database", fn() {
   get("/oauth/authorize", "oauth_server#authorize", name: "oauth_authorize")
   post("/oauth/token", "oauth_server#token")
   post("/oauth/revoke", "oauth_server#revoke")
+  # The transcriber's work (#1259): songs to write down, asked for with its key.
+  post("/transcriber/claim", "transcriber#claim")
+  get("/transcriber/jobs/:id/parts/:index", "transcriber#part")
+  post("/transcriber/jobs/:id/progress", "transcriber#progress")
+  post("/transcriber/jobs/:id/done", "transcriber#done")
+  post("/transcriber/jobs/:id/failed", "transcriber#failed")
   # The shared library of sections (#444): open to everyone to read.
   get("/sections", "sections#index", name: "sections")
   get("/sections/search.json", "sections#search", name: "sections_search")
@@ -181,6 +187,13 @@ middleware("require_app_database", fn() {
     get("/app/imports/:id", "app/score_readings#watch", name: "app_import")
     post("/app/imports/:id/score", "app/score_readings#keep", name: "app_import_score")
     post("/app/imports/:id/retry", "app/score_readings#retry", name: "app_import_retry")
+    # Songs written down as notes by the transcriber (#1259).
+    post("/app/transcriptions", "app/transcriptions#create", name: "app_transcriptions")
+    post("/app/transcriptions/:id/parts", "app/transcriptions#part", name: "app_transcription_parts")
+    get("/app/transcriptions/:id", "app/transcriptions#show", name: "app_transcription")
+    get("/app/transcriptions/:id/news", "app/transcriptions#news", name: "app_transcription_news")
+    get("/app/transcriptions/:id/events", "app/transcriptions#events", name: "app_transcription_events")
+    post("/app/transcriptions/:id/score", "app/transcriptions#keep", name: "app_transcription_score")
     post("/app/scores/:id/suggestions", "app/score_suggestions#create", name: "app_score_suggestions")
     get("/app/suggestions/:id", "app/score_suggestions#show", name: "app_suggestion")
     get("/app/scores/:id", "app/scores#show", name: "app_score")
@@ -254,6 +267,12 @@ middleware("require_app_database", fn() {
       get("/admin/customers/:id", "admin/customers#show", name: "admin_customer")
       post("/admin/customers/:id/unlock", "admin/customers#unlock", name: "admin_customer_unlock")
       post("/admin/customers/:id/confirm", "admin/customers#confirm", name: "admin_customer_confirm")
+      # The slower, finer transcriptions allowed or not (#1259).
+      post(
+        "/admin/customers/:id/transcription",
+        "admin/customers#transcription",
+        name: "admin_customer_transcription"
+      )
       # A customer's score, read only (#626): each read kept as an AdminAction.
       get("/admin/customers/:id/scores/:score_id", "admin/customer_scores#show", name: "admin_customer_score")
       get(

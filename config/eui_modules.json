@@ -27,6 +27,7 @@
  "audio-rhythm.js": [
   "score-model.js"
  ],
+ "audio-send.js": [],
  "audio-separate.js": [
   "words.js"
  ],
@@ -438,6 +439,11 @@
   "words.js"
  ],
  "takes.js": [
+  "words.js"
+ ],
+ "transcribed.js": [
+  "midi-import.js",
+  "score-model.js",
   "words.js"
  ],
  "undo-history.js": [],

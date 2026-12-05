@@ -1319,8 +1319,29 @@
           <h2 id="studio-audio-import-title"><%= t("app.editor.import_audio_title") %></h2>
           <button type="button" class="studio-menu" data-audio-import-close aria-label="<%= t("app.editor.close") %>">×</button>
         </div>
-        <p class="muted"><%= t("app.editor.import_audio_note") %></p>
         <p><strong data-audio-import-file></strong> <span class="muted" data-audio-import-found hidden></span></p>
+        <% if locals["app"] %>
+          <%# Score's transcriber (#1259): MuScriptor on a machine of its own, at an effort the account may
+              ask for (AudioTranscription.efforts_for); or, as before, in the browser. %>
+          <fieldset class="audio-engine" data-audio-engine>
+            <legend><%= t("app.transcriptions.engine") %></legend>
+            <% for effort in locals["transcription_efforts"] ?? ["fast"] %>
+              <label class="audio-engine-choice">
+                <input type="radio" name="engine" value="<%= effort %>"<%= effort == "fast" ? " checked" : "" %>>
+                <span><strong><%= t("app.transcriptions.effort_#{effort}") %></strong>
+                  <span class="muted" data-audio-engine-time="<%= effort %>"><%= t("app.transcriptions.effort_#{effort}_note") %></span></span>
+              </label>
+            <% end %>
+            <label class="audio-engine-choice">
+              <input type="radio" name="engine" value="browser">
+              <span><strong><%= t("app.transcriptions.effort_browser") %></strong>
+                <span class="muted"><%= t("app.transcriptions.effort_browser_note") %></span></span>
+            </label>
+          </fieldset>
+          <p class="muted" data-audio-import-server-note><%= t("app.transcriptions.server_note") %></p>
+        <% end %>
+        <div data-audio-import-browser>
+        <p class="muted"><%= t("app.editor.import_audio_note") %></p>
         <p class="muted" data-audio-import-again hidden><%= t("app.editor.import_audio_again_note") %></p>
         <label class="tool-field"><%= t("app.editor.import_audio_layout") %>
           <select name="layout">
@@ -1388,6 +1409,7 @@
             <label class="tool-check"><input type="checkbox" name="chords"> <%= t("app.editor.import_audio_chords") %></label>
           </div>
         <% end %>
+        </div>
         <p class="muted" data-audio-import-status role="status" aria-live="polite"></p>
         <div class="tool-row studio-new-actions">
           <button type="button" class="tool tool-wide" data-audio-import-close><%= t("app.editor.cancel") %></button>

@@ -69,6 +69,8 @@ class AppScoresController < AppBaseController
     return redirect(shared_score_path(@score.share_token)) unless @score.writable_by?(current_user())
 
     @owner = @score.owned_by?(current_user())
+    # What the audio import may ask the transcriber for (#1259).
+    @transcription_efforts = AudioTranscription.efforts_for(current_user())
     @source = @score.source
     @figure = ScoreSvg.figure(@source, 1000, 7, ScoreSvg.sender("page", current_user(), client_ip(req)))
     return ScoreSvg.too_many if @figure["throttled"]

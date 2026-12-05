@@ -1,0 +1,20 @@
+# Score's transcriber (#1259), as a user service on its machine (linger on):
+#   cp score-transcriber.service ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now score-transcriber
+#   journalctl --user -u score-transcriber -f
+[Unit]
+Description=Score's transcriber: songs written down as notes (MuScriptor)
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/muscriptor
+ExecStart=%h/muscriptor/.venv/bin/python -u worker.py
+Restart=always
+RestartSec=30
+# The machine builds other things too: the transcriber yields to them.
+Nice=10
+CPUWeight=50
+
+[Install]
+WantedBy=default.target

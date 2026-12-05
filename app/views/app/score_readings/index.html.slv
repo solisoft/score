@@ -29,4 +29,20 @@
       <% end %>
     </ul>
   <% end %>
+  <% if songs.length > 0 %>
+    <%# The songs sent to the transcriber (#1259), written down or not. %>
+    <h2><%= t("app.transcriptions.list_title") %></h2>
+    <ul class="import-list" data-songs>
+      <% for song in songs %>
+        <% song_state = song.state == "done" ? "done" : song.state == "failed" ? "failed" : "reading" %>
+        <li class="import-item import-<%= song_state %>" data-song="<%= song._key %>">
+          <a href="<%= app_transcription_path(song._key) %>">
+            <strong><%= song.title %></strong>
+            <span class="muted"><%= t("app.transcriptions.listed_when", {"when": time_ago(song.created_at)}) %></span>
+          </a>
+          <span class="import-state"><%= t("app.transcriptions.state_" + song.state) %></span>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
 </section>

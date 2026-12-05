@@ -76,6 +76,8 @@ skip_csrf("/mcp")
 skip_csrf("/oauth/register")
 skip_csrf("/oauth/token")
 skip_csrf("/oauth/revoke")
+# The transcriber (#1259): no browser, its key or nothing (TranscriberController).
+skip_csrf("/transcriber/*")
 
 # Browsers post a Content-Security-Policy report on their own (#544): no
 # token, and often no Origin. It changes nothing; CspReportsController only

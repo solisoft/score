@@ -70,6 +70,8 @@ class AppScoreReadingsController < AppBaseController
   # GET /app/imports — the photos read, being read or not read, the latest first (#465)
   def index
     @readings = ScoreReading.of(current_user())
+    # The songs sent to the transcriber (#1259).
+    @songs = AudioTranscription.of(current_user())
     @title = SiteText.t("app.readings.imports_title")
     @description = SiteText.t("app.readings.imports_description")
   end

@@ -1,7 +1,7 @@
 <%- partial("shared/studio", {
   "examples": examples, "figure": figure, "source": source, "app": true, "owner": owner,
   "ai_link": ai_link, "ai_name": ai_name,
-  "editor_words": editor_words
+  "editor_words": editor_words, "transcription_efforts": transcription_efforts
 }) %>
 
 <%# Comments on the score's bars (#385): the panel the editor's script

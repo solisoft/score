@@ -20,6 +20,8 @@ const audioSettings = () => import(`./audio-settings.js${V}`);
 const tabAudio = () => import(`./tab-audio.js${V}`);
 const micModule = () => import(`./mic.js${V}`);
 const takesModule = () => import(`./takes.js${V}`);
+/** Score's transcriber (#1259): a song sent to be written down on a machine of its own. */
+const audioSend = () => import(`./audio-send.js${V}`);
 const isAudioName = (name) => /\.(mp3|wav|wave|flac|ogg|oga|opus|m4a|aac|webm)$/i.test(name ?? "");
 
 /** A template's name and what it holds (score-model.js's TEMPLATES), in the page's language. */
@@ -306,6 +308,38 @@ export function install(ctx) {
   // reads the word left in the tab); the choice stays for the next import.
   const audioImprove = audioDialog?.querySelector("[data-audio-import-improve]");
   const audioSeparate = audioDialog?.querySelector("[data-audio-import-separate]");
+  // Score's transcriber (#1259), in the app: an effort chosen, or the browser as before.
+  const audioEngine = audioDialog?.querySelector("[data-audio-engine]");
+  const audioBrowserPart = audioDialog?.querySelector("[data-audio-import-browser]");
+  const audioServerNote = audioDialog?.querySelector("[data-audio-import-server-note]");
+  const engineChosen = () => (audioEngine && !audioEngine.hidden ? audioForm.elements.namedItem("engine")?.value || "browser" : "browser");
+  const showEngine = () => {
+    const sent = engineChosen() !== "browser";
+    if (audioBrowserPart) audioBrowserPart.hidden = sent;
+    if (audioServerNote) audioServerNote.hidden = !sent;
+  };
+  audioEngine?.addEventListener("change", showEngine);
+  /** Each effort's time for a song of `seconds`, said beside it. */
+  async function sayEngineTimes(file) {
+    const S = await audioSend();
+    const seconds = await new Promise((resolve) => {
+      const probe = new Audio();
+      const url = URL.createObjectURL(file);
+      const done = (value) => {
+        URL.revokeObjectURL(url);
+        resolve(value);
+      };
+      probe.preload = "metadata";
+      probe.addEventListener("loadedmetadata", () => done(Number.isFinite(probe.duration) ? probe.duration : null));
+      probe.addEventListener("error", () => done(null));
+      probe.src = url;
+    }).catch(() => null);
+    if (!seconds) return;
+    for (const label of audioEngine?.querySelectorAll("[data-audio-engine-time]") ?? []) {
+      const minutes = Math.max(1, Math.round(S.estimate(seconds, label.dataset.audioEngineTime) / 60));
+      label.textContent = tr("about {minutes} min for this song", { minutes });
+    }
+  }
   // What the AI is told besides, shown while it is asked: the instruments, and whether to write the chords.
   const audioAsks = audioDialog?.querySelector("[data-audio-import-asks]");
   const showAsks = () => {
@@ -389,6 +423,9 @@ export function install(ctx) {
     if (audioImprove) audioImprove.checked = improveChosen();
     // Separated or not, it was heard so: changing it means listening again (#1245).
     if (audioSeparate) audioSeparate.disabled = Boolean(entry);
+    // Its settings, written again: the browser's import only.
+    if (audioEngine) audioEngine.hidden = Boolean(entry);
+    showEngine();
     showAsks();
     setAudioStatus("");
     audioDialog.showModal();
@@ -398,6 +435,7 @@ export function install(ctx) {
     if (!audioDialog) return;
     pendingAudioFile = file;
     showAudioDialog(file.name, null);
+    if (audioEngine) sayEngineTimes(file).catch(() => {});
   }
 
   /** File ▸ Audio import settings…: the import's settings, its score written again from what was heard. */
@@ -613,10 +651,63 @@ export function install(ctx) {
     openScore(result.source, `${audioSummary(file.name, result)} ${tr("File ▸ Audio import settings… changes them.")}`);
   }
 
+  /** `file` sent to Score's transcriber at `effort` (#1259), then its page, where the song is written down. */
+  async function sendAudio(file, effort) {
+    const S = await audioSend();
+    const AudioCtx = globalThis.AudioContext ?? globalThis.webkitAudioContext;
+    if (!AudioCtx) throw new Error(tr("This browser cannot decode audio files."));
+    const decode = async (bytes) => {
+      const ctx = new AudioCtx();
+      try {
+        return await ctx.decodeAudioData(bytes);
+      } catch {
+        throw new Error(tr("This audio file could not be decoded. Try MP3, WAV, OGG or M4A."));
+      } finally {
+        ctx.close?.().catch(() => {});
+      }
+    };
+    let song;
+    try {
+      song = await S.sendSong(file, effort, {
+        decode,
+        signal: audioStop.signal,
+        onProgress: (part, stage) => {
+          if (stage === "decoding") setAudioStatus(tr("Decoding audio…"));
+          else setAudioStatus(tr("Sending the song… {percent} %", { percent: Math.round(part * 100) }));
+        },
+      });
+    } catch (error) {
+      if (String(error?.message).startsWith("MAX_SECONDS:")) throw new Error(tr("A song of 10 minutes at most can be sent: cut it shorter."));
+      throw error;
+    }
+    setAudioStatus(tr("Sent. Its page shows it being written down…"));
+    pendingAudioFile = null;
+    globalThis.location.assign(song.url);
+  }
+
   audioForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (audioBusy || (audioRedoing ? !audioEntry : !pendingAudioFile)) return;
+    const engine = engineChosen();
+    if (!audioRedoing && engine !== "browser") {
+      audioBusy = true;
+      audioStop = new AbortController();
+      const stopped = audioStop.signal;
+      if (audioSubmit) audioSubmit.disabled = true;
+      try {
+        await sendAudio(pendingAudioFile, engine);
+      } catch (error) {
+        if (stopped.aborted) setAudioStatus(tr("Stopped: nothing was sent."));
+        else setAudioStatus(error?.message ?? String(error), true);
+      } finally {
+        audioBusy = false;
+        audioStop = null;
+        if (audioSubmit) audioSubmit.disabled = false;
+      }
+      return;
+    }
     const choices = Object.fromEntries(new FormData(event.target));
+    delete choices.engine;
     // Not a setting of the score: kept apart (askImprove).
     delete choices.improve;
     audioBusy = true;
