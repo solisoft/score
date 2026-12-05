@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<%# A page shown inside a frame of the editor (#1259): the song being written
+    down, over the score open. Not to be shared or indexed: no share tags,
+    no site header; the editor's own dialog has the title and the close. %>
+<html lang="<%= I18n.locale() %>">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title><%= title %> · Score</title>
+    <link rel="stylesheet" href="<%= public_path("css/application.css") %>">
+    <link rel="stylesheet" href="<%= public_path("css/fonts.css") %>">
+</head>
+<body class="app-body frame-body">
+    <main class="frame-main"><%= yield %></main>
+</body>
+</html>

@@ -1596,6 +1596,8 @@ fr:
     transcriptions:
       engine: "Qui l'écrit"
       list_title: "Morceaux"
+      dialog_title: "Le morceau en train de s'écrire"
+      open_page: "Ouvrir sa page"
       listed_when: "envoyé {when}"
       state_sending: "En cours d'envoi"
       state_queued: "En attente"

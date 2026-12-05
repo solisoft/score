@@ -368,6 +368,18 @@ describe("Songs written down by the transcriber") do
       assert_contains(body, "data-song-page=\"#{song._key}\"")
       assert_contains(body, "id=\"song-data\"")
       assert_contains(body, "/js/transcription.js")
+      assert_contains(body, "class=\"breadcrumb\"")
+      # The same page, bare, in the editor's dialog: no header, no way out but the dialog's.
+      framed = get("#{shown["url"]}?frame=1")
+      assert_eq(res_status(framed), 200)
+      assert_eq(assigns()["framed"], true)
+      framed_body = res_body(framed)
+      assert_contains(framed_body, "class=\"app-body frame-body\"")
+      assert_contains(framed_body, "data-song-page=\"#{song._key}\"")
+      assert_contains(framed_body, "id=\"song-data\"")
+      assert_contains(framed_body, "noindex")
+      assert_not(framed_body.contains("app-header"))
+      assert_not(framed_body.contains("class=\"breadcrumb\""))
       news = res_json(get("/app/transcriptions/#{song._key}/news?from=0"))
       assert_eq(news["state"], "queued")
       assert_null(news["midi"])
@@ -376,6 +388,26 @@ describe("Songs written down by the transcriber") do
       assert_contains(imports, "data-song=\"#{song._key}\"")
       assert_contains(imports, "Waiting")
       assert_eq(assigns()["songs"].length, 1)
+    end
+
+    test("the editor offers only the efforts the account may use, and the dialog a sent song opens in") do
+      user = song_user()
+      song_sign_in(user)
+      score = Score.start(user, Score.blank_source("Essai"))
+      page = res_body(get("/app/scores/#{score._key}"))
+      assert_contains(page, "data-audio-engine")
+      assert_contains(page, "name=\"engine\" value=\"fast\" checked")
+      assert_contains(page, "name=\"engine\" value=\"browser\"")
+      assert_not(page.contains("value=\"finest\""))
+      assert_contains(page, "data-song-dialog")
+      assert_contains(page, "data-song-dialog-frame")
+      # Allowed by an admin: careful and finest too.
+      fine = song_user(true)
+      song_sign_in(fine)
+      fine_score = Score.start(fine, Score.blank_source("Essai fin"))
+      fine_page = res_body(get("/app/scores/#{fine_score._key}"))
+      assert_contains(fine_page, "name=\"engine\" value=\"careful\"")
+      assert_contains(fine_page, "name=\"engine\" value=\"finest\"")
     end
 
     test("refused with the reason in words: an effort not allowed, a part not a WAV; nothing written") do

@@ -5,7 +5,9 @@
     come in the JSON blocks below (an inline script's text never changes, its
     hash is in the Content-Security-Policy, #544). %>
 <section class="song-page" data-song-page="<%= transcription._key %>" data-state="<%= transcription.state %>">
-  <p class="breadcrumb"><a href="<%= app_imports_path() %>"><%= t("app.transcriptions.imports") %></a></p>
+  <% unless framed %>
+    <p class="breadcrumb"><a href="<%= app_imports_path() %>"><%= t("app.transcriptions.imports") %></a></p>
+  <% end %>
   <header class="song-head">
     <h1><%= transcription.title %></h1>
     <p class="song-says" data-song-says role="status" aria-live="polite">

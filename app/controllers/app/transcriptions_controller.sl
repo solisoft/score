@@ -26,12 +26,15 @@ class AppTranscriptionsController < AppBaseController
   end
 
   # GET /app/transcriptions/:id — the song's page: its notes written as they come, then its score
+  # GET /app/transcriptions/:id?frame=1 — the same, bare, for the editor's dialog
   def show
     @transcription = @_own_transcription
     @transcription.expire_if_silent
     @editor_words = EditorWords.of(I18n.locale())
     @title = @transcription.title
     @description = SiteText.t("app.transcriptions.page_description")
+    @framed = params["frame"] == "1"
+    render("app/transcriptions/show", {"layout": "frame"}) if @framed
   end
 
   # GET /app/transcriptions/:id/news — JSON: its state and the notes from `from` on, with its MIDI once done

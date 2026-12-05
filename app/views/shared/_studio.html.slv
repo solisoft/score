@@ -1420,4 +1420,15 @@
         </div>
       </form>
     </dialog>
+    <% if locals["app"] %>
+      <%# The song sent to the transcriber (#1259), followed over the score: its page, in a frame. %>
+      <dialog class="song-dialog" data-song-dialog aria-labelledby="song-dialog-title">
+        <div class="song-dialog-head">
+          <h2 id="song-dialog-title" data-song-dialog-title><%= t("app.transcriptions.dialog_title") %></h2>
+          <a class="song-dialog-page" data-song-dialog-page href="<%= app_imports_path() %>" target="_top"><%= t("app.transcriptions.open_page") %></a>
+          <button type="button" class="studio-menu" data-song-dialog-close aria-label="<%= t("app.editor.close") %>">×</button>
+        </div>
+        <iframe class="song-dialog-frame" data-song-dialog-frame title="<%= t("app.transcriptions.dialog_title") %>"></iframe>
+      </dialog>
+    <% end %>
 </div>

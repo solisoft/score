@@ -372,7 +372,8 @@
           if (response.ok) return response.json();
           return response.text().then(function (said) { throw new Error(said || "HTTP " + response.status); });
         })
-        .then(function (made) { window.location.assign(made.url); })
+        // In the editor's dialog (a frame of the same site), the score opens in its window.
+        .then(function (made) { (window.top || window).location.assign(made.url); })
         .catch(function (error) {
           keep.disabled = false;
           keep.textContent = words.keep;

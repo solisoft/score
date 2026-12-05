@@ -1596,6 +1596,8 @@ en:
     transcriptions:
       engine: "Who writes it down"
       list_title: "Songs"
+      dialog_title: "The song being written down"
+      open_page: "Open its page"
       listed_when: "sent {when}"
       state_sending: "Arriving"
       state_queued: "Waiting"

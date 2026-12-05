@@ -16,10 +16,10 @@ class Changelog
           "title": "Audio import: songs written down by our transcriber",
           "text": "Import audio… can now send the song to Score's transcriber, MuScriptor (by Kyutai and "
           + "Mirelo), which runs on a machine of ours: each instrument is written down, the voice heard apart, "
-          + "and the song's page shows the notes coming, instrument by instrument, then the score, its chords "
-          + "named, and drawn on the fretboard over a guitar. Keep it as a score in one click; a notification "
-          + "says when it is ready. The song is erased once written down. Your browser still does it, as before, when "
-          + "you choose In my browser (#1259).",
+          + "and a window over your score shows the notes coming, instrument by instrument, then the score, its "
+          + "chords named, and drawn on the fretboard over a guitar. Keep it as a score in one click; close the "
+          + "window and a notification says when it is ready, the song listed under Imports. The song is erased "
+          + "once written down. Your browser still does it, as before, when you choose In my browser (#1259).",
           "app": true
         },
         {

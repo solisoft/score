@@ -682,8 +682,46 @@ export function install(ctx) {
     }
     setAudioStatus(tr("Sent. Its page shows it being written down…"));
     pendingAudioFile = null;
-    globalThis.location.assign(song.url);
+    audioDialog.close();
+    openSong(song.url);
   }
+
+  // The song being written down (#1259), in a dialog over the score: its page in a
+  // frame, which goes on when closed (a notification says when it is ready).
+  const songDialog = root.querySelector("[data-song-dialog]");
+  const songFrame = songDialog?.querySelector("[data-song-dialog-frame]");
+  function openSong(url) {
+    if (!songDialog || !songFrame) {
+      globalThis.location.assign(url);
+      return;
+    }
+    songDialog.querySelector("[data-song-dialog-page]")?.setAttribute("href", url);
+    songFrame.src = `${url}?frame=1`;
+    songDialog.showModal();
+  }
+  // The frame as tall as its page (same site, so it can be measured): the dialog fits
+  // the song while it is written, and grows when its score comes.
+  let songSizing = null;
+  songFrame?.addEventListener("load", () => {
+    songSizing?.disconnect();
+    songSizing = null;
+    const page = songFrame.contentDocument?.querySelector(".frame-main");
+    if (!page || typeof ResizeObserver !== "function") return;
+    const fit = () => {
+      songFrame.style.height = `${Math.ceil(page.getBoundingClientRect().height)}px`;
+    };
+    songSizing = new ResizeObserver(fit);
+    songSizing.observe(page);
+    fit();
+  });
+  songDialog?.querySelector("[data-song-dialog-close]")?.addEventListener("click", () => songDialog.close());
+  // Closed, the frame lets the song go: no more events heard for it here.
+  songDialog?.addEventListener("close", () => {
+    songSizing?.disconnect();
+    songSizing = null;
+    songFrame?.removeAttribute("style");
+    songFrame?.setAttribute("src", "about:blank");
+  });
 
   audioForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
