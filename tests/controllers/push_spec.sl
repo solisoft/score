@@ -200,7 +200,7 @@ describe("Push notifications") do
 
     test("a person has at most PUSH_DEVICES_MAX devices") do
       user = push_spec_user()
-      (0 .. PUSH_DEVICES_MAX).each do |i|
+      (0 ... PUSH_DEVICES_MAX).each do |i|
         push_spec_device(user, "max-#{user._key}-#{i}")
       end
       assert_eq(PushSubscription.count_of(user), PUSH_DEVICES_MAX)
@@ -303,7 +303,7 @@ describe("Push notifications") do
       push_spec_device(user)
       push_spec_sign_in(user)
       set_header("Accept", "application/json")
-      (0 .. PUSH_TESTS_PER_HOUR).each do |i|
+      (0 ... PUSH_TESTS_PER_HOUR).each do |i|
         assert_eq(res_status(post("/app/push/test", {})), 200)
       end
       refused = post("/app/push/test", {})
@@ -369,7 +369,7 @@ describe("Push notifications") do
     test("a device that keeps failing is let go after WEB_PUSH_FAILURES_MAX tries") do
       user = push_spec_user()
       push_spec_device(user)
-      (1 .. WEB_PUSH_FAILURES_MAX).each do |i|
+      (1 ... WEB_PUSH_FAILURES_MAX).each do |i|
         WebPush.deliver(push_spec_notification(user), push_spec_transport(500, []))
       end
       assert_eq(PushSubscription.count_of(user), 1)
@@ -433,7 +433,7 @@ describe("Push notifications") do
 
     test("someone whose only devices are on another host has none: nothing queued, room to keep one") do
       user = push_spec_user()
-      (0 .. PUSH_DEVICES_MAX).each do |i|
+      (0 ... PUSH_DEVICES_MAX).each do |i|
         push_spec_stray(user, "only-#{i}")
       end
       assert_eq(PushSubscription.count_of(user), 0)

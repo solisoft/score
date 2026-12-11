@@ -465,7 +465,7 @@ describe("Score, its composer and its pages") do
 
   test("pages of SCORE_PAGE_SIZE: the last full page says there is more, the next holds the rest") do
     owner = score_owner()
-    (0 .. SCORE_PAGE_SIZE + 1).each do |i|
+    (0 ... SCORE_PAGE_SIZE + 1).each do |i|
       Score.start(owner, Score.blank_source("Piece #{1000 + i}"))
     end
     first = Score.library_page(owner, "", "title", 1)
@@ -482,7 +482,7 @@ describe("Score, its composer and its pages") do
 
   test("exactly one page: no more") do
     owner = score_owner()
-    (0 .. SCORE_PAGE_SIZE).each do |i|
+    (0 ... SCORE_PAGE_SIZE).each do |i|
       Score.start(owner, Score.blank_source("Etude #{i}"))
     end
     page = Score.library_page(owner, "", "updated", 1)
@@ -532,7 +532,7 @@ describe("Score, its composer and its pages") do
     friend = score_owner()
     kept = Score.start(owner, Score.blank_source("Still here"))
     hang_off(kept)
-    thrown = (0 .. 4).map do |i|
+    thrown = (0 ... 4).map do |i|
       score = Score.start(owner, Score.blank_source("Thrown #{i}"))
       hang_off(score)
       started = ScoreThread.start(score, friend, 0, [0, 0], "", "Here")

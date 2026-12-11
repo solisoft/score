@@ -288,7 +288,7 @@ describe("Deleting an account") do
   test("a library of any size goes whole, read a batch at a time") do
     leaving = erasure_user("Many")
     other = erasure_user("Kept")
-    (0 .. 5).each do |i|
+    (0 ... 5).each do |i|
       Score.start(leaving, Score.blank_source("Mine #{i}"))
     end
     gone = Score.start(leaving, Score.blank_source("Trashed"))

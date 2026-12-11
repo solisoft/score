@@ -192,7 +192,7 @@ class AccountErasure
   static def without_actor(notification, key)
     ids = notification.actor_ids ?? []
     names = notification.actor_names ?? []
-    kept = (0 .. ids.length).filter do |i|
+    kept = (0 ... ids.length).filter do |i|
       ids[i] != key
     end
     return notification.delete if kept.length == 0

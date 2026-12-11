@@ -754,7 +754,7 @@ describe("ScoreRoom, read in a few queries however many are in it (#689)") do
   test("a save's delivery reads the room's people and their shares together, never one by one") do
     owner = room_user()
     score = Score.start(owner, Score.blank_source("Crowded"))
-    writers = (0 .. 4).map do |_|
+    writers = (0 ... 4).map do |_|
       writer = room_user()
       ScoreShare.invite(score, writer.email, "write")
       writer

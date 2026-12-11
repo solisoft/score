@@ -182,7 +182,7 @@ describe("Songs written down by the transcriber") do
       assert_eq(AudioTranscription.title_for("a.b.wav"), "a.b")
       assert_eq(AudioTranscription.title_for("x" * 200).length, AUDIO_TRANSCRIPTION_TITLE_LENGTH)
       assert_eq(AudioTranscription.peaks_of("loud"), [])
-      assert_eq(AudioTranscription.peaks_of((1 .. 701).map(&{ |_|
+      assert_eq(AudioTranscription.peaks_of((1 ... 701).map(&{ |_|
         50
       })).length, AUDIO_TRANSCRIPTION_PEAKS)
     end

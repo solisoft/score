@@ -41,7 +41,7 @@ end
 
 # `count` readings `user` started in the last day.
 def past_readings(user, count)
-  rows = (0 .. count).map do |_|
+  rows = (0 ... count).map do |_|
     {
       "user_id": user._key,
       "state": "done",

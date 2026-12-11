@@ -163,10 +163,10 @@ describe("Account data") do
     test("so many downloads an hour, then refused with the page saying why") do
       user = data_user()
       data_sign_in(user)
-      statuses = (0 .. EXPORTS_PER_WINDOW).map do |_|
+      statuses = (0 ... EXPORTS_PER_WINDOW).map do |_|
         res_status(post("/app/account/export", {}))
       end
-      assert_eq(statuses, (0 .. EXPORTS_PER_WINDOW).map(&{ |_|
+      assert_eq(statuses, (0 ... EXPORTS_PER_WINDOW).map(&{ |_|
         200
       }))
       refused = post("/app/account/export", {})
@@ -231,7 +231,7 @@ describe("Account data") do
     test("so many asked an hour, right or wrong, then refused") do
       user = data_user()
       data_sign_in(user)
-      (0 .. EMAIL_CHANGES_PER_HOUR).each do |_|
+      (0 ... EMAIL_CHANGES_PER_HOUR).each do |_|
         ask_change("x@example.com", "wrong password")
       end
       refused = ask_change("late-#{uuid_v4}@example.com")
@@ -243,7 +243,7 @@ describe("Account data") do
     test("an address sent its hour's account emails already gets no more, and nothing is kept") do
       user = data_user()
       flooded = "flooded-#{uuid_v4}@example.com"
-      (0 .. AUTH_EMAILS_PER_ADDRESS).each do |_|
+      (0 ... AUTH_EMAILS_PER_ADDRESS).each do |_|
         post("/confirmation/resend", {"email": flooded})
       end
       data_sign_in(user)

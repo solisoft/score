@@ -93,7 +93,7 @@ describe("Two-step sign-in") do
       account = step_account(true)
       password_step(account[0])
       last = nil
-      (1 .. 6).each do |_|
+      (1 ... 6).each do |_|
         last = post("/login/code", {"code": "000000"})
       end
       assert_contains(res_body(last), "Too many wrong codes: sign in again")
@@ -155,7 +155,7 @@ describe("Two-step sign-in") do
       password_step(account[0])
       post("/app/account/two-step", {"password": STEP_PASSWORD})
       secret = User.find(account[0]._key).pending_two_step
-      (0 .. TWO_STEP_MAX_WRONG).each do |_|
+      (0 ... TWO_STEP_MAX_WRONG).each do |_|
         assert_eq(res_status(post("/app/account/two-step/confirm", {"code": "000000"})), 422)
       end
       paused = post("/app/account/two-step/confirm", {"code": step_code(secret, 0)})

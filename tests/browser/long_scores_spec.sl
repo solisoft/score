@@ -7,7 +7,7 @@
 # Four staves of eighth notes, `bars` long, quick enough to light many notes a second.
 def long_score(bars)
   bar = "c'8 d' e' f' g' a' b' c'' | "
-  music = (0 .. bars).map do |_|
+  music = (0 ... bars).map do |_|
     bar
   end.join("")
   staff = "\\new Staff { #{music} }"

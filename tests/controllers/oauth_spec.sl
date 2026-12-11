@@ -632,7 +632,7 @@ describe("The OAuth server's hardening (#541)") do
     ["register", "token", "revoke"].each do |endpoint|
       ip = "203.0.113.#{uuid_v4}"
       limit = OauthServer.limiter(endpoint, ip).status()["limit"]
-      (0 .. limit).each do |_|
+      (0 ... limit).each do |_|
         assert_null(OauthServer.throttled(endpoint, ip), endpoint)
       end
       refused = OauthServer.throttled(endpoint, ip)
@@ -684,7 +684,7 @@ describe("The OAuth server's hardening (#541)") do
     client_id = oauth_register()
     code = oauth_code_for(user, client_id)
     codes_before = OauthCode.count
-    statuses = (0 .. OAUTH_TOKEN_CALLS_PER_IP_MINUTE + 1).map do |_|
+    statuses = (0 ... OAUTH_TOKEN_CALLS_PER_IP_MINUTE + 1).map do |_|
       res_status(oauth_json("/oauth/token", {"grant_type": "password"}))
     end
     assert(statuses.includes?(429), "refused past the limit")
@@ -699,7 +699,7 @@ describe("The OAuth server's hardening (#541)") do
     user = oauth_user()
     client_id = oauth_register()
     connection = AccessToken.issue_oauth(user, OauthClient.for_id(client_id))
-    statuses = (0 .. OAUTH_REVOCATIONS_PER_IP_MINUTE + 1).map do |_|
+    statuses = (0 ... OAUTH_REVOCATIONS_PER_IP_MINUTE + 1).map do |_|
       res_status(oauth_json(
         "/oauth/revoke",
         {"token": "score_unknown", "client_id": client_id}

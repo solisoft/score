@@ -88,7 +88,7 @@ describe("Score#save_from_editor") do
   test("keeps the latest SCORE_VERSIONS_KEPT, and lets the oldest go") do
     score = Score.start(history_owner(), Score.blank_source("Partita"))
     oldest = []
-    (0 .. SCORE_VERSIONS_KEPT + 2).each do |i|
+    (0 ... SCORE_VERSIONS_KEPT + 2).each do |i|
       version = aged_version(score, SCORE_VERSIONS_KEPT + 10 - i)
       oldest.push(version._key) if i < 3
     end
@@ -101,7 +101,7 @@ describe("Score#save_from_editor") do
 
   test("lets none go while there are no more than SCORE_VERSIONS_KEPT") do
     score = Score.start(history_owner(), Score.blank_source("Chaconne"))
-    (0 .. SCORE_VERSIONS_KEPT - 1).each do |i|
+    (0 ... SCORE_VERSIONS_KEPT - 1).each do |i|
       aged_version(score, SCORE_VERSIONS_KEPT - i)
     end
     ScoreVersion.keep(score, score.source, "manual")

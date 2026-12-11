@@ -107,7 +107,7 @@ end
 
 # AUTH_MAX_FAILED_ATTEMPTS wrong sign-ins at `user` from `source`.
 def guard_lock(user, source)
-  (0 .. AUTH_MAX_FAILED_ATTEMPTS).each do |_|
+  (0 ... AUTH_MAX_FAILED_ATTEMPTS).each do |_|
     User.find(user._key).register_failed_attempt(source)
   end
 end
@@ -196,7 +196,7 @@ end
 
 # AUTH_ACCOUNT_MAX_FAILURES wrong sign-ins at `user`, each from another /64.
 def guard_lock_account(user)
-  (0 .. AUTH_ACCOUNT_MAX_FAILURES).each do |i|
+  (0 ... AUTH_ACCOUNT_MAX_FAILURES).each do |i|
     User.find(user._key).register_failed_attempt("2001:db8:#{i}::1")
   end
 end
@@ -285,7 +285,7 @@ describe("Account security (#539)") do
     test("a few wrong ones, then refused even when right, and nothing changes") do
       user = guard_user()
       guard_sign_in(user)
-      (0 .. ACCOUNT_PASSWORD_TRIES).each do |i|
+      (0 ... ACCOUNT_PASSWORD_TRIES).each do |i|
         assert_eq(res_status(guard_change_password("wrong #{i}")), 422)
       end
       blocked = guard_change_password(GUARD_PASSWORD)
@@ -311,7 +311,7 @@ describe("Account security (#539)") do
     test("a wrong one on another page counts too") do
       user = guard_user()
       guard_sign_in(user)
-      (0 .. ACCOUNT_PASSWORD_TRIES).each do |i|
+      (0 ... ACCOUNT_PASSWORD_TRIES).each do |i|
         assert_eq(res_status(request("DELETE", "/app/account", {"password": "wrong #{i}"}, {})), 422)
       end
       assert_eq(res_status(guard_change_password(GUARD_PASSWORD)), 429)
@@ -321,7 +321,7 @@ describe("Account security (#539)") do
     test("a right one is not counted, and one wrong fewer than the limit still lets it through") do
       user = guard_user()
       guard_sign_in(user)
-      (0 .. ACCOUNT_PASSWORD_TRIES - 1).each do |i|
+      (0 ... ACCOUNT_PASSWORD_TRIES - 1).each do |i|
         assert_eq(res_status(guard_change_password("wrong #{i}")), 422)
       end
       assert_eq(res_status(guard_change_password(GUARD_PASSWORD)), 302)
@@ -332,7 +332,7 @@ describe("Account security (#539)") do
       user = guard_user()
       other = guard_user()
       guard_sign_in(user)
-      (0 .. ACCOUNT_PASSWORD_TRIES).each do |i|
+      (0 ... ACCOUNT_PASSWORD_TRIES).each do |i|
         guard_change_password("wrong #{i}")
       end
       guard_sign_in(other)
@@ -462,7 +462,7 @@ describe("Account security (#539)") do
 
     test("from this address: the right password refused once it is locked, until the lock runs out") do
       user = guard_user()
-      (0 .. AUTH_MAX_FAILED_ATTEMPTS).each do |i|
+      (0 ... AUTH_MAX_FAILED_ATTEMPTS).each do |i|
         guard_sign_in(user, "wrong #{i}")
       end
       assert_eq(res_status(guard_sign_in(user)), 401)
@@ -516,7 +516,7 @@ describe("Account security (#539)") do
   describe("the lock, counted per network") do
     test("IPv6 addresses of one /64 count as one source, and lock it whole") do
       user = guard_user()
-      (0 .. 101).each do |i|
+      (0 ... 101).each do |i|
         User.find(user._key).register_failed_attempt("2001:db8:1:2::#{i}")
       end
       stored = User.find(user._key)
@@ -561,7 +561,7 @@ describe("Account security (#539)") do
       end
       aged.sign_in_failures = failures
       aged.update
-      (0 .. AUTH_LOCK_SOURCES + 10).each do |i|
+      (0 ... AUTH_LOCK_SOURCES + 10).each do |i|
         User.find(user._key).register_failed_attempt("203.0.113.#{i}")
       end
       stored = User.find(user._key)
@@ -577,7 +577,7 @@ describe("Account security (#539)") do
   describe("the account-wide lock") do
     test("one failure short of it, the account signs in from anywhere") do
       user = guard_user()
-      (0 .. AUTH_ACCOUNT_MAX_FAILURES - 1).each do |i|
+      (0 ... AUTH_ACCOUNT_MAX_FAILURES - 1).each do |i|
         User.find(user._key).register_failed_attempt("2001:db8:#{i}::1")
       end
       assert_not(User.find(user._key).account_locked?)
@@ -753,7 +753,7 @@ describe("Account security (#539)") do
     test("counts a try before the password is checked, and a right one starts the count again") do
       probe = GuardCountingUser.new()
       tries = guard_password_tries(probe)
-      (0 .. ACCOUNT_PASSWORD_TRIES - 1).each do |_|
+      (0 ... ACCOUNT_PASSWORD_TRIES - 1).each do |_|
         RateCount.take(tries, ACCOUNT_PASSWORD_TRIES, ACCOUNT_PASSWORD_WINDOW)
       end
       assert(probe.confirms_password?(GUARD_PASSWORD), "the last try left")
@@ -761,7 +761,7 @@ describe("Account security (#539)") do
       assert_not(probe.password_tries_spent?, "the right one started the count again")
       # A wrong one spends one, and once they are spent even the right one is
       # refused without being checked.
-      (0 .. ACCOUNT_PASSWORD_TRIES).each do |_|
+      (0 ... ACCOUNT_PASSWORD_TRIES).each do |_|
         assert_not(probe.confirms_password?("wrong"))
       end
       probe.spent_at_check = nil
@@ -772,7 +772,7 @@ describe("Account security (#539)") do
     test("an e-mail change spends the same tries") do
       user = guard_user()
       guard_sign_in(user)
-      (0 .. ACCOUNT_PASSWORD_TRIES).each do |i|
+      (0 ... ACCOUNT_PASSWORD_TRIES).each do |i|
         wrong = post(
           "/app/account/email",
           {"email": "moved-#{uuid_v4}@example.com", "password": "wrong #{i}"}

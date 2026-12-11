@@ -61,7 +61,7 @@ def limits_tool(id, name, arguments)
 end
 
 def limits_pings(count)
-  (0 .. count).map do |n|
+  (0 ... count).map do |n|
     {
       "jsonrpc": "2.0",
       "id": n + 1,
@@ -289,10 +289,10 @@ describe("Engraving limits (#540)") do
       score = Score.start(owner, Score.blank_source("Often"))
       limits_sign_in(owner)
       path = "/s/#{score.share_token}/score.pdf"
-      (0 .. ENGRAVINGS_PER_MINUTE["pdf"] + 5).each do |n|
+      (0 ... ENGRAVINGS_PER_MINUTE["pdf"] + 5).each do |n|
         assert_eq(res_status(get(path)), 200, "PDF read back #{n + 1}")
       end
-      (0 .. ENGRAVINGS_PER_MINUTE["pdf"] - 1).each do |n|
+      (0 ... ENGRAVINGS_PER_MINUTE["pdf"] - 1).each do |n|
         limits_renewed(score)
         assert_eq(res_status(get(path)), 200, "PDF made #{n + 2}")
       end
@@ -317,10 +317,10 @@ describe("Engraving limits (#540)") do
       score = Score.start(owner, Score.blank_source("Cards"))
       limits_sign_in(owner)
       path = "/app/scores/#{score._key}/preview.svg"
-      (0 .. ENGRAVINGS_PER_MINUTE["preview"] + 5).each do |n|
+      (0 ... ENGRAVINGS_PER_MINUTE["preview"] + 5).each do |n|
         assert_eq(res_status(get(path)), 200, "preview read back #{n + 1}")
       end
-      (0 .. ENGRAVINGS_PER_MINUTE["preview"] - 1).each do |n|
+      (0 ... ENGRAVINGS_PER_MINUTE["preview"] - 1).each do |n|
         limits_renewed(score)
         assert_eq(res_status(get(path)), 200, "preview made #{n + 2}")
       end
@@ -341,11 +341,11 @@ describe("Engraving limits (#540)") do
       score.make_visible("link")
       limits_sign_in(limits_user())
       path = "/s/#{score.share_token}"
-      (0 .. ENGRAVINGS_PER_MINUTE["page"] + 5).each do |n|
+      (0 ... ENGRAVINGS_PER_MINUTE["page"] + 5).each do |n|
         assert_eq(res_status(get(path)), 200, "page read back #{n + 1}")
       end
       # A picture and its MIDI file made each time.
-      (0 .. ENGRAVINGS_PER_MINUTE["page"] / 2 - 1).each do |n|
+      (0 ... ENGRAVINGS_PER_MINUTE["page"] / 2 - 1).each do |n|
         limits_renewed(score)
         assert_eq(res_status(get(path)), 200, "page made #{n + 2}")
       end
@@ -361,7 +361,7 @@ describe("Engraving limits (#540)") do
       score = Score.start(owner, Score.blank_source("Edited"))
       limits_sign_in(owner)
       path = "/app/scores/#{score._key}"
-      (0 .. ENGRAVINGS_PER_MINUTE["page"] / 2).each do |n|
+      (0 ... ENGRAVINGS_PER_MINUTE["page"] / 2).each do |n|
         limits_renewed(score)
         assert_eq(res_status(get(path)), 200, "editor #{n + 1}")
       end
@@ -376,7 +376,7 @@ describe("Engraving limits (#540)") do
       token = AccessToken.issue(owner, "Spec client")["token"]
       checked = res_json(limits_mcp(token, limits_tool(1, "check_source", {"source": LIMITS_SOURCE})))["result"]
       assert_not(checked["isError"] ?? false)
-      (0 .. ENGRAVINGS_PER_MINUTE["mcp"]).each do |n|
+      (0 ... ENGRAVINGS_PER_MINUTE["mcp"]).each do |n|
         source = LIMITS_SOURCE + "% #{n} #{uuid_v4}\n"
         answer = res_json(limits_mcp(token, limits_tool(n + 2, "check_source", {"source": source})))["result"]
         assert_not(answer["isError"] ?? false, "check #{n + 2}")
@@ -428,7 +428,7 @@ describe("Engraving limits (#540)") do
     test("of more than 20 messages is refused whole, and runs none of them") do
       owner = limits_user()
       token = AccessToken.issue(owner, "Spec client")["token"]
-      batch = (0 .. 21).map do |n|
+      batch = (0 ... 21).map do |n|
         limits_tool(n + 1, "create_score", {"source": LIMITS_SOURCE})
       end
       response = limits_mcp(token, batch)
@@ -440,7 +440,7 @@ describe("Engraving limits (#540)") do
     test("counts each of its messages against the limit: six of 20 spend the minute's 120") do
       owner = limits_user()
       token = AccessToken.issue(owner, "Spec client")["token"]
-      (0 .. 6).each do |n|
+      (0 ... 6).each do |n|
         answered = limits_mcp(token, limits_pings(20))
         assert_eq(res_status(answered), 200, "batch #{n + 1}")
         assert_eq(res_json(answered).length, 20)
@@ -462,11 +462,11 @@ describe("Engraving limits (#540)") do
     test("runs the messages within the limit, and answers the others too many, not run") do
       owner = limits_user()
       token = AccessToken.issue(owner, "Spec client")["token"]
-      (0 .. 5).each do |_|
+      (0 ... 5).each do |_|
         limits_mcp(token, limits_pings(20))
       end
       limits_mcp(token, limits_pings(15))
-      creates = (0 .. 10).map do |n|
+      creates = (0 ... 10).map do |n|
         limits_tool(n + 1, "create_score", {"source": LIMITS_SOURCE})
       end
       creates.push({"jsonrpc": "2.0", "method": "notifications/initialized"})

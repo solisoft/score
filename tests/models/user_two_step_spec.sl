@@ -231,7 +231,7 @@ describe("User two-step sign-in") do
     assert_eq(TwoStepGuard.of(user).wrong, 0, "given back")
     # The last try of the window: counted, and the pause already on when
     # it is checked; the next is not checked at all.
-    (0 .. TWO_STEP_MAX_WRONG).each do |_|
+    (0 ... TWO_STEP_MAX_WRONG).each do |_|
       probe.second_step_counted?("wrong")
     end
     assert_eq(probe.wrong_at_check, TWO_STEP_MAX_WRONG)
@@ -245,7 +245,7 @@ describe("User two-step sign-in") do
     user = two_step_user()
     secret = user.start_two_step
     codes = User.find(user._key).confirm_two_step(app_code(secret, 0))
-    (1 .. TWO_STEP_MAX_WRONG).each do |_|
+    (1 ... TWO_STEP_MAX_WRONG).each do |_|
       assert_not(User.find(user._key).second_step_counted?("000000"))
     end
     assert_not(User.find(user._key).codes_locked?, "one short of the limit")
@@ -266,7 +266,7 @@ describe("User two-step sign-in") do
     user = two_step_user()
     secret = user.start_two_step
     codes = User.find(user._key).confirm_two_step(app_code(secret, 0))
-    (0 .. TWO_STEP_MAX_WRONG).each do |_|
+    (0 ... TWO_STEP_MAX_WRONG).each do |_|
       User.find(user._key).count_wrong_code
     end
     assert(User.find(user._key).codes_locked?)
@@ -284,7 +284,7 @@ describe("User two-step sign-in") do
 
   test("an admin's unlock lifts the code step's pause too") do
     user = two_step_user()
-    (0 .. TWO_STEP_MAX_WRONG).each do |_|
+    (0 ... TWO_STEP_MAX_WRONG).each do |_|
       User.find(user._key).count_wrong_code
     end
     assert(User.find(user._key).codes_locked?)
@@ -316,7 +316,7 @@ describe("User two-step sign-in") do
   test("a setup's codes are counted (#687): wrong ones pause it, and then not even the right one turns it on") do
     user = two_step_user()
     secret = user.start_two_step
-    (0 .. TWO_STEP_MAX_WRONG).each do |_|
+    (0 ... TWO_STEP_MAX_WRONG).each do |_|
       assert_null(User.find(user._key).confirm_two_step("000000"))
     end
     assert(User.find(user._key).codes_locked?)

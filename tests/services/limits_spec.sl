@@ -15,7 +15,7 @@ end
 
 # `count` photo readings of `user`'s, made in the last day.
 def limits_readings(user, count)
-  rows = (0 .. count).map do |_|
+  rows = (0 ... count).map do |_|
     {
       "user_id": user._key,
       "state": "done",
@@ -26,7 +26,7 @@ def limits_readings(user, count)
 end
 
 def limits_suggestions(user, score, count)
-  rows = (0 .. count).map do |_|
+  rows = (0 ... count).map do |_|
     {
       "user_id": user._key,
       "score_id": score._key,
@@ -80,7 +80,7 @@ describe("Limits") do
       user = limits_user()
       score = Score.start(user, Score.blank_source("Tracks"))
       limits_take(score, user, 1, 60000000)
-      (1 .. SCORE_TAKE_TRACKS + 1).each do |track|
+      (1 ... SCORE_TAKE_TRACKS + 1).each do |track|
         assert_null(ScoreTake.limit_refusal(score, user, track, 8000000), "track #{track}")
       end
       refused = ScoreTake.limit_refusal(score, user, SCORE_TAKE_TRACKS + 1, 1000)
@@ -118,7 +118,7 @@ describe("Limits") do
     test("anyone: a sixth person is invited, nothing refused") do
       owner = limits_user()
       score = Score.start(owner, Score.blank_source("Everyone"))
-      (0 .. 6).each do |n|
+      (0 ... 6).each do |n|
         assert_not_null(ScoreShare.invite_by(owner, score, "all#{n}-#{uuid_v4}@example.com", "read")._key)
       end
       assert_eq(ScoreShare.of(score).length, 6)

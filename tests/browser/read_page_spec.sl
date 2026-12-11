@@ -18,7 +18,7 @@ end
 
 # A clarinet's line long enough to scroll, in C major as it sounds.
 def read_clarinet_source
-  bars = (1 .. 161).map do |i|
+  bars = (1 ... 161).map do |i|
     "c'4 d' e' f'"
   end.join(" | ")
   "\\header { title = \"Clarinet line\" }\n\\new Staff \\with { instrumentName = \"Clarinet\" "

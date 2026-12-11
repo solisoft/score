@@ -38,7 +38,7 @@ end
 
 # `user`'s engravings of `kind` this minute spent, as so many made.
 def resource_spend(user, kind)
-  (0 .. ENGRAVINGS_PER_MINUTE[kind]).each do |_|
+  (0 ... ENGRAVINGS_PER_MINUTE[kind]).each do |_|
     RateCount.take("engrave-#{kind}:user:#{user._key}", 1000000, 60)
   end
 end
@@ -129,7 +129,7 @@ describe("What an account may fill and ask for (#684)") do
     test("so many an hour: past them a refused save answers 409, and is not kept") do
       owner = resource_user()
       score = Score.start(owner, RESOURCE_SOURCE)
-      (0 .. SCORE_CONFLICTS_PER_HOUR - 1).each do |n|
+      (0 ... SCORE_CONFLICTS_PER_HOUR - 1).each do |n|
         ScoreVersion.keep(score, resource_fresh("conflict #{n}"), "conflict", owner._key)
       end
       # One of an hour ago does not count.
@@ -169,7 +169,7 @@ describe("What an account may fill and ask for (#684)") do
       owner = resource_user()
       score = Score.start(owner, RESOURCE_SOURCE)
       resource_sign_in(owner)
-      (0 .. ENGRAVINGS_PER_MINUTE["save"] - 1).each do |_|
+      (0 ... ENGRAVINGS_PER_MINUTE["save"] - 1).each do |_|
         RateCount.take("engrave-save:user:#{owner._key}", 1000000, 60)
       end
       saved_source = resource_fresh("last")
@@ -368,7 +368,7 @@ describe("What an account may fill and ask for (#684)") do
   describe("a photo sent to be read") do
     test("the day's count is read before the picture is opened") do
       user = resource_ai_user()
-      rows = (0 .. SCORE_READINGS_OWN_PER_DAY).map do |_|
+      rows = (0 ... SCORE_READINGS_OWN_PER_DAY).map do |_|
         {
           "user_id": user._key,
           "state": "done",
@@ -384,7 +384,7 @@ describe("What an account may fill and ask for (#684)") do
 
     test("so many a minute, a refused one too: past them, 429 and nothing started") do
       user = resource_ai_user()
-      (0 .. SCORE_READINGS_PER_MINUTE).each do |n|
+      (0 ... SCORE_READINGS_PER_MINUTE).each do |n|
         assert_eq(res_status(resource_send_picture(RESOURCE_PNG)), 202, "photo #{n + 1}")
       end
       assert_eq(resource_readings(user), SCORE_READINGS_PER_MINUTE)
@@ -412,7 +412,7 @@ describe("What an account may fill and ask for (#684)") do
 
     test("an MCP client: the day's, then the minute's, before the picture is opened") do
       user = resource_ai_user()
-      rows = (0 .. SCORE_READINGS_OWN_PER_DAY).map do |_|
+      rows = (0 ... SCORE_READINGS_OWN_PER_DAY).map do |_|
         {
           "user_id": user._key,
           "state": "done",
@@ -424,7 +424,7 @@ describe("What an account may fill and ask for (#684)") do
       assert(used["isError"])
       assert_contains(used["content"][0]["text"], "today's photos")
       other = resource_ai_user()
-      (0 .. SCORE_READINGS_PER_MINUTE).each do |_|
+      (0 ... SCORE_READINGS_PER_MINUTE).each do |_|
         RateCount.take("reading-photo:#{other._key}", 1000000, 60)
       end
       held = ScoreMcp.transcribe_image(other, {"image_base64": RESOURCE_PNG})
@@ -444,7 +444,7 @@ end
 
 # `bytes` in little-endian order, `count` of them, for a WebP header.
 def resource_le(value, count)
-  (0 .. count).map do |i|
+  (0 ... count).map do |i|
     value / [1, 256, 65536][i] % 256
   end
 end
@@ -484,7 +484,7 @@ end
 def resource_padded_jpeg(jpeg, count)
   bytes = Base64.decode(jpeg)
   padding = []
-  (0 .. count).each do |_|
+  (0 ... count).each do |_|
     padding = padding + [
       255,
       225,
@@ -575,7 +575,7 @@ describe("RateCount (#684)") do
 end
 
 def resource_zeros(count)
-  (0 .. count).map do |_|
+  (0 ... count).map do |_|
     0
   end
 end

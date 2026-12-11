@@ -34,7 +34,7 @@ end
 # `count` suggestions `user` asked of `score` already, at `at`.
 def past_suggestions(user, score, count, at = nil)
   asked_at = at ?? DateTime.utc.to_unix
-  rows = (0 .. count).map do |_|
+  rows = (0 ... count).map do |_|
     {
       "user_id": user._key,
       "score_id": score._key,

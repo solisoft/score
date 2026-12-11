@@ -154,7 +154,7 @@ describe("ScoreReading") do
 
   test("leaves none once the day's are used, and counts only the last 24 hours") do
     user = reader_user()
-    rows = (0 .. SCORE_READINGS_OWN_PER_DAY).map do |_|
+    rows = (0 ... SCORE_READINGS_OWN_PER_DAY).map do |_|
       {
         "user_id": user._key,
         "state": "done",

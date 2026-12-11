@@ -6,7 +6,7 @@
 def zip_spec_number(bytes, at, count)
   value = 0
   scale = 1
-  (0 .. count).each do |i|
+  (0 ... count).each do |i|
     value = value + bytes[at + i] * scale
     scale = scale * 256
   end
@@ -26,7 +26,7 @@ def zip_spec_read(bytes)
   count = zip_spec_number(bytes, end_at + 10, 2)
   at = zip_spec_number(bytes, end_at + 16, 4)
   files = []
-  (0 .. count).each do |_|
+  (0 ... count).each do |_|
     assert_eq(bytes.slice(at, at + 4), [
       80,
       75,
@@ -122,7 +122,7 @@ describe("ZipArchive") do
     end
 
     test("refuses more files than a plain zip holds, before writing any") do
-      too_many = (0 .. ZIP_MAX_ENTRIES + 1).map do |i|
+      too_many = (0 ... ZIP_MAX_ENTRIES + 1).map do |i|
         {"name": "f", "text": ""}
       end
       assert_raises("at most 65535 files") do

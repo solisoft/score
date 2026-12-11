@@ -54,7 +54,7 @@ end
 # `count` wrong codes at the code step, three per fresh sign-in: never the
 # five that would end one, so only the account can be counting them all.
 def held_wrong_codes(user, count)
-  (0 .. count).each do |i|
+  (0 ... count).each do |i|
     held_password_step(user) if i % 3 == 0
     post("/login/code", {"code": "000000"})
   end
@@ -250,7 +250,7 @@ describe("Two-step sign-in, held") do
       assert_eq(res_location(held_password_step(user)), "/login/code")
       # Wrong passwords from this network (every spec request is 127.0.0.1's)
       # lock it while the code page is open.
-      (0 .. AUTH_MAX_FAILED_ATTEMPTS).each do |_|
+      (0 ... AUTH_MAX_FAILED_ATTEMPTS).each do |_|
         User.find(user._key).register_failed_attempt("127.0.0.1")
       end
       before = User.find(user._key).totp_last_step
@@ -266,7 +266,7 @@ describe("Two-step sign-in, held") do
       account = held_account(true)
       user = account[0]
       held_password_step(user)
-      (0 .. AUTH_MAX_FAILED_ATTEMPTS).each do |_|
+      (0 ... AUTH_MAX_FAILED_ATTEMPTS).each do |_|
         User.find(user._key).register_failed_attempt("203.0.113.9")
       end
       assert(User.find(user._key).locked_for?("203.0.113.9"))
@@ -304,7 +304,7 @@ describe("Two-step sign-in, held") do
       account = held_account(true)
       user = account[0]
       held_sign_in(account)
-      (0 .. ACCOUNT_PASSWORD_TRIES).each do |_|
+      (0 ... ACCOUNT_PASSWORD_TRIES).each do |_|
         assert_eq(res_status(held_stop(HELD_PASSWORD, "000000")), 422)
       end
       assert_eq(held_wrong_count(user), ACCOUNT_PASSWORD_TRIES)
@@ -344,7 +344,7 @@ describe("Two-step sign-in, held") do
       account = held_account(true)
       user = account[0]
       held_sign_in(account)
-      (0 .. ACCOUNT_PASSWORD_TRIES).each do |_|
+      (0 ... ACCOUNT_PASSWORD_TRIES).each do |_|
         wrong = post(
           "/app/account/email",
           {
@@ -368,7 +368,7 @@ describe("Two-step sign-in, held") do
       account = held_account(true)
       user = account[0]
       held_sign_in(account)
-      (0 .. ACCOUNT_PASSWORD_TRIES).each do |_|
+      (0 ... ACCOUNT_PASSWORD_TRIES).each do |_|
         wrong = request("DELETE", "/app/account", {
           "password": HELD_PASSWORD,
           "code": "000000"
@@ -405,7 +405,7 @@ describe("Two-step sign-in, held") do
     test("spends the page's password tries: once they are gone, the right one is not checked") do
       account = held_account(false)
       held_sign_in(account)
-      (0 .. ACCOUNT_PASSWORD_TRIES).each do |i|
+      (0 ... ACCOUNT_PASSWORD_TRIES).each do |i|
         assert_eq(res_status(post("/app/account/two-step", {"password": "wrong #{i}"})), 422)
       end
       spent = post("/app/account/two-step", {"password": HELD_PASSWORD})

@@ -581,7 +581,7 @@ describe("Sharing") do
       score = Score.start(owner, Score.blank_source("Chorus"))
       assert_eq(SCORE_INVITATIONS_PER_DAY, 50)
       now = DateTime.utc.to_unix
-      sent = (0 .. SCORE_INVITATIONS_PER_DAY - 1).map do |_|
+      sent = (0 ... SCORE_INVITATIONS_PER_DAY - 1).map do |_|
         now - 60
       end
       # One sent more than a day ago no longer counts.
@@ -638,7 +638,7 @@ describe("Sharing") do
       owner = share_user()
       score = Score.start(owner, Score.blank_source("Spam chorus"))
       now = DateTime.utc.to_unix
-      owner.invitations_sent = (0 .. SCORE_INVITATIONS_NEW_ACCOUNT_PER_DAY - 1).map do |_|
+      owner.invitations_sent = (0 ... SCORE_INVITATIONS_NEW_ACCOUNT_PER_DAY - 1).map do |_|
         now - 60
       end
       owner.update()

@@ -170,7 +170,7 @@ describe("SectionsController and AppSectionsController") do
 
     test("twenty sections a day, no more") do
       author = lib_user()
-      (0 .. 20).each do |n|
+      (0 ... 20).each do |n|
         lib_section(author, "Groove #{n}")
       end
       lib_sign_in(author)
@@ -521,7 +521,7 @@ describe("SectionsController and AppSectionsController") do
 
     test("the reports page reads what is reported together, not once a report (#689)") do
       reporter = lib_user()
-      reported = (0 .. 4).map do |i|
+      reported = (0 ... 4).map do |i|
         section = lib_section(lib_user())
         comment = SectionComment.write(section, lib_user(), "Words #{i}")["comment"]
         SectionReport.file(section, nil, reporter, "Not music #{i}")

@@ -34,7 +34,7 @@ end
 # Every file under `folder` in all of `parts`, by name.
 def export_folder_files(user, parts, folder)
   found = {}
-  (1 .. parts.length + 1).each do |number|
+  (1 ... parts.length + 1).each do |number|
     AccountExport.files(user, parts, number, 1792700073).each do |file|
       found[file["name"]] = file["text"] if file["name"].starts_with?("#{folder}/")
     end
@@ -47,7 +47,7 @@ end
 def export_every_file(user, limit)
   parts = AccountExport.parts(user, limit)
   found = []
-  (1 .. parts.length + 1).each do |number|
+  (1 ... parts.length + 1).each do |number|
     AccountExport.files(user, parts, number, 1792700073).each do |file|
       found.push({
         "name": file["name"],
@@ -70,7 +70,7 @@ end
 
 # `count` versions of `score`, saved a second apart from `since`.
 def export_versions(score, user, count, since)
-  (0 .. count).map do |i|
+  (0 ... count).map do |i|
     version = ScoreVersion.keep(score, "{ e'#{i + 1} " + "e'4 " * 20 + "}", "auto", user._key)
     version.created_at = since + i
     version.update()
@@ -358,7 +358,7 @@ describe("AccountExport") do
     test("is split across parts, each within the limit, and every version is still exported") do
       user = export_user("many")
       score = Score.start(user, Score.blank_source("Many"))
-      sources = (0 .. 7).map do |i|
+      sources = (0 ... 7).map do |i|
         "\\header { title = \"Many\" }\n{ c'#{i + 1} " + "c'4 " * 20 + "}"
       end
       size_of = {}

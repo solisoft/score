@@ -74,7 +74,7 @@ describe("POST /csp-report") do
 
   # Last: the spec's address has spent its reports for the minute.
   test("an address that reports too often is answered 429") do
-    statuses = (0 .. CSP_REPORTS_PER_IP + 1).map do |_|
+    statuses = (0 ... CSP_REPORTS_PER_IP + 1).map do |_|
       res_status(csp_report_post("application/csp-report", csp_report_legacy()))
     end
     assert_eq(statuses[statuses.length - 1], 429)
@@ -87,7 +87,7 @@ end
 describe("ContentPolicy.report_allowed?") do
   test("so many reports a minute from one address, then none; another address is not held back") do
     ip = "192.0.2.#{uuid_v4}"
-    (0 .. CSP_REPORTS_PER_IP).each do |_|
+    (0 ... CSP_REPORTS_PER_IP).each do |_|
       assert(ContentPolicy.report_allowed?(ip))
     end
     assert_not(ContentPolicy.report_allowed?(ip))

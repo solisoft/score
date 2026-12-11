@@ -67,7 +67,7 @@ describe("ScoreThread, following the bars") do
     assert_null(mover_moves(good.merge({"lanes": [0, -2]})))
     assert_null(mover_moves(good.merge({"lanes": [64]})))
     assert_null(mover_moves(good.merge({"lanes": "0"})))
-    assert_null(mover_moves(good.merge({"lanes": (0 .. 65).map(&{ |k|
+    assert_null(mover_moves(good.merge({"lanes": (0 ... 65).map(&{ |k|
       0
     })})), "64 lanes at most")
   end

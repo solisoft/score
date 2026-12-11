@@ -114,7 +114,7 @@ class ScoreAssistant
 
     text = answer["text"].to_s
     pieces = text.split("```")
-    fenced = (0 .. pieces.length).filter do |i|
+    fenced = (0 ... pieces.length).filter do |i|
       i % 2 == 1 && (pieces[i].starts_with?("lilypond") || pieces[i].starts_with?("ly\n"))
     end
     return {"error": "The AI answered without a score. Try again, or ask differently."} if fenced.length == 0
@@ -134,14 +134,14 @@ class ScoreAssistant
   # ```lilypond line, up to a closing fence if one came; "" before any.
   static def draft_of(text)
     lines = text.to_s.split("\n")
-    opened = (0 .. lines.length).filter do |i|
+    opened = (0 ... lines.length).filter do |i|
       line = lines[i].trim
       line.starts_with?("```lilypond") || line == "```ly"
     end
     return "" if opened.length == 0
 
     body = lines.slice(opened[opened.length - 1] + 1, lines.length)
-    closing = (0 .. body.length).filter do |i|
+    closing = (0 ... body.length).filter do |i|
       body[i].trim.starts_with?("```")
     end
     body = body.slice(0, closing[0]) if closing.length > 0

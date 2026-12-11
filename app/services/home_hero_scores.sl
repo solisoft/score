@@ -92,7 +92,7 @@ class HomeHeroScores
       HOME_HERO_PREVIEW_MAX_HEIGHT,
       kept
     )
-    (0 .. scores.length).map { |i| scores[i].merge({"svg": engraved[i]["svg"]}) }
+    (0 ... scores.length).map { |i| scores[i].merge({"svg": engraved[i]["svg"]}) }
   end
 
   # Complete engraving and MIDI for the fullscreen viewer.

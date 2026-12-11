@@ -112,7 +112,7 @@ describe("Engraving") do
     test("past so many kept, the oldest go as a new one comes in") do
       kept = Engraving.count + 2
       oldest = engraving_made(5000)
-      newer = (0 .. 2).map do |i|
+      newer = (0 ... 2).map do |i|
         engraving_made(100 + i)
       end
       Engraving.bound(6, kept, ENGRAVINGS_BYTES_KEPT)
@@ -160,10 +160,10 @@ describe("Engraving") do
 
     test("keeps no more than the newest it is given") do
       kept = Engraving.count + 3
-      newest = (0 .. 3).map do |i|
+      newest = (0 ... 3).map do |i|
         engraving_made(i)
       end
-      oldest = (0 .. 3).map do |i|
+      oldest = (0 ... 3).map do |i|
         engraving_made(1000 + i * 10)
       end
       Engraving.expire(kept)
@@ -202,7 +202,7 @@ describe("Engraving") do
       sources = ["\\header { title = \"All #{uuid_v4}\" }\n{ c'4 d' e' f' }", "{ g'2 a'2 }", "{ c'4 d' }"]
       together = ScoreSvg.engrave_all(sources, 560, 5.2, 440)
       assert_eq(together.length, 3)
-      (0 .. 3).each do |i|
+      (0 ... 3).each do |i|
         assert_eq(together[i]["svg"], ScoreSvg.engrave(sources[i], 560, 5.2, 440, {})["svg"])
       end
       named = {"one": sources[0], "two": sources[1]}

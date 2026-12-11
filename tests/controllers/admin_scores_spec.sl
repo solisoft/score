@@ -116,7 +116,7 @@ describe("A customer's scores, for an admin") do
       admin = admin_626_user("admin")
       customer = admin_626_user()
       empty = admin_626_user()
-      (0 .. 51).each do |i|
+      (0 ... 51).each do |i|
         admin_626_score(customer, "Piece #{i}")
       end
       admin_626_sign_in(admin)

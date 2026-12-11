@@ -74,7 +74,7 @@ class ScoreSvg
   static def engrave_all(sources, width, staff_space, max_height, kept = nil)
     digests = ScoreSvg.digests_all(sources, width, staff_space, max_height)
     kept ||= Engraving.recall_many(digests)
-    (0 .. sources.length).map do |i|
+    (0 ... sources.length).map do |i|
       ScoreSvg.engrave_kept(sources[i], width, staff_space, max_height, {}, kept[digests[i]])
     end
   end
@@ -291,7 +291,7 @@ class ScoreSvg
     played = names.map { |name| ScoreSvg.file_digest("midi", 100, sources[name]) }
     kept ||= Engraving.recall_many(drawn + played)
     by_name = {}
-    (0 .. names.length).each do |i|
+    (0 ... names.length).each do |i|
       src = sources[names[i]]
       engraved = ScoreSvg.engrave_kept(src, width, staff_space, 0, {}, kept[drawn[i]])
       midi = engraved["error"].nil? ? ScoreSvg.midi_kept(src, 100, kept[played[i]]) : {"file": nil}
@@ -480,7 +480,7 @@ class ScoreSvg
 
       pairs = cmd == 3 ? 3 : (cmd == 2 ? 2 : 1)
       coords = []
-      (0 .. pairs).each do |pair|
+      (0 ... pairs).each do |pair|
         x = shape[i + 1 + pair * 2]
         y = shape[i + 2 + pair * 2]
         right = x if x > right

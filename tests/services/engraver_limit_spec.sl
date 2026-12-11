@@ -309,7 +309,7 @@ describe("ScoreSvg and the engraver's limits (#540)") do
 
   test("holds a sender to so many files a minute: an address signed out, an account signed in") do
     ip = "198.51.100.#{uuid_v4}"
-    (0 .. ENGRAVINGS_PER_MINUTE["pdf"]).each do |n|
+    (0 ... ENGRAVINGS_PER_MINUTE["pdf"]).each do |n|
       assert(ScoreSvg.engraving_allowed?("pdf", nil, ip), "pdf #{n}")
     end
     assert_not(ScoreSvg.engraving_allowed?("pdf", nil, ip))
@@ -323,10 +323,10 @@ describe("ScoreSvg and the engraver's limits (#540)") do
     sender = ScoreSvg.sender("preview", nil, "198.51.100.#{uuid_v4}")
     kept = "{ c'4 d' e' f' }\n% #{uuid_v4}"
     assert_not_null(ScoreSvg.engrave(kept, 560, 5.5, 230, {}, sender)["svg"])
-    (0 .. ENGRAVINGS_PER_MINUTE["preview"] + 5).each do |n|
+    (0 ... ENGRAVINGS_PER_MINUTE["preview"] + 5).each do |n|
       assert_not_null(ScoreSvg.engrave(kept, 560, 5.5, 230, {}, sender)["svg"], "read back #{n}")
     end
-    (0 .. ENGRAVINGS_PER_MINUTE["preview"] - 1).each do |n|
+    (0 ... ENGRAVINGS_PER_MINUTE["preview"] - 1).each do |n|
       made = ScoreSvg.engrave("{ c'4 d' e' f' }\n% #{n} #{uuid_v4}", 560, 5.5, 230, {}, sender)
       assert_not_null(made["svg"], "made #{n}")
     end
@@ -342,7 +342,7 @@ describe("ScoreSvg and the engraver's limits (#540)") do
   test("a figure, a PDF, a MIDI file and a check past the sender's minute are held back") do
     ip = "198.51.100.#{uuid_v4}"
     page = ScoreSvg.sender("page", nil, ip)
-    (0 .. ENGRAVINGS_PER_MINUTE["page"] / 2).each do |n|
+    (0 ... ENGRAVINGS_PER_MINUTE["page"] / 2).each do |n|
       figure = ScoreSvg.figure("{ c'4 d' }\n% #{n} #{uuid_v4}", 1040, 7, page)
       assert_not(figure["throttled"], "figure #{n}")
       assert_not_null(figure["midi"])
@@ -352,18 +352,18 @@ describe("ScoreSvg and the engraver's limits (#540)") do
     assert_null(held["svg"])
     assert_null(held["midi"])
     pdf = ScoreSvg.sender("pdf", nil, ip)
-    (0 .. ENGRAVINGS_PER_MINUTE["pdf"]).each do |n|
+    (0 ... ENGRAVINGS_PER_MINUTE["pdf"]).each do |n|
       ScoreSvg.pdf("{ c'4 }\n% #{n} #{uuid_v4}", "T", pdf)
     end
     assert(ScoreSvg.pdf("{ c'4 }\n% #{uuid_v4}", "T", pdf)["throttled"])
     midi = ScoreSvg.sender("midi", nil, ip)
-    (0 .. ENGRAVINGS_PER_MINUTE["midi"]).each do |n|
+    (0 ... ENGRAVINGS_PER_MINUTE["midi"]).each do |n|
       ScoreSvg.midi("{ c'4 }\n% #{n} #{uuid_v4}", 100, midi)
     end
     assert(ScoreSvg.midi("{ c'4 }\n% #{uuid_v4}", 100, midi)["throttled"])
     user = el_user()
     mcp = ScoreSvg.sender("mcp", user, nil)
-    (0 .. ENGRAVINGS_PER_MINUTE["mcp"]).each do |n|
+    (0 ... ENGRAVINGS_PER_MINUTE["mcp"]).each do |n|
       assert_null(ScoreSvg.check("{ c'4 }\n% #{n} #{uuid_v4}", mcp)["error"], "check #{n}")
     end
     assert(ScoreSvg.check("{ c'4 }\n% #{uuid_v4}", mcp)["throttled"])
@@ -391,7 +391,7 @@ describe("ScoreSvg and the engraver's limits (#540)") do
     assert_eq(answer["headers"]["Retry-After"], "60")
     assert_eq(answer["body"], SiteText.t("security_540.too_many_engravings"))
     sender = ScoreSvg.sender("preview", nil, "198.51.100.#{uuid_v4}")
-    (0 .. ENGRAVINGS_PER_MINUTE["preview"]).each do |n|
+    (0 ... ENGRAVINGS_PER_MINUTE["preview"]).each do |n|
       ScoreSvg.preview_answer("{ c'4 }\n% #{n} #{uuid_v4}", sender, "public, max-age=3600")
     end
     picture = ScoreSvg.preview_answer("{ c'4 }\n% #{uuid_v4}", sender, "public, max-age=3600")

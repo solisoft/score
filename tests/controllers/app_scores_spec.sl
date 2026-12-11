@@ -24,7 +24,7 @@ end
 def shared_save_queries(people)
   owner = library_user()
   score = Score.start(owner, Score.blank_source("Shared #{people}"))
-  (0 .. people).each do |_|
+  (0 ... people).each do |_|
     ScoreShare.invite(score, library_user().email, "write")
   end
   library_sign_in(owner)
@@ -82,7 +82,7 @@ describe("AppScoresController") do
 
     test("offers the signed-in person to start, and their six latest scores") do
       owner = library_user()
-      (0 .. 8).each do |i|
+      (0 ... 8).each do |i|
         Score.start(owner, Score.blank_source("Piece #{i}"))
       end
       Score.start(owner, Score.blank_source("Thrown away")).move_to_trash
@@ -152,13 +152,13 @@ describe("AppScoresController") do
   test("reads a library of many scores, shares and a trash in a few queries, however many there are") do
     owner = library_user()
     sharer = library_user()
-    (0 .. 12).each do |i|
+    (0 ... 12).each do |i|
       Score.start(owner, Score.blank_source("Own #{i}"))
     end
-    (0 .. 3).each do |i|
+    (0 ... 3).each do |i|
       Score.start(owner, Score.blank_source("Thrown #{i}")).move_to_trash
     end
-    shared = (0 .. 5).map do |i|
+    shared = (0 ... 5).map do |i|
       Score.start(sharer, Score.blank_source("Lent #{i}"))
     end
     shared.each do |score|
@@ -684,7 +684,7 @@ describe("AppScoresController") do
       owner = library_user()
       other = library_user()
       kept = Score.start(owner, Score.blank_source("Kept"))
-      thrown = (0 .. 2).map do |i|
+      thrown = (0 ... 2).map do |i|
         Score.start(owner, Score.blank_source("Thrown #{i}"))
       end
       thrown.each do |score|
@@ -718,7 +718,7 @@ describe("AppScoresController") do
   describe("pages of the library") do
     test("60 a page, a next page for the rest, and a page past the end says so") do
       owner = library_user()
-      (0 .. SCORE_PAGE_SIZE + 2).each do |i|
+      (0 ... SCORE_PAGE_SIZE + 2).each do |i|
         Score.start(owner, Score.blank_source("Piece #{1000 + i}"))
       end
       library_sign_in(owner)
@@ -729,7 +729,7 @@ describe("AppScoresController") do
       assert_contains(res_body(first), "href=\"/app/scores?q=&amp;sort=title&amp;page=2\"")
       assert_not(res_body(first).contains("rel=\"prev\""))
       second = get("/app/scores?sort=title&page=2")
-      # 62 scores: (0 .. 62) stops before 62.
+      # 62 scores: (0 ... 62) stops before 62.
       assert_eq(assigns()["scores"].map(&:title), ["Piece 1060", "Piece 1061"])
       assert_not(assigns()["more"])
       assert_contains(res_body(second), "href=\"/app/scores?q=&amp;sort=title&amp;page=1\"")

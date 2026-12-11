@@ -83,7 +83,7 @@ describe("Passkey") do
 
     test("refuses past PASSKEYS_PER_ACCOUNT, and checks nothing then") do
       user = passkey_spec_user()
-      (0 .. PASSKEYS_PER_ACCOUNT).each do |i|
+      (0 ... PASSKEYS_PER_ACCOUNT).each do |i|
         Passkey.create({
           "user_id": user._key,
           "credential_id": "filler-#{i}",

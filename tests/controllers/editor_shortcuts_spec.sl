@@ -67,7 +67,7 @@ describe("The editor's keys of one's own") do
       assert(res_json(response)["error"].length > 0)
     end
     many = {}
-    (0 .. EDITOR_SHORTCUTS_MAX + 1).each do |i|
+    (0 ... EDITOR_SHORTCUTS_MAX + 1).each do |i|
       many["act-#{"a" * (i % 20 + 1)}#{i}".replace("0", "z").replace("1", "o")] = "F2"
     end
     assert_eq(res_status(put("/app/account/shortcuts", {"shortcuts": many})), 422)

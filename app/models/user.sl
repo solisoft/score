@@ -694,7 +694,7 @@ class User < Model
     tail = []
     tail = halves[1].split(":") if halves.length > 1 && halves[1].present?
     filler = []
-    (0 .. 8 - head.length - tail.length).each do |_|
+    (0 ... 8 - head.length - tail.length).each do |_|
       filler.push("0")
     end
     prefix = (head + filler + tail).slice(0, 4).map do |group|
@@ -1078,7 +1078,7 @@ class User < Model
 
     TwoStepGuard.clear_wrong(this)
 
-    codes = (1 .. TOTP_BACKUP_COUNT + 1).map do |_|
+    codes = (1 ... TOTP_BACKUP_COUNT + 1).map do |_|
       User.backup_code()
     end
     this.totp_secret = this.totp_pending

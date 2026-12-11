@@ -237,7 +237,7 @@ describe("Passkeys") do
       )
       assert_eq(res_status(refused), 422)
       assert_eq(res_json(refused)["error"], "The passkey could not be checked: try again.")
-      (0 .. PASSKEYS_PER_ACCOUNT).each do |i|
+      (0 ... PASSKEYS_PER_ACCOUNT).each do |i|
         Passkey.create({
           "user_id": user._key,
           "credential_id": "pk-filler-#{i}",

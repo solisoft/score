@@ -77,7 +77,7 @@ class HomeFeatures
         "id": feature["id"],
         "eyebrow": SiteText.t("#{words}.eyebrow"),
         "title": SiteText.t("#{words}.title"),
-        "lines": (1 .. (feature["lines"] + 1)).map do |n|
+        "lines": (1 ... (feature["lines"] + 1)).map do |n|
           SiteText.t("#{words}.l#{n}")
         end,
         "image": feature["image"],

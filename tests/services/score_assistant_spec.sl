@@ -183,7 +183,7 @@ describe("ScoreSuggestion") do
 
   test("none left once the day's are used, counted per person") do
     other = assistant_user()
-    rows = (0 .. SCORE_SUGGESTIONS_OWN_PER_DAY).map do |_|
+    rows = (0 ... SCORE_SUGGESTIONS_OWN_PER_DAY).map do |_|
       {
         "user_id": other._key,
         "score_id": "s",
@@ -200,7 +200,7 @@ describe("ScoreSuggestion") do
   test("one written for the last slot after the check, by another request: this one is taken back") do
     user = assistant_user()
     score = Score.start(user, MELODY)
-    rows = (0 .. SCORE_SUGGESTIONS_OWN_PER_DAY - 1).map do |_|
+    rows = (0 ... SCORE_SUGGESTIONS_OWN_PER_DAY - 1).map do |_|
       {
         "user_id": user._key,
         "score_id": score._key,

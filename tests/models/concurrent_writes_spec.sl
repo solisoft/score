@@ -162,7 +162,7 @@ describe("Invitations sent at once") do
     score = race_score(owner)
     most = ScoreShare.invitations_per_day(owner)
     now = DateTime.utc.to_unix
-    owner.invitations_sent = (0 .. most - 1).map do |i|
+    owner.invitations_sent = (0 ... most - 1).map do |i|
       now - i - 1
     end
     owner.save_changes
@@ -193,7 +193,7 @@ end
 describe("Passwords asked by a signed-in page") do
   test("their tries are counted in the database, where every worker reads them") do
     user = race_user()
-    (0 .. ACCOUNT_PASSWORD_TRIES).each do |_|
+    (0 ... ACCOUNT_PASSWORD_TRIES).each do |_|
       assert_not(user.confirms_password?("wrong"))
     end
     name = "password-check:#{user._key}:#{user.password_round.to_s.to_i}"

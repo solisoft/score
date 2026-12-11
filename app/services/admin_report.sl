@@ -57,7 +57,7 @@ class AdminReport
   # `stamps` (unix seconds) counted by week, the ADMIN_WEEKS before `now`.
   static def weeks(stamps, now)
     first = now - ADMIN_WEEKS * 7 * ADMIN_DAY
-    (0 .. ADMIN_WEEKS).map do |week|
+    (0 ... ADMIN_WEEKS).map do |week|
       week_start = first + week * 7 * ADMIN_DAY
       week_end = week_start + 7 * ADMIN_DAY
       {"from": week_start, "count": stamps.filter do |stamp|

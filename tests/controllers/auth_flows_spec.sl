@@ -31,7 +31,7 @@ end
 # `times` account emails asked for `email`, a confirmation and a reset in
 # turn: the answers' statuses.
 def flow_ask_emails(email, times)
-  (0 .. times).map do |i|
+  (0 ... times).map do |i|
     path = i % 2 == 0 ? "/confirmation/resend" : "/password/reset"
     res_status(post(path, {"email": email}))
   end
@@ -200,10 +200,10 @@ describe("Account flows") do
       user = flow_user(false)
       nobody = "nobody-#{uuid_v4}@example.com"
       # Resends and resets share one count per address.
-      assert_eq(flow_ask_emails(user.email, AUTH_EMAILS_PER_ADDRESS), (0 .. AUTH_EMAILS_PER_ADDRESS).map(&{ |_|
+      assert_eq(flow_ask_emails(user.email, AUTH_EMAILS_PER_ADDRESS), (0 ... AUTH_EMAILS_PER_ADDRESS).map(&{ |_|
         200
       }))
-      assert_eq(flow_ask_emails(nobody, AUTH_EMAILS_PER_ADDRESS), (0 .. AUTH_EMAILS_PER_ADDRESS).map(&{ |_|
+      assert_eq(flow_ask_emails(nobody, AUTH_EMAILS_PER_ADDRESS), (0 ... AUTH_EMAILS_PER_ADDRESS).map(&{ |_|
         200
       }))
       flow_mail_jobs_settle(user.email)
@@ -228,7 +228,7 @@ describe("Account flows") do
 
     test("from one source address: so many, whatever the addresses") do
       ip = "203.0.113.#{uuid_v4}"
-      (0 .. AUTH_EMAILS_PER_IP).each do |i|
+      (0 ... AUTH_EMAILS_PER_IP).each do |i|
         assert(User.account_email_allowed?("someone-#{i}-#{uuid_v4}@example.com", ip))
       end
       assert_not(User.account_email_allowed?("fresh-#{uuid_v4}@example.com", ip))
@@ -238,10 +238,10 @@ describe("Account flows") do
     test("a refusal on one count does not spend the other") do
       address = "spent-#{uuid_v4}@example.com"
       ip = "192.0.2.#{uuid_v4}"
-      (0 .. AUTH_EMAILS_PER_ADDRESS).each do |_|
+      (0 ... AUTH_EMAILS_PER_ADDRESS).each do |_|
         assert(User.account_email_allowed?(address, ip))
       end
-      (0 .. 3).each do |_|
+      (0 ... 3).each do |_|
         assert_not(User.account_email_allowed?(address, ip))
       end
       left = RateLimiter("account-email-ip:#{ip}", AUTH_EMAILS_PER_IP, AUTH_EMAILS_WINDOW_SECONDS).status()["remaining"]
@@ -252,7 +252,7 @@ describe("Account flows") do
   describe("a locked account") do
     test("ten wrong passwords lock it from that address: then even the right one is refused there") do
       user = flow_user()
-      (0 .. AUTH_MAX_FAILED_ATTEMPTS).each do |i|
+      (0 ... AUTH_MAX_FAILED_ATTEMPTS).each do |i|
         post(
           "/login",
           {"email": user.email, "password": "wrong #{i}"}
