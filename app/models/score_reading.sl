@@ -34,6 +34,7 @@ const SCORE_READING_ERROR_KEYS = [
 ]
 
 class ScoreReading < Model
+  include ScoreAiProgress
   validates("user_id", {"presence": true})
   validates("state", {"inclusion": [
     "reading",
@@ -222,27 +223,14 @@ class ScoreReading < Model
     true
   end
 
-  # What the AI answered, or why there is no answer: asked again here, as
-  # the key may have gone since the reading was queued.
-  def _outcome
-    user = User.find(@user_id)
-    settings = AiClient.settings_for(user)
-    return {"error": AiClient.refusal_text(AiClient.refusal(user))} if settings.nil?
-
-    reading = this
-    ScoreReader.read(@picture.to_s, settings, fn(phase, text, thought) {
-      reading.progressed(phase, text, thought)
-    })
+  def _ask_ai(settings, progress)
+    ScoreReader.read(@picture.to_s, settings, progress)
   end
 
   # The reading's news as the answer comes (#435): kept, for whoever asks
   # after it, and told at once to the pages following it (`events`).
   def progressed(phase, text, thought = 0)
-    @phase = phase
-    @draft = text
-    @thought = thought
-    @progressed_at = DateTime.utc.to_unix
-    @save
+    @_keep_progress(phase, text, thought)
     sse_broadcast(ScoreReading.topic(@_key), JSON.stringify(@news), "progress")
   end
 

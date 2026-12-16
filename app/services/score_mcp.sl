@@ -325,9 +325,9 @@ class ScoreMcp
   end
 
   # A score's address in the editor.
-  static def address(score)
+  static def address(score_id)
     base = auth_base_url()
-    base + "/app/scores/" + score._key
+    base + "/app/scores/" + score_id
   end
 
   # Whether the engraver reads `source`, for `user` (ScoreSvg.check):
@@ -348,7 +348,7 @@ class ScoreMcp
         "title": score.title,
         "composer": score.composer.to_s,
         "updated_at": score.updated_at,
-        "url": ScoreMcp.address(score)
+        "url": ScoreMcp.address(score._key)
       }
     end
     if rows.length == 0
@@ -389,7 +389,7 @@ class ScoreMcp
       "title": score.title,
       "revision": score.revision,
       "writable": score.writable_by?(user),
-      "url": ScoreMcp.address(score),
+      "url": ScoreMcp.address(score._key),
       "source": cut ? source.substring(0, MCP_SOURCE_LIMIT) : source,
       "truncated": cut
     }
@@ -411,59 +411,58 @@ class ScoreMcp
   end
 
   static def create_score(user, args)
-    title = args["title"].to_s.trim
-    source = args["source"].to_s
-    source = Score.blank_source(title) if source.trim.blank?
-    source = Score.with_title(source, title) if Score.title_in(source).nil? && !title.blank?
-    # The bounds first, read without engraving; then the engraver, counted.
-    refusal = Score.bounds_refusal(source) ?? ScoreMcp.engraver_check(user, source)["error"]
-    return ScoreMcp.refused("Not created: #{refusal}") unless refusal.nil?
-
-    score = Score.start(user, source)
-    unless score._errors.nil?
-      return ScoreMcp.refused("Not created: #{Score.refusal_in(score, "the score could not be saved.")}")
+    command = Composition::CreateScoreCommand.new(
+      args["source"].to_s,
+      ScoreSvg.sender("mcp", user, nil),
+      title: args["title"].to_s.trim,
+      allow_blank: true,
+      require_engraving: true
+    )
+    created = Composition::CreateScore.call(user, command)
+    unless created.outcome == "created"
+      return ScoreMcp.refused("Not created: #{created.error ?? "the score could not be saved."}")
     end
 
     data = {
-      "id": score._key,
-      "title": score.title,
-      "revision": score.revision,
-      "url": ScoreMcp.address(score)
+      "id": created.id,
+      "title": created.title,
+      "revision": created.revision,
+      "url": ScoreMcp.address(created.id)
     }
-    ScoreMcp.done("Created “#{score.title}”: #{data["url"]}", data)
+    ScoreMcp.done("Created “#{created.title}”: #{data["url"]}", data)
   end
 
   static def update_score(user, args)
     score = ScoreMcp.readable(user, args["id"])
     return ScoreMcp.refused("No score of this account has the id #{args["id"]}.") if score.nil?
-    return ScoreMcp.refused("“#{score.title}” is read-only for this account.") unless score.writable_by?(user)
-
-    source = args["source"].to_s
-    bounds = Score.bounds_refusal(source)
-    return ScoreMcp.refused(bounds) unless bounds.nil?
-
-    checked = ScoreMcp.engraver_check(user, source)
-    return ScoreMcp.refused("Not saved: #{checked["error"]}") if checked["throttled"] == true
-
-    refusal = checked["error"]
-    return ScoreMcp.refused("Not saved: the engraver does not read it: #{refusal}") unless refusal.nil?
 
     revision = args.has_key("revision") ? args["revision"].to_s.to_i : score.revision.to_s.to_i
-    saved = score.save_from_editor(source, revision, user)
-    if saved["status"] == 409
+    command = Composition::SaveScoreCommand.new(
+      args["source"].to_s,
+      revision,
+      "mcp",
+      ScoreSvg.sender("mcp", user, nil),
+      require_engraving: true
+    )
+    saved = Composition::SaveScore.call(score, user, command, best_effort: true)
+    return ScoreMcp.refused("“#{score.title}” is read-only for this account.") if saved.outcome == "forbidden"
+    return ScoreMcp.refused(saved.error) if saved.outcome == "bounds"
+    if saved.outcome == "throttled"
+      return ScoreMcp.refused("Not saved: #{SiteText.t("security_540.too_many_engravings")}")
+    end
+
+    return ScoreMcp.refused("Not saved: the engraver does not read it: #{saved.error}") if saved.outcome == "unreadable"
+    if saved.outcome == "conflict"
       return ScoreMcp.refused("Not saved: the score changed since revision #{revision}. Read it again with get_score.")
     end
 
-    return ScoreMcp.refused("Not saved: #{saved["body"]["error"]}") unless saved["status"] == 200
+    return ScoreMcp.refused("Not saved: #{saved.error}") unless saved.outcome == "saved"
 
-    # Whoever has it open hears of it, as of a save from the editor.
-    ScoreRoom.tell_saved(score, "mcp") rescue nil
-    UserNotification.changed(score, user) rescue nil
     data = {
       "id": score._key,
-      "title": saved["body"]["title"],
-      "revision": saved["body"]["revision"],
-      "url": ScoreMcp.address(score)
+      "title": saved.title,
+      "revision": saved.revision,
+      "url": ScoreMcp.address(score._key)
     }
     ScoreMcp.done("Saved “#{data["title"]}”, revision #{data["revision"]}: #{data["url"]}", data)
   end
@@ -527,16 +526,14 @@ class ScoreMcp
       return ScoreMcp.done("Read:\n\n#{source}", data)
     end
 
-    checked = ScoreMcp.engraver_check(user, source)
-    return ScoreMcp.refused("Read, but not saved: #{checked["error"]}") if checked["throttled"] == true
-
-    score = Score.start(user, source)
-    unless score._errors.nil?
-      return ScoreMcp.refused("Read, but not saved: #{Score.refusal_in(score, "the score could not be saved.")}")
+    command = Composition::CreateScoreCommand.new(source, ScoreSvg.sender("mcp", user, nil))
+    created = Composition::CreateScore.call(user, command)
+    unless created.outcome == "created"
+      return ScoreMcp.refused("Read, but not saved: #{created.error ?? "the score could not be saved."}")
     end
 
-    data["id"] = score._key
-    data["url"] = ScoreMcp.address(score)
-    ScoreMcp.done("Read and saved as “#{score.title}”: #{data["url"]}\n\n#{source}", data)
+    data["id"] = created.id
+    data["url"] = ScoreMcp.address(created.id)
+    ScoreMcp.done("Read and saved as “#{created.title}”: #{data["url"]}\n\n#{source}", data)
   end
 end

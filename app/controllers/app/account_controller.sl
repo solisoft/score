@@ -3,10 +3,7 @@
 class AppAccountController < AppBaseController
   # GET /app/account
   def show
-    @user = current_user()
-    @title = SiteText.t("app.account.page_title")
-    @description = SiteText.t("app.account.page_description")
-    @error = ""
+    @_account_page(current_user())
     @tokens = AccessToken.of(@user)
     base = auth_base_url()
     @mcp_url = base + "/mcp"
@@ -16,10 +13,7 @@ class AppAccountController < AppBaseController
   # MCP server, with the password (#539): shown once, on the page this
   # answers (#460)
   def create_token
-    @user = current_user()
-    @title = SiteText.t("app.account.page_title")
-    @description = SiteText.t("app.account.page_description")
-    @error = ""
+    @_account_page(current_user())
     if @user.password_tries_spent?
       @token_error = @_tries_spent_message
       @tokens = AccessToken.of(@user)
@@ -68,11 +62,7 @@ class AppAccountController < AppBaseController
 
     @user.change_password(params["password"].to_s)
     # This browser stays signed in, on the new version.
-    session_regenerate()
-    session_set("user_id", @user["_key"])
-    session_set("session_version", @user.current_session_version())
-    # Still a browser the account knows: the new password voided the others.
-    set_cookie("device", @user.device_cookie, User.device_cookie_options)
+    @_refresh_session
     flash("notice", SiteText.t("security_539.password_changed"))
     redirect(app_account_path())
   end
@@ -116,10 +106,7 @@ class AppAccountController < AppBaseController
     # Every other browser is signed out (User#confirm_two_step, #538); this
     # one stays, on the new version, and is still one the account knows (the
     # new version voided every `device` cookie given before).
-    session_regenerate()
-    session_set("user_id", @user["_key"])
-    session_set("session_version", @user.current_session_version())
-    set_cookie("device", @user.device_cookie, User.device_cookie_options)
+    @_refresh_session
     @codes = codes
     @title = SiteText.t("app.account.backup_title")
     @description = SiteText.t("app.account.backup_description")
@@ -320,13 +307,25 @@ class AppAccountController < AppBaseController
     redirect(app_account_path())
   end
 
-  # The account page again, saying why the change of address or the export
-  # was refused.
-  def _refuse(user, message, status)
+  def _account_page(user)
     @user = user
     @title = SiteText.t("app.account.page_title")
     @description = SiteText.t("app.account.page_description")
     @error = ""
+  end
+
+  # Keep this browser signed in after the account invalidates old sessions.
+  def _refresh_session
+    session_regenerate()
+    session_set("user_id", @user["_key"])
+    session_set("session_version", @user.current_session_version())
+    set_cookie("device", @user.device_cookie, User.device_cookie_options)
+  end
+
+  # The account page again, saying why the change of address or the export
+  # was refused.
+  def _refuse(user, message, status)
+    @_account_page(user)
     @email_error = message
     @typed_email = params["email"].to_s.trim
     render("app/account/show", {}, {"status": status})
@@ -334,10 +333,7 @@ class AppAccountController < AppBaseController
 
   # The account page again, its export in `count` parts, each to download.
   def _export_parts(user, count)
-    @user = user
-    @title = SiteText.t("app.account.page_title")
-    @description = SiteText.t("app.account.page_description")
-    @error = ""
+    @_account_page(user)
     @tokens = AccessToken.of(user)
     @mcp_url = auth_base_url() + "/mcp"
     @export_parts = count

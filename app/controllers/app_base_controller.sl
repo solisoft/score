@@ -25,6 +25,20 @@ class AppBaseController < Controller
 
   private
 
+  def _create_score(source, title = "", allow_blank = false, fallback = "That score could not be created.")
+    user = current_user()
+    command = Composition::CreateScoreCommand.new(
+      source.to_s,
+      ScoreSvg.sender("save", user, client_ip(req)),
+      title: title,
+      allow_blank: allow_blank
+    )
+    result = Composition::CreateScore.call(user, command)
+    halt(422, result.error ?? fallback) if result.outcome == "invalid"
+
+    result
+  end
+
   # The page that lifts `refusal`: {"href", "text"}.
   def _ai_link(refusal)
     AiClient.refusal_link(refusal, app_account_path() + "#ai")

@@ -252,7 +252,7 @@ describe("The undo history, kept in the browser") do
     # Someone else's save, in bar 3, while this person is away.
     stored = Score.find(score._key)
     answer = stored.save_from_editor(stored.source.replace("a'1", "c''1"), stored.revision, user)
-    assert_eq(answer["status"], 200)
+    assert_eq(answer.outcome, "saved")
     uh_open(score)
     assert_contains(uh_text(), "c''1")
     assert_contains(uh_status(), "changed elsewhere since")

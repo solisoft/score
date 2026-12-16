@@ -26,11 +26,11 @@ describe("Score#save_from_editor") do
     score = Score.start(history_owner(), Score.blank_source("Air"))
     source = Score.with_title("{ c'4 d' e' f' }", "Air on a string")
     saved = score.save_from_editor(source, score.revision)
-    assert_eq(saved["status"], 200)
+    assert_eq(saved.outcome, "saved")
     stored = Score.find(score._key)
     assert_eq(stored.source, source)
     assert_eq(stored.title, "Air on a string")
-    assert_eq(saved["body"]["revision"], stored.revision)
+    assert_eq(saved.revision, stored.revision)
   end
 
   test("refuses to overwrite a score saved elsewhere since, and keeps what it refused") do
@@ -38,8 +38,8 @@ describe("Score#save_from_editor") do
     opened_at = score.revision
     score.save_from_editor(Score.with_title("{ c'1 }", "Canon"), opened_at)
     refused = Score.find(score._key).save_from_editor(Score.with_title("{ g'1 }", "Canon"), opened_at)
-    assert_eq(refused["status"], 409)
-    assert_contains(refused["body"]["source"], "c'1")
+    assert_eq(refused.outcome, "conflict")
+    assert_contains(refused.source, "c'1")
     stored = Score.find(score._key)
     assert_contains(stored.source, "c'1")
     kept = ScoreVersion.history(stored).filter do |version|
@@ -52,7 +52,7 @@ describe("Score#save_from_editor") do
   test("refuses an empty score") do
     score = Score.start(history_owner(), Score.blank_source("Rondo"))
     refused = score.save_from_editor("   ", score.revision)
-    assert_eq(refused["status"], 422)
+    assert_eq(refused.outcome, "invalid")
     assert_contains(Score.find(score._key).source, "r1")
   end
 
@@ -145,8 +145,8 @@ describe("ScoreVersion, who saved it") do
     # A stale save by the owner: refused, the text kept as theirs, the
     # answer naming who saved last.
     refused = Score.find(score._key).save_from_editor(Score.with_title("{ g'1 }", "Duet"), opened_at, owner)
-    assert_eq(refused["status"], 409)
-    assert_eq(refused["body"]["saved_by"], friend.email)
+    assert_eq(refused.outcome, "conflict")
+    assert_eq(refused.saved_by, friend.email)
     conflict = ScoreVersion.history(current).filter do |version|
       version.reason == "conflict"
     end
@@ -171,8 +171,8 @@ describe("ScoreVersion, who saved it") do
     opened_at = score.revision
     score.save_from_editor(Score.with_title("{ c'1 }", "Solo"), opened_at, owner)
     refused = Score.find(score._key).save_from_editor(Score.with_title("{ d'1 }", "Solo"), opened_at, owner)
-    assert_eq(refused["status"], 409)
-    assert_null(refused["body"]["saved_by"])
+    assert_eq(refused.outcome, "conflict")
+    assert_null(refused.saved_by)
   end
 
   test("a version kept before authors were recorded names nobody") do

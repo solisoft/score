@@ -48,7 +48,7 @@ class Score < Model
   # create only — an update's record knows nothing of what changed, and a
   # score stored before them must still be renamed, trashed, restored or
   # shared. The updates that bring new music check them themselves (the
-  # editor's save, Score.refusal_of; a version restored).
+  # editor's save, Score.engraving_refusal; a version restored).
   validates(
     "source",
     {"custom": fn(value) { Score.limit_refusal(value) }, "on": "create"}
@@ -355,67 +355,25 @@ class Score < Model
     )
   end
 
-  # The editor's save: `source`, typed over `base_revision`. Refused (409)
-  # when the score has moved on since — saved from another window — with
-  # the refused text kept as a "conflict" version and the score as it now
-  # stands in the answer, so the editor can show it and nothing is lost.
-  # The write itself matches only while the score is still at
-  # `base_revision` (`_write_over`): of two saves over the same revision,
-  # one wins and the other is that 409. `author` is the one saving: the
-  # score's last saver (saved_by) once it goes through, the refused text's
-  # author when it does not; the 409 names who saved last (`saved_by_name`).
-  # Answers {"status", "body"}.
-  #
-  # The bounds read without the engraver come first, before a conflict
-  # keeps anything (#684): a refused text is kept as a version only when it
-  # could be saved. The engraver's reading of its limits is counted against
-  # `sender`'s engravings of the minute (ScoreSvg.sender, "save"): past
-  # them, 429, and nothing written.
-  def save_from_editor(source, base_revision, author = nil, sender = nil)
+  # Validate lengths before keeping a conflict version. The conditional
+  # write catches a second editor winning between the read and the write.
+  def save_from_editor(source, base_revision, author = nil, sender = nil) -> ScoreSaveResult
     bounds = Score.bounds_refusal(source)
-    unless bounds.nil?
-      return {"status": 422, "body": {
-        "error": bounds,
-        "revision": @revision
-      }}
+    return ScoreSaveResult.new("invalid", @revision, error: bounds) unless bounds.nil?
+
+    revisions = adapter(Composition::RevisionStore)
+    return revisions.conflict(this, source, author) if base_revision != @revision
+    return ScoreSaveResult.new("invalid", @revision, error: "Not saved: the score is empty.") if source.blank?
+
+    unless sender.nil?
+      checked = adapter(Composition::NotationCheck).check(source, sender)
+      return ScoreSaveResult.new("throttled", @revision) if checked["throttled"] == true
     end
 
-    return @_conflict(source, author) if base_revision != @revision
+    refusal = Score.engraving_refusal(source)
+    return ScoreSaveResult.new("invalid", @revision, error: refusal) unless refusal.nil?
 
-    if source.blank?
-      return {"status": 422, "body": {
-        "error": "Not saved: the score is empty.",
-        "revision": @revision
-      }}
-    end
-
-    if Score.engraving_held?(source, sender)
-      return {"status": 429, "body": {
-        "error": SiteText.t("security_540.too_many_engravings"),
-        "revision": @revision,
-        "retry_after": ENGRAVING_RETRY_AFTER
-      }}
-    end
-
-    refusal = Score.refusal_of(source)
-    unless refusal.nil?
-      return {"status": 422, "body": {
-        "error": refusal,
-        "revision": base_revision
-      }}
-    end
-
-    ScoreVersion.keep_if_due(this)
-    unless @_write_over(source, base_revision, author&._key)
-      @reload
-      return @_conflict(source, author)
-    end
-
-    {"status": 200, "body": {
-      "revision": @revision,
-      "title": @title,
-      "updated_at": @updated_at
-    }}
+    revisions.commit(this, source, base_revision, author)
   end
 
   # Why the editor's `source` may not be saved, or nil: the validations
@@ -425,6 +383,10 @@ class Score < Model
     bounds = Score.bounds_refusal(source)
     return bounds unless bounds.nil?
 
+    Score.engraving_refusal(source)
+  end
+
+  static def engraving_refusal(source)
     limit = EngraverLimit.of(source)
     return nil if limit.nil?
 
@@ -713,70 +675,5 @@ class Score < Model
   # and what the engraver is asked of before it is (engraving_held?).
   static def copy_source(source, title)
     Score.with_title(source, "#{title} (copy)")
-  end
-
-  private
-
-  # `source` written over `base_revision` by the user whose key is
-  # `saved_by`, in one statement, which matches only while the score is
-  # still at that revision: false when another save got there first. It
-  # sets what `stamp` would, to the same values. The statement answers the
-  # key alone, not the score — its whole source — back again (#689).
-  def _write_over(source, base_revision, saved_by)
-    title = Score.title_in(source) ?? @title ?? SCORE_UNTITLED
-    composer = Score.composer_in(source).to_s
-    now = DateTime.utc.to_unix
-    next_revision = base_revision + 1
-    visibility = @visibility ?? "private"
-    share_token = @share_token ?? Score.new_token
-    created_at = @created_at ?? now
-    score_key = @_key
-    written = @sdbql{
-      FOR s IN scores
-      FILTER s._key == #{score_key} AND s.revision == #{base_revision}
-      UPDATE s WITH {
-        source: #{source},
-        title: #{title},
-        composer: #{composer},
-        saved_by: #{saved_by},
-        updated_at: #{now},
-        created_at: #{created_at},
-        revision: #{next_revision},
-        visibility: #{visibility},
-        share_token: #{share_token}
-      } IN scores
-      RETURN NEW._key
-    }
-    raise("The save could not be written: #{written}") if type(written) == "string"
-    return false if written.length == 0
-
-    @source = source
-    @title = title
-    @composer = composer
-    @saved_by = saved_by
-    @updated_at = now
-    @created_at = created_at
-    @revision = next_revision
-    @visibility = visibility
-    @share_token = share_token
-    true
-  end
-
-  # The 409: `source` kept as a "conflict" version by `author`, and the
-  # score as it stands in the answer, with who saved it last ("saved_by":
-  # nil when it was `author`, from another window, or nobody is known).
-  # Not kept past SCORE_CONFLICTS_PER_HOUR of the score's in the last hour
-  # (#684): the editor keeps the text in the browser too, and merges it.
-  def _conflict(source, author)
-    unless source.blank? || ScoreVersion.conflicts_full?(this)
-      ScoreVersion.keep(this, source, "conflict", author&._key)
-    end
-    {"status": 409, "body": {
-      "error": "changed elsewhere",
-      "revision": @revision,
-      "source": @source,
-      "title": @title,
-      "saved_by": this.saved_by_name(author)
-    }}
   end
 end

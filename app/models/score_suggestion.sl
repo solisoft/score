@@ -11,6 +11,7 @@ const SCORE_SUGGESTIONS_OWN_PER_DAY = 200
 const SCORE_SUGGESTION_REQUEST_LIMIT = 2000
 
 class ScoreSuggestion < Model
+  include ScoreAiProgress
   validates("user_id", {"presence": true})
   validates("score_id", {"presence": true})
   validates("action", {"inclusion": [
@@ -144,32 +145,14 @@ class ScoreSuggestion < Model
     @save
   end
 
-  # What the AI answered, or why there is no answer: asked again here, as
-  # the key may have gone since the suggestion was queued.
-  def _outcome
-    user = User.find(@user_id)
-    settings = AiClient.settings_for(user)
-    return {"error": AiClient.refusal_text(AiClient.refusal(user))} if settings.nil?
-
-    suggestion = this
-    ScoreAssistant.suggest(
-      @original.to_s,
-      @action,
-      @request,
-      settings,
-      fn(phase, text, thought) { suggestion.progressed(phase, text, thought) },
-      @heard
-    )
+  def _ask_ai(settings, progress)
+    ScoreAssistant.suggest(@original.to_s, @action, @request, settings, progress, @heard)
   end
 
   # The suggestion's news as the answer comes (#973), kept for the editor
   # that asks after it: the phase, the answer so far, the reasoning's length.
   def progressed(phase, text, thought = 0)
-    @phase = phase
-    @draft = text
-    @thought = thought
-    @progressed_at = DateTime.utc.to_unix
-    @save
+    @_keep_progress(phase, text, thought)
   end
 
   # What the editor is told of a suggestion still working: its phase, the

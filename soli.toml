@@ -2,11 +2,18 @@
 name = "score"
 version = "0.1.0"
 main = "app.sl"
-soli_version = "3.3.2"
-# soli_version = "=3.3.2"    # or pin exactly: soli fetches and runs this version here
+soli_version = "3.7.3"
+# soli_version = "=3.7.3"    # or pin exactly: soli fetches and runs this version here
 
 # The engraver the server runs (Soli 2.44+): eui-score-server built at the
 # browser module's pin by wasm/build.sh. A fix to the engraver is a re-pin
 # in wasm/Cargo.toml, wasm/build.sh and a deploy, no Soli release (#1090).
 [eui]
 score_wasm = "engraver/eui_score_server.wasm"
+
+# Composition depends only on its own ports and the existing shared models.
+[contexts]
+Composition = []
+Collaboration = []
+
+[slices]

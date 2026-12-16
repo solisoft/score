@@ -100,6 +100,8 @@ def sign_up_in_browser(email)
   login(email, JOURNEY_PASSWORD)
   visit("/app")
   wait_for_text("Your scores")
+  # The submit handler is installed when the score module builds the template list.
+  wait_for("#new-score label.studio-template")
 end
 
 # A bar for a violin in three voices, the third a quarter tone sharp, which the editor rounds, as MusicXML.
@@ -317,7 +319,7 @@ describe("The app, in a browser") do
   test("sign up, start a quartet, write, reload, keep a version, go back to it") do
     sign_up_in_browser(journey_email())
     assert_text("New score")
-    choose("input[value='string-quartet']")
+    click("label.studio-template:has(input[value='string-quartet'])")
     fill_in("#new-title", "Quartet in G")
     click_button("Create the score")
     wait_for("[data-save-state]")
@@ -356,7 +358,7 @@ describe("The app, in a browser") do
 
   test("leaving the editor by a link lets go of the page, and coming back gives one working editor") do
     sign_up_in_browser(journey_email())
-    choose("input[value='string-quartet']")
+    click("label.studio-template:has(input[value='string-quartet'])")
     fill_in("#new-title", "Gone and back")
     click_button("Create the score")
     wait_for("[data-save-state]")
@@ -428,7 +430,7 @@ describe("The app, in a browser") do
 
   test("an example opened from the editor becomes a new score; the one open stays as it was") do
     sign_up_in_browser(journey_email())
-    choose("input[value='string-quartet']")
+    click("label.studio-template:has(input[value='string-quartet'])")
     fill_in("#new-title", "Kept quartet")
     click_button("Create the score")
     wait_for("[data-save-state]")
@@ -452,7 +454,7 @@ describe("The app, in a browser") do
 
   test("with no AI key, File › Open a photo… is a menu item like the others, not an underlined link (#424)") do
     sign_up_in_browser(journey_email())
-    choose("input[value='string-quartet']")
+    click("label.studio-template:has(input[value='string-quartet'])")
     fill_in("#new-title", "Menu check")
     click_button("Create the score")
     wait_for("[data-save-state]")
@@ -476,7 +478,7 @@ describe("The app, in a browser") do
     user = User.find_by("email", email)
     user.role = "admin"
     user.save
-    choose("input[value='string-quartet']")
+    click("label.studio-template:has(input[value='string-quartet'])")
     fill_in("#new-title", "Quartet in G minor, first movement")
     click_button("Create the score")
     wait_for("[data-save-state]")

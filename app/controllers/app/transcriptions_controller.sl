@@ -61,16 +61,12 @@ class AppTranscriptionsController < AppBaseController
     source = (req["json"] ?? params)["source"].to_s
     halt(422, SiteText.t("app.transcriptions.not_done")) if source.blank?
 
-    # Read by the engraver first, counted against the account's engravings (#684).
-    sender = ScoreSvg.sender("save", current_user(), client_ip(req))
-    return ScoreSvg.too_many if Score.engraving_held?(source, sender)
+    created = @_create_score(source, fallback: SiteText.t("app.transcriptions.not_created"))
+    return ScoreSvg.too_many if created.outcome == "throttled"
 
-    score = Score.start(current_user(), source)
-    halt(422, Score.refusal_in(score, SiteText.t("app.transcriptions.not_created"))) if score._errors
-
-    transcription.score_id = score._key
+    transcription.score_id = created.id
     transcription.save
-    render_json({"url": app_score_path(score)}, 201)
+    render_json({"url": app_score_path({"id": created.id})}, 201)
   end
 
   private

@@ -152,23 +152,23 @@ describe("Score and the engraver's limits (#540)") do
     score = Score.start(owner, Score.blank_source("Calm"))
     base = score.revision
     saved = score.save_from_editor(EL_BOMB, base, owner)
-    assert_eq(saved["status"], 422)
+    assert_eq(saved.outcome, "invalid")
     assert_eq(
-      saved["body"]["error"],
+      saved.error,
       SiteText.t("security_540.not_saved", {"why": SiteText.t("security_540.limits.notes")
       + " (at character 2)"})
     )
-    assert_eq(saved["body"]["revision"], base)
+    assert_eq(saved.revision, base)
     rests = score.save_from_editor(EL_RESTS, base, owner)
-    assert_eq(rests["status"], 422)
+    assert_eq(rests.outcome, "invalid")
     pitch = score.save_from_editor(el_bomb("ledgers"), base, owner)
-    assert_contains(pitch["body"]["error"], "C-1 to G9")
+    assert_contains(pitch.error, "C-1 to G9")
     stored = Score.find(score._key)
     assert_eq(stored.revision, base)
     assert_contains(stored.source, "r1")
     assert_eq(ScoreVersion.where({"score_id": score._key}).count, 0, "no version kept of it")
     draft = score.save_from_editor("\\header { title = \"Draft\" }\n{ c'4 \\shiver }", base, owner)
-    assert_eq(draft["status"], 200, "a draft the engraver does not read yet is saved")
+    assert_eq(draft.outcome, "saved", "a draft the engraver does not read yet is saved")
   end
 
   test("refuses to create one, whatever makes it: nothing stored") do

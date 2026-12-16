@@ -49,16 +49,10 @@ class AppScoresController < AppBaseController
   # one. Opened in the editor. 429 past the account's engravings of the
   # minute (#684); 422 and why past its scores (Limits).
   def create
-    source = params["source"].to_s
-    title = params["title"].to_s
-    source = Score.blank_source(title) if source.blank?
-    source = Score.with_title(source, title) if Score.title_in(source).nil? && !title.blank?
-    return ScoreSvg.too_many if Score.engraving_held?(source, @_save_sender)
+    created = @_create_score(params["source"], title: params["title"].to_s, allow_blank: true)
+    return ScoreSvg.too_many if created.outcome == "throttled"
 
-    score = Score.start(current_user(), source)
-    halt(422, Score.refusal_in(score, "That score could not be created.")) if score._errors
-
-    redirect(app_score_path(score))
+    redirect(app_score_path({"id": created.id}))
   end
 
   # GET /app/scores/:id — the score in the editor
@@ -107,23 +101,39 @@ class AppScoresController < AppBaseController
   # 403 JSON for someone who may not (or no longer) change it
   def update
     score = Score.find(params["id"])
-    return @_not_writable unless score.writable_by?(current_user())
-
     body = req["json"] ?? params
-    sender = @_save_sender
-    saved = score.save_from_editor(body["source"].to_s, body["revision"].to_s.to_i, current_user(), sender)
-    if saved["status"] == 200
-      ScoreRoom.tell_saved(score, body["origin"])
-      # The comments follow their bars (#392): moved by where the save says they went.
-      moved = ScoreThread.moved_views(score, ScoreThread.follow(score, body["anchors"]))
-      if moved.length > 0
-        ScoreRoom.tell_comments(score, ScoreRoom.moved_news(moved, body["origin"]))
-        saved["body"]["threads"] = moved
-      end
-      # The others who may see it are told, once an hour (#385).
-      UserNotification.changed(score, current_user())
+    command = Composition::SaveScoreCommand.new(
+      body["source"].to_s,
+      body["revision"].to_s.to_i,
+      body["origin"].to_s,
+      @_save_sender
+    )
+    saved = Composition::SaveScore.call(score, current_user(), command, body["anchors"])
+    return @_not_writable if saved.outcome == "forbidden"
+
+    reply = {"revision": saved.revision}
+    if saved.outcome == "conflict"
+      return render_json(reply.merge({
+        "error": "changed elsewhere",
+        "title": saved.title,
+        "source": saved.source,
+        "saved_by": saved.saved_by
+      }), 409)
     end
-    render_json(saved["body"], saved["status"])
+
+    if saved.outcome == "throttled"
+      return render_json(reply.merge({
+        "error": SiteText.t("security_540.too_many_engravings"),
+        "retry_after": ENGRAVING_RETRY_AFTER
+      }), 429)
+    end
+
+    return render_json(reply.merge({"error": saved.error}), 422) unless saved.outcome == "saved"
+
+    reply["title"] = saved.title
+    reply["updated_at"] = saved.updated_at
+    reply["threads"] = saved.threads if saved.threads.length > 0
+    render_json(reply, 200)
   end
 
   # POST /app/scores/:id/versions — keep the score as it stands, from the editor
@@ -238,10 +248,10 @@ class AppScoresController < AppBaseController
   # share goes, the score stays its owner's, untouched
   def leave
     score = @_score("show")
-    halt(422, SiteText.t("app.scores.errors.not_shared")) unless ScoreShare.leave(score, current_user())
+    unless Collaboration::ManageInvitations.leave(score, current_user())
+      halt(422, SiteText.t("app.scores.errors.not_shared"))
+    end
 
-    # Gone from the room too, at once: no more presence, cursors, saves (#542).
-    ScoreRoom.show_out(score)
     flash("notice", SiteText.t("app.scores.flash.left", {"title": score.title}))
     redirect(app_scores_path())
   end
@@ -312,38 +322,29 @@ class AppScoresController < AppBaseController
   # POST /app/scores/:id/invitations — share with an email address, read or write
   def invite
     @score = @_score("share")
-    share = ScoreShare.invite_by(current_user(), @score, params["email"].to_s, params["role"].to_s)
-    if type(share) == "hash"
+    command = Collaboration::InviteCommand.new(params["email"].to_s, params["role"].to_s)
+    result = Collaboration::ManageInvitations.invite(@score, current_user(), command)
+    halt(403) if result.outcome == "forbidden"
+    unless result.outcome == "invited"
       @_share_page(@score)
-      @error = share["error"]
-      return render("app/scores/share", {}, {"status": share["limit"] ? 429 : 422})
+      @error = result.error
+      return render("app/scores/share", {}, {"status": result.outcome == "limited" ? 429 : 422})
     end
 
-    # Invited again to read only, someone editing stops editing now (#542).
-    ScoreRoom.show_out(@score)
-    inviter = current_user().email
-    # Told in the app (#385); the invitation e-mail is the only one, unless
-    # the invitee turned the e-mails of shares off.
-    UserNotification.shared(share, @score, current_user())
-    mailed = true
-    if share.mail_wanted?
-      mailed = MailDelivery.attempt("invitation", fn() { ShareMailer.invited(share, @score, inviter) })
-    end
-    flash("notice", ScoreShare.invited_notice(share, @score.title, mailed))
+    flash("notice", ScoreShare.invited_notice(result, @score.title, !result.mail_failed))
     redirect(app_score_share_path(@score))
   end
 
   # DELETE /app/scores/:id/invitations/:share_id — no longer shared with them
   def uninvite
     score = @_score("share")
-    share = ScoreShare.find(params["share_id"])
-    halt(404, SiteText.t("app.scores.errors.no_such_share")) unless share.score_id == score._key
+    result = Collaboration::ManageInvitations.revoke(score, current_user(), params["share_id"].to_s)
+    halt(403) if result.outcome == "forbidden"
+    halt(404, SiteText.t("app.scores.errors.no_such_share")) unless result.outcome == "revoked"
 
-    share.delete
-    ScoreRoom.show_out(score)
     flash("notice", SiteText.t(
       "app.scores.flash.uninvited",
-      {"email": share.email, "title": score.title}
+      {"email": result.email, "title": score.title}
     ))
     redirect(app_score_share_path(score))
   end

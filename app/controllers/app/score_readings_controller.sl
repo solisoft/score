@@ -91,14 +91,10 @@ class AppScoreReadingsController < AppBaseController
   def keep
     reading = @_own_reading
     halt(422, SiteText.t("app.readings.not_read_yet")) unless reading.state == "done"
-    # Read by the engraver first, counted against the account's engravings (#684).
-    sender = ScoreSvg.sender("save", current_user(), client_ip(req))
-    return ScoreSvg.too_many if Score.engraving_held?(reading.source, sender)
+    created = @_create_score(reading.source, fallback: SiteText.t("app.readings.not_created"))
+    return ScoreSvg.too_many if created.outcome == "throttled"
 
-    score = Score.start(current_user(), reading.source)
-    halt(422, Score.refusal_in(score, SiteText.t("app.readings.not_created"))) if score._errors
-
-    redirect(app_score_path(score))
+    redirect(app_score_path({"id": created.id}))
   end
 
   # POST /app/imports/:id/retry — the same photo read again

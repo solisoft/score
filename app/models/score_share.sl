@@ -158,15 +158,14 @@ class ScoreShare < Model
   end
 
   # The invitation `take_invitation` counted at `now` given back: it was
-  # refused, and nothing was sent.
+  # refused, and nothing was sent. Other requests may share this second.
   static def give_back_invitation(user, now)
     key = user._key
     kept = @sdbql{
       FOR u IN users
       FILTER u._key == #{key}
-      LET others = (
-        FOR sent IN (u.invitations_sent == null ? [] : u.invitations_sent) FILTER sent != #{now} RETURN sent
-      )
+      LET sent = u.invitations_sent == null ? [] : u.invitations_sent
+      LET others = REMOVE_VALUE(sent, #{now}, 1)
       UPDATE u WITH {invitations_sent: others} IN users
       RETURN NEW.invitations_sent
     }

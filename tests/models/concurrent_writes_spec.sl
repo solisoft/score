@@ -31,7 +31,7 @@ end
 def race_editor_save(score, source)
   fresh = Score.find(score._key)
   answer = fresh.save_from_editor(source, fresh.revision, User.find(score.user_id))
-  assert_eq(answer["status"], 200, "the editor's save went through")
+  assert_eq(answer.outcome, "saved", "the editor's save went through")
   Score.find(score._key)
 end
 
@@ -157,6 +157,16 @@ describe("Two changes of an account at once") do
 end
 
 describe("Invitations sent at once") do
+  test("returning a slot preserves the other invitation sent in the same second") do
+    owner = race_user()
+    now = DateTime.utc.to_unix
+    assert(ScoreShare.take_invitation(owner, now))
+    assert(ScoreShare.take_invitation(owner, now))
+    ScoreShare.give_back_invitation(owner, now)
+    assert_eq(owner.invitations_sent, [now])
+    assert_eq(User.find(owner._key).invitations_sent, [now])
+  end
+
   test("two requests that both read one invitation left send one, not two") do
     owner = race_user()
     score = race_score(owner)
@@ -298,7 +308,7 @@ describe("A score changed while its editor saves") do
     editor_copy = Score.find(score._key)
     Score.find(score._key).make_visible("public")
     answer = editor_copy.save_from_editor(Score.blank_source("Edited"), editor_copy.revision, owner)
-    assert_eq(answer["status"], 409)
+    assert_eq(answer.outcome, "conflict")
     stored = Score.find(score._key)
     assert_eq(stored.visibility, "public")
     assert_eq(stored.title, "First")
