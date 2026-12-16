@@ -72,9 +72,9 @@ class ScoreAssistant
   # {"error"}. `progress(phase, text, thought)` is told as the answer comes
   # (AiClient.ask, #973), the second answer's too when the first is refused.
   # `heard`: what the audio import heard, for "audio" (#1216).
-  static def suggest(source, action, request, settings, progress = nil, heard = nil)
+  static def suggest(source, action, request, settings, progress = nil, heard = nil, client = AiClient)
     turns = ScoreAssistant.turns(source, action, request, heard)
-    first = ScoreAssistant.parsed(AiClient.ask(settings, turns, progress))
+    first = ScoreAssistant.parsed(client.ask(settings, turns, progress))
     return first unless first["error"].nil?
 
     problem = AiClient.problem(first["source"])
@@ -84,7 +84,7 @@ class ScoreAssistant
       {"role": "assistant", "text": first["raw"]},
       {"role": "user", "text": "The engraver refused that score: #{problem}. Answer again, the whole score corrected."}
     ]
-    second = ScoreAssistant.parsed(AiClient.ask(settings, again, progress))
+    second = ScoreAssistant.parsed(client.ask(settings, again, progress))
     return second unless second["error"].nil?
 
     unengraved = {"error": "The AI answered with a score that cannot be drawn. Try again, or ask differently."}

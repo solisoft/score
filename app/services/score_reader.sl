@@ -275,14 +275,14 @@ class ScoreReader
 
   # The picture, read with `settings`: {"source": LilyPond} or {"error": …}.
   # `progress(phase, text)` is told as the answer comes (AiClient.ask, #435).
-  static def read(picture, settings, progress = nil)
-    first = ScoreReader.ask(picture, settings, nil, nil, progress)
+  static def read(picture, settings, progress = nil, client = AiClient)
+    first = ScoreReader.ask(picture, settings, nil, nil, progress, client)
     return first unless first["error"].nil?
 
     problem = AiClient.problem(first["source"])
     return first if problem.nil?
 
-    second = ScoreReader.ask(picture, settings, first["source"], problem, progress)
+    second = ScoreReader.ask(picture, settings, first["source"], problem, progress, client)
     return second unless second["error"].nil?
 
     unreadable = {"error": "The picture could not be read as a score. Try a sharper photo."}
@@ -292,8 +292,8 @@ class ScoreReader
   end
 
   # One call to the model, then the source in its answer.
-  static def ask(picture, settings, previous, problem, progress = nil)
-    ScoreReader.source_of(AiClient.ask(settings, ScoreReader.turns(picture, previous, problem), progress))
+  static def ask(picture, settings, previous, problem, progress = nil, client = AiClient)
+    ScoreReader.source_of(client.ask(settings, ScoreReader.turns(picture, previous, problem), progress))
   end
 
   # What the model is asked: what to read, the signs of form and ornament in
