@@ -16,6 +16,6 @@ class ScorePolicy < ApplicationPolicy
   end
 
   def share?
-    this.record.owned_by?(this.user)
+    this.record.shareable_by?(this.user)
   end
 end

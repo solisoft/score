@@ -528,15 +528,19 @@ class Score < Model
     !this.access_of(user, roles).nil?
   end
 
+  def shareable_by?(actor) -> Bool
+    this.owned_by?(actor) && !this.trashed?
+  end
+
   def make_visible(visibility)
     return false unless SCORE_VISIBILITIES.includes?(visibility)
 
-    @_write_fields({"visibility": visibility})
+    @_write_fields({"visibility": visibility}, live_only: true)
   end
 
   # A new read-page address; the old one stops working.
   def new_link
-    @_write_fields({"share_token": Score.new_token})
+    @_write_fields({"share_token": Score.new_token}, live_only: true)
   end
 
   def trashed?
@@ -619,26 +623,24 @@ class Score < Model
     @_write_fields({"trashed_at": nil})
   end
 
-  # `fields` written into the stored score, with what `stamp` sets on a
-  # save — the time, the next revision — and nothing else (#685): `save`
-  # writes this whole copy, and so put back over an editor's save made
-  # since the text this copy read, under the revision that save had taken.
-  # With `base_revision`, only while the score is still at it: false when
-  # another save got there first. This copy then holds what was written.
-  def _write_fields(fields, base_revision = nil)
+  # Merge just the changed fields and advance the stored revision (#685).
+  # Check the expected revision and trash state in the write itself so
+  # another request cannot invalidate either check before the update.
+  def _write_fields(fields, base_revision = nil, live_only = false)
     score_key = @_key
     now = DateTime.utc.to_unix
     any_revision = base_revision.nil?
     written = @sdbql{
       FOR s IN scores
       FILTER s._key == #{score_key} AND (#{any_revision} OR s.revision == #{base_revision})
+      FILTER !#{live_only} OR s.trashed_at == null
       UPDATE s WITH MERGE(#{fields}, {
         updated_at: #{now},
         revision: (s.revision == null ? 0 : s.revision) + 1
       }) IN scores
       RETURN NEW
     }
-    raise("The score could not be written: #{written}") if type(written) == "string"
+    throw "The score could not be written: #{written}" if type(written) == "string"
     return false if written.length == 0
 
     stored = written[0]

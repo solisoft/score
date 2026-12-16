@@ -12,6 +12,20 @@ ownership and trash state when called directly.
 | Revoke | Owner | Remove the specified invitation only if it belongs to this score. Refresh room access. |
 | Leave | Invited person | Remove only their own invitation and refresh room access. |
 
+## Visibility and links
+
+[ManageLinks](../../app/features/collaboration/manage_links/manage_links.sl)
+changes visibility or rotates a link. ScorePolicy and both collaboration
+use cases use Score.shareable_by? to restrict changes to the owner of a
+score outside the trash. SoliDB checks the trash state again in the update.
+If another request trashed the score first, the link and revision stay
+unchanged and the controller answers 404.
+
+[ScoreRoomAccess](../../app/services/score_room_access.sl) implements the
+RoomAccess port shared by invitations and links. After a successful write,
+it rechecks active connections against the updated permissions. Rotating a
+link invalidates the old address while preserving individual invitations.
+
 ## Quotas and delivery
 
 ScoreShare handles persistence and the daily allowance. Each invitation,
@@ -26,8 +40,7 @@ write access immediately. Existing accounts receive an in-app notification.
 Email preferences apply independently. If sending fails, access remains
 granted and the owner sees a notice asking them to send the link.
 
-Link visibility and link rotation remain separate operations. Saving a
-[composition](composition.md) continues to use the score's effective access.
+Saving a [composition](composition.md) uses the score's effective access.
 
 ## Checks
 

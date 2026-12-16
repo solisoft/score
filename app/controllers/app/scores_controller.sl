@@ -298,9 +298,8 @@ class AppScoresController < AppBaseController
   # POST /app/scores/:id/share — visibility: private, link or public
   def update_sharing
     score = @_score("share")
-    halt(422, SiteText.t("app.scores.errors.choose_visibility")) unless score.make_visible(params["visibility"].to_s)
-
-    ScoreRoom.show_out(score)
+    outcome = Collaboration::ManageLinks.change_visibility(score, current_user(), params["visibility"].to_s)
+    @_check_link_change(outcome)
     visibility = SiteText.t("app.scores.flash.visibility_#{score.visibility}")
     flash("notice", SiteText.t(
       "app.scores.flash.visibility",
@@ -312,9 +311,7 @@ class AppScoresController < AppBaseController
   # POST /app/scores/:id/share/link — a new link; the old one stops working
   def new_link
     score = @_score("share")
-    score.new_link
-    # Those listening by the old link hear nothing more, from now (#542).
-    ScoreRoom.show_out(score)
+    @_check_link_change(Collaboration::ManageLinks.rotate(score, current_user()))
     flash("notice", SiteText.t("app.scores.flash.new_link"))
     redirect(app_score_share_path(score))
   end
@@ -350,6 +347,12 @@ class AppScoresController < AppBaseController
   end
 
   private
+
+  def _check_link_change(outcome)
+    halt(403) if outcome == "forbidden"
+    halt(404, SiteText.t("security_542.trashed")) if outcome == "missing"
+    halt(422, SiteText.t("app.scores.errors.choose_visibility")) if outcome == "invalid"
+  end
 
   # What the share page shows of `score`.
   def _share_page(score)

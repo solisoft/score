@@ -1,8 +1,4 @@
 class ScoreInvitationDelivery implements Collaboration::InvitationDelivery
-  def refresh_access(score)
-    ScoreRoom.show_out(score)
-  end
-
   def notify(share, score, actor)
     UserNotification.shared(share, score, actor)
   end

@@ -17,3 +17,7 @@ end
 adapt(Collaboration::InvitationDelivery) do
   ScoreInvitationDelivery.new()
 end
+
+adapt(Collaboration::RoomAccess) do
+  ScoreRoomAccess.new()
+end
