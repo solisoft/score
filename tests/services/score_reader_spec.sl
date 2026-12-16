@@ -17,6 +17,24 @@ end
 
 describe("ScoreReader") do
   describe("the picture") do
+    test("reads packed lossless WebP dimensions and ignores unknown chunks") do
+      header = "RIFF0000WEBPVP8L0000".bytes() + [
+        47,
+        43,
+        65,
+        2,
+        16
+      ]
+      assert_eq(ScoreReader.webp_size(header), [300, 10])
+      assert_null(ScoreReader.webp_size("RIFF0000WEBP????".bytes()))
+    end
+
+    test("skips a JPEG fill byte and rejects a missing frame") do
+      # SOI, fill, SOF0, length, precision, height 10, width 300.
+      assert_eq(ScoreReader.jpeg_size("/9j//8AACwgACgEs"), [300, 10])
+      assert_null(ScoreReader.jpeg_size("/9g="))
+    end
+
     test("is a JPEG no longer than the edge Claude takes") do
       picture = ScoreReader.picture(WIDE_PNG)
       image = Image.from_buffer(picture)

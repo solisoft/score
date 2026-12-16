@@ -172,7 +172,38 @@ describe("Signing in from an MCP client") do
       {"redirect_uris": [OAUTH_REDIRECT], "token_endpoint_auth_method": "client_secret_post"}
     )
     assert_eq(res_json(secret)["error"], "invalid_client_metadata")
+    grant = oauth_json(
+      "/oauth/register",
+      {"redirect_uris": [OAUTH_REDIRECT], "grant_types": ["authorization_code", "password"]}
+    )
+    assert_eq(res_status(grant), 400)
+    assert_eq(res_json(grant)["error"], "invalid_client_metadata")
     assert_eq(OauthClient.count, count_before)
+  end
+
+  test("an authorization code cannot issue tokens for another resource or a deleted client") do
+    user = oauth_user()
+    client = oauth_register()
+    code = oauth_code_for(user, client)
+    refused = post(
+      "/oauth/token",
+      {
+        "grant_type": "authorization_code",
+        "code": code,
+        "client_id": client,
+        "redirect_uri": OAUTH_REDIRECT,
+        "code_verifier": OAUTH_VERIFIER,
+        "resource": "https://other.example.com/mcp"
+      }
+    )
+    assert_eq(res_status(refused), 400)
+    assert_eq(res_json(refused)["error"], "invalid_target")
+    next_code = oauth_code_for(user, client)
+    OauthClient.for_id(client).delete
+    gone = oauth_exchange(client, next_code)
+    assert_eq(res_status(gone), 400)
+    assert_eq(res_json(gone)["error"], "invalid_grant")
+    assert_eq(AccessToken.where({"user_id": user._key}).count, 0)
   end
 
   test("signed out: sent to sign in, then back to the consent page; allowed, a code goes back with the state") do

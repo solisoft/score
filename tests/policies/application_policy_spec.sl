@@ -19,3 +19,24 @@ describe("a refusal from a policy") do
     assert_contains(logged, "No policy class UserPolicy")
   end
 end
+
+describe("Default permissions") do
+  test("even a signed-in user needs an explicit grant for each action") do
+    policy = ApplicationPolicy.new({
+      "user": User.new(),
+      "record": Score.new()
+    })
+    assert(policy.signed_in?)
+    assert_not(policy.index?)
+    assert_not(policy.show?)
+    assert_not(policy.create?)
+    assert_not(policy.new?)
+    assert_not(policy.update?)
+    assert_not(policy.edit?)
+    assert_not(policy.destroy?)
+    assert_not(ApplicationPolicy.new({
+      "user": nil,
+      "record": Score.new()
+    }).signed_in?)
+  end
+end

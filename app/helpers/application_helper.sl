@@ -4,14 +4,14 @@
 def truncate_text(text: String, length: Int, suffix: String) -> String
   return text if len(text) <= length
 
-  substring(text, 0, length - len(suffix)) + suffix
+  text.substring(0, length - len(suffix)) + suffix
 end
 
 # Capitalize first letter of a string
 def capitalize(text: String) -> String
   return text if len(text) == 0
 
-  upcase(substring(text, 0, 1)) + substring(text, 1, len(text))
+  text.substring(0, 1).upcase + text.substring(1, len(text))
 end
 
 # SEC-012: Reject href values that would let an attacker run JS through
