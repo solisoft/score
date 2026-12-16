@@ -401,40 +401,41 @@ class User < Model
     DateTime.utc().to_unix() - this.reset_sent_at > AUTH_RESET_TOKEN_TTL
   end
 
-  # Set the new password, burn the token, and clear any lockout.
-  #
-  # Also drops the remember-me digest. Resetting a password is what someone
-  # does when they think the account is compromised, and a remember-me cookie
-  # outlives it by up to AUTH_REMEMBER_DAYS — leaving it valid means the reset
-  # doesn't actually evict the attacker.
+  # Consume this link once. Recheck expiry after hashing the password.
+  # Resetting proves the mailbox and clears password lockouts, while the
+  # separate two-step guard keeps its own count.
   def finish_password_reset(plaintext)
-    this.set_password(plaintext)
-    this.reset_token_digest = null
-    this.reset_sent_at = null
-    this.remember_token_digest = null
-    # A change of address under way is dropped too: the reset is what the
-    # owner does when the change was not theirs.
-    this.forget_email_change()
-    this.failed_attempts = 0
-    this.locked_at = null
-    # Guesses at the old password count for nothing against the new one.
-    this.sign_in_failures = null
-    this.account_failures = null
-    this.account_locked_at = null
-    # Invalidate every session opened before this moment.
-    #
-    # Sessions are not indexed by user, so there is nothing to delete; instead
-    # each session records the `session_version` it was opened at, and
-    # `load_current_user` refuses one that is behind. Without this, an attacker
-    # who was already signed in stayed signed in through the victim's reset —
-    # which is the one thing a password reset is supposed to stop.
-    @save_changes(true)
-    # The access tokens too (#539): the MCP clients and the apps connected
-    # by OAuth would otherwise keep acting as the account, sessions or not.
+    digest = this.reset_token_digest
+    return false if digest.blank? || plaintext.blank?
+
+    key = this._key
+    password = Crypto.password_hash(plaintext)
+    now = DateTime.utc.to_unix
+    since = now - AUTH_RESET_TOKEN_TTL
+    written = @sdbql{
+      FOR u IN users
+      FILTER u._key == #{key} AND u.reset_token_digest == #{digest}
+      FILTER u.reset_sent_at != null AND u.reset_sent_at >= #{since}
+      UPDATE u WITH {
+        password_digest: #{password}, reset_token_digest: null, reset_sent_at: null,
+        confirmed_at: (u.confirmed_at == null ? #{now} : u.confirmed_at),
+        confirmation_token_digest: null, confirmation_sent_at: null,
+        remember_token_digest: null, email_change_to: null,
+        email_change_digest: null, email_change_sent_at: null,
+        failed_attempts: 0, locked_at: null, sign_in_failures: null,
+        account_failures: null, account_locked_at: null,
+        session_version: (u.session_version == null ? 0 : u.session_version) + 1
+      } IN users
+      RETURN NEW._key
+    }
+    throw "User#finish_password_reset: #{written}" if type(written) == "string"
+    return false if written.length == 0
+
+    @reload
     @revoke_access
-    # And the passkeys (#1258): one added from a stolen session would
-    # outlive the reset that was meant to put its thief out.
+    # A passkey added from a stolen session must not outlive the reset.
     Passkey.forget_all(this)
+    true
   end
 
   # Every access token of the account's deleted, and every authorization
@@ -444,18 +445,6 @@ class User < Model
     AccessToken.delete_all_of(this)
     OauthCode.where({"user_id": this._key}).delete_all
     true
-  end
-
-  # Why the password cannot become `new_password`, or nil: the current one
-  # must be right, the new one acceptable, and typed the same twice.
-  def password_change_error(current, new_password, confirmation)
-    return SiteText.t("app.account.not_current_password") unless this.confirms_password?(current)
-
-    error = this.password_error(new_password)
-    return error unless error.nil?
-    return SiteText.t("app.account.passwords_differ") if new_password.to_s != confirmation.to_s
-
-    null
   end
 
   # A new password, and every other session and remembered browser signed

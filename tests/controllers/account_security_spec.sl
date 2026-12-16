@@ -238,6 +238,26 @@ describe("Account security (#539)") do
       assert_contains(res_body(get("/app/account")), "connect them again")
     end
 
+    test("a mismatched confirmation keeps the password and the outstanding reset link") do
+      user = guard_user()
+      guard_sign_in(user)
+      token = User.find(user._key).start_password_reset
+      refused = post(
+        "/app/account/password",
+        {
+          "current_password": GUARD_PASSWORD,
+          "password": GUARD_NEW_PASSWORD,
+          "password_confirmation": "a different password"
+        }
+      )
+      assert_eq(res_status(refused), 422)
+      assert_contains(res_body(refused), "The two new passwords differ")
+      assert_eq(assigns()["error"], "The two new passwords differ")
+      stored = User.find(user._key)
+      assert(stored.authenticate(GUARD_PASSWORD))
+      assert_eq(stored.reset_token_digest, Crypto.sha256(token))
+    end
+
     test("stay when the password change is refused") do
       user = guard_user()
       made = guard_tokens(user)
@@ -636,6 +656,7 @@ describe("Account security (#539)") do
       User.find(user._key).unlock
       assert_not(User.find(user._key).locked?)
       guard_lock_account(user)
+      User.find(user._key).start_password_reset
       User.find(user._key).finish_password_reset(GUARD_NEW_PASSWORD)
       assert_not(User.find(user._key).account_locked?)
     end

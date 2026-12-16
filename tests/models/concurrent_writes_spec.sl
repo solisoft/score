@@ -427,3 +427,43 @@ describe("Notification e-mails sent by two runs at once") do
     assert(stored.actor_ids.includes?(other._key))
   end
 end
+
+describe("A password reset after lookup") do
+  test("only the first submission of one link changes the password and session version") do
+    user = race_user()
+    token = user.start_password_reset
+    stale = Identity::ChangePassword.lookup(token)
+    winner = Identity::ChangePassword.lookup(token)
+    password = "the first submission"
+    later = "the second submission"
+    assert_eq(Identity::ChangePassword.reset(winner, token, password, password).state, "changed")
+    assert_eq(Identity::ChangePassword.reset(stale, token, later, later).state, "expired")
+    stored = User.find(user._key)
+    assert(stored.authenticate(password))
+    assert_eq(stored.current_session_version, user.current_session_version + 1)
+  end
+
+  test("a replacement link survives a stale submission") do
+    user = race_user()
+    old = user.start_password_reset
+    stale = Identity::ChangePassword.lookup(old)
+    fresh = User.find(user._key).start_password_reset
+    password = "a refused password"
+    assert_eq(Identity::ChangePassword.reset(stale, fresh, password, password).state, "expired")
+    assert_eq(Identity::ChangePassword.reset(stale, old, password, password).state, "expired")
+    stored = User.find(user._key)
+    assert(stored.authenticate(RACE_PASSWORD))
+    assert_eq(stored.reset_token_digest, Crypto.sha256(fresh))
+    assert_eq(stored.current_session_version, user.current_session_version)
+  end
+
+  test("expiry is checked again when saving") do
+    user = race_user()
+    token = user.start_password_reset
+    stale = Identity::ChangePassword.lookup(token)
+    user.reset_sent_at = DateTime.utc.to_unix - AUTH_RESET_TOKEN_TTL - 1
+    user.save_changes
+    assert_not(stale.finish_password_reset("another long password"))
+    assert(User.find(user._key).authenticate(RACE_PASSWORD))
+  end
+end

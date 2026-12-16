@@ -15,3 +15,13 @@ Opening the link previews the request. Confirmation rechecks the digest,
 address and expiry in the update that advances the session version. Revoking
 access tokens and moving score shares happen after that write. Revisiting
 a used link shows the confirmed address and leaves any later request alone.
+
+## Passwords
+
+[ChangePassword](../../app/features/identity/change_password/change_password.sl)
+applies the registration password policy and checks confirmation for both
+flows. The account page also requires the current password and limits guesses.
+The recovery form requires a valid link. User checks the digest and expiry
+again in the SoliDB update that sets the password, consumes the link, confirms
+the mailbox and advances the session version. Only a successful reset revokes
+passkeys. Two-step sign-in still requires its second factor after a reset.

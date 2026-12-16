@@ -117,13 +117,7 @@ class SessionsController < Controller
   # the version a later password reset invalidates; a remembered browser
   # gets its cookie.
   def _finish_sign_in(user, remember)
-    session_regenerate()
-    session_set("user_id", user["_key"])
-    session_set("session_version", user.current_session_version())
-    # A browser the account now knows (#539): the account-wide lock does
-    # not hold it. Signed (the mac in it), not secret: it opens nothing on
-    # its own, the password and the two-step code are still asked.
-    set_cookie("device", user.device_cookie, User.device_cookie_options)
+    AccountSession.start(user)
 
     if remember
       token = user.start_remember_me()

@@ -48,21 +48,22 @@ class AppAccountController < AppBaseController
   # POST /app/account/password — the current password, then the new one twice
   def password
     @user = current_user()
-    return @_refuse_tries if @user.password_tries_spent?
-
-    @error = @user.password_change_error(
+    result = Identity::ChangePassword.change(
+      @user,
       params["current_password"],
       params["password"],
       params["password_confirmation"]
     )
-    unless @error.nil?
+    return @_refuse_tries if result.state == "limited"
+
+    unless result.state == "changed"
+      @error = result.error
       @title = SiteText.t("app.account.page_title")
       return render("app/account/show", {}, {"status": 422})
     end
 
-    @user.change_password(params["password"].to_s)
     # This browser stays signed in, on the new version.
-    @_refresh_session
+    AccountSession.start(@user)
     flash("notice", SiteText.t("security_539.password_changed"))
     redirect(app_account_path())
   end
@@ -106,7 +107,7 @@ class AppAccountController < AppBaseController
     # Every other browser is signed out (User#confirm_two_step, #538); this
     # one stays, on the new version, and is still one the account knows (the
     # new version voided every `device` cookie given before).
-    @_refresh_session
+    AccountSession.start(@user)
     @codes = codes
     @title = SiteText.t("app.account.backup_title")
     @description = SiteText.t("app.account.backup_description")
@@ -307,14 +308,6 @@ class AppAccountController < AppBaseController
     @title = SiteText.t("app.account.page_title")
     @description = SiteText.t("app.account.page_description")
     @error = ""
-  end
-
-  # Keep this browser signed in after the account invalidates old sessions.
-  def _refresh_session
-    session_regenerate()
-    session_set("user_id", @user["_key"])
-    session_set("session_version", @user.current_session_version())
-    set_cookie("device", @user.device_cookie, User.device_cookie_options)
   end
 
   # The account page again, saying why the change of address or the export

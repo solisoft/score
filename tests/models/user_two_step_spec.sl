@@ -250,6 +250,7 @@ describe("User two-step sign-in") do
     end
     assert_not(User.find(user._key).codes_locked?, "one short of the limit")
     # A reset does not give them back.
+    User.find(user._key).start_password_reset
     User.find(user._key).finish_password_reset("a brand new password")
     assert_eq(TwoStepGuard.of(user).wrong, TWO_STEP_MAX_WRONG - 1)
     assert_not(User.find(user._key).second_step_counted?("000000"))

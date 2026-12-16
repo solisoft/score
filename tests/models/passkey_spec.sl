@@ -193,6 +193,7 @@ describe("Passkey") do
         "public_key": "x",
         "name": "Theirs"
       })
+      user.start_password_reset
       user.finish_password_reset("another long password")
       assert_eq(Passkey.of(user).length, 0)
       assert_eq(Passkey.of(someone).length, 1)

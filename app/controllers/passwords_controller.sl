@@ -64,17 +64,7 @@ class PasswordsController < Controller
 
   # GET /password/edit?token=... — the form behind the emailed link
   def edit
-    user = @_user_for_token(params["token"])
-    if user.nil?
-      return render(
-        "passwords/new",
-        {
-          "title": SiteText.t("auth.reset_password"),
-          "notice": "",
-          "error": SiteText.t("auth.reset_bad_link")
-        }
-      )
-    end
+    return @_bad_link if Identity::ChangePassword.lookup(params["token"]).nil?
 
     return render(
       "passwords/edit",
@@ -88,30 +78,16 @@ class PasswordsController < Controller
 
   # POST /password/update
   def update
-    user = @_user_for_token(params["token"])
-    if user.nil?
-      return render(
-        "passwords/new",
-        {
-          "title": SiteText.t("auth.reset_password"),
-          "notice": "",
-          "error": SiteText.t("auth.reset_bad_link")
-        }
-      )
-    end
+    user = Identity::ChangePassword.lookup(params["token"])
+    result = Identity::ChangePassword.reset(
+      user,
+      params["token"],
+      params["password"],
+      params["password_confirmation"]
+    )
+    return @_bad_link if result.state == "expired"
+    return @_reject_edit(result.error) if result.state == "invalid"
 
-    password = params["password"].to_s
-    # One rule, one place: `password_error` is what sign-up enforces too, so
-    # the reset flow can't quietly become the way to install a weaker password
-    # than registration would have accepted.
-    password_error = user.password_error(password)
-    return this._reject_edit(password_error) unless password_error.nil?
-
-    return this._reject_edit(SiteText.t("auth.no_match")) if password != params["password_confirmation"].to_s
-
-    user.finish_password_reset(password)
-    # The reset link reached this inbox: the address is confirmed too.
-    User.find(user._key).confirm_email() unless user.confirmed?()
     # With two-step sign-in on, the link is one step, not both (#538): who
     # reads the inbox still needs the code, as after a password at sign-in.
     if user.two_step?()
@@ -119,15 +95,7 @@ class PasswordsController < Controller
       return redirect(SiteLocale.path(login_code_path()))
     end
 
-    # Sign the user straight in with a fresh session.
-    session_regenerate()
-    session_set("user_id", user["_key"])
-    # Stamped so a later password reset can invalidate this session.
-    session_set("session_version", user.current_session_version())
-    # A browser the account knows (#539): the reset voided every other one,
-    # and whoever holds the mail's link could set the password anyway — so
-    # someone keeping the account-wide lock on does not keep its owner out.
-    set_cookie("device", User.find(user._key).device_cookie, User.device_cookie_options)
+    AccountSession.start(user)
     redirect(app_home_path())
   end
 
@@ -143,14 +111,14 @@ class PasswordsController < Controller
     }, {"status": 422})
   end
 
-  # Resolve a reset token to its (non-expired) user, or nil. `_`: not an action.
-  def _user_for_token(token)
-    return null if token.blank?
-
-    user = User.find_by("reset_token_digest", Crypto.sha256(token.to_s))
-    return null if user.nil?
-    return null if user.reset_token_expired?()
-
-    user
+  def _bad_link
+    render(
+      "passwords/new",
+      {
+        "title": SiteText.t("auth.reset_password"),
+        "notice": "",
+        "error": SiteText.t("auth.reset_bad_link")
+      }
+    )
   end
 end

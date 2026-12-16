@@ -26,11 +26,7 @@ class EmailChangesController < Controller
     # Every session of the account was signed out; this browser, if it is
     # theirs, stays signed in.
     if session_get("user_id") == user._key
-      session_regenerate()
-      session_set("user_id", user._key)
-      session_set("session_version", user.current_session_version())
-      # Still a browser the account knows: the change voided the others (#539).
-      set_cookie("device", user.device_cookie, User.device_cookie_options)
+      AccountSession.start(user)
       @stays_signed_in = true
     end
     @_show("changed", user, new_email)

@@ -60,3 +60,31 @@ describe("Changing one's email address") do
     assert_null(User.find(user._key).email_change_to)
   end
 end
+
+describe("Changing a password") do
+  test("a reset signs in, allows an account change and cannot be replayed") do
+    user = move_user()
+    token = user.start_password_reset
+    visit("/password/edit?token=#{token}")
+    wait_for_text("Choose a new password")
+    fill_in("#password", "reset from the inbox")
+    fill_in("#password_confirmation", "reset from the inbox")
+    send_form("/password/update")
+    wait_for_text("Your scores")
+    assert_eq(page_path, "/app")
+    assert(User.find(user._key).authenticate("reset from the inbox"))
+    # visit() would restore the session from before the reset.
+    evaluate("location.assign('/app/account')")
+    wait_for_text("Export all your data")
+    click("#password summary")
+    fill_in("#current_password", "reset from the inbox")
+    fill_in("#new_password", "changed on the account")
+    fill_in("#password_confirmation", "changed on the account")
+    send_form("/app/account/password")
+    wait_for_text("connect them again")
+    assert(User.find(user._key).authenticate("changed on the account"))
+    visit("/password/edit?token=#{token}")
+    wait_for_text("invalid or has expired")
+    assert_text("invalid or has expired")
+  end
+end
