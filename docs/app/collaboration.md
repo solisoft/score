@@ -42,9 +42,30 @@ granted and the owner sees a notice asking them to send the link.
 
 Saving a [composition](composition.md) uses the score's effective access.
 
+## Comment threads
+
+[ManageComments](../../app/features/collaboration/manage_comments/manage_comments.sl)
+handles starting a thread, replying, resolving, reopening, editing and
+deleting messages. The controller builds a CommentCommand from the route
+and the submitted fields. ScoreThread and ScoreComment persist the changes
+through Soli models.
+
+The owner and people with read or write invitations can participate.
+A public link alone grants no comment access. Each thread must belong to
+the selected score, and each message to that thread and score. Only the
+author may change or delete a message.
+
+[ScoreCommentDelivery](../../app/services/score_comment_delivery.sl)
+notifies participants about new messages and mentions. Every successful
+change also sends the room the same thread snapshot returned to the caller.
+Deleting the last message sends the removed thread ID instead. Refused
+changes trigger neither notification nor broadcast.
+
 ## Checks
 
 ```sh
 soli test app/features/collaboration tests/controllers/sharing_spec.sl tests/models/concurrent_writes_spec.sl
+soli test tests/controllers/comments_spec.sl tests/controllers/notifications_spec.sl
+bin/test-browser tests/browser/comments_spec.sl tests/browser/comments_follow_spec.sl
 SOLI_TEST_SERVER_DEV=1 soli test tests/mail --no-coverage
 ```

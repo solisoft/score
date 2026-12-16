@@ -21,3 +21,7 @@ end
 adapt(Collaboration::RoomAccess) do
   ScoreRoomAccess.new()
 end
+
+adapt(Collaboration::CommentDelivery) do
+  ScoreCommentDelivery.new()
+end
