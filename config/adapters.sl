@@ -25,3 +25,11 @@ end
 adapt(Collaboration::CommentDelivery) do
   ScoreCommentDelivery.new()
 end
+
+adapt(Identity::EmailDelivery) do
+  EmailChangeDelivery.new()
+end
+
+adapt(Identity::EmailChanges) do
+  SoliDbEmailChanges.new()
+end

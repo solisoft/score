@@ -344,10 +344,17 @@ describe("Account data") do
       new_email = "twice-#{uuid_v4}@example.com"
       token = User.find(user._key).start_email_change(new_email)
       post("/account/email", {"token": token})
+      pending = "pending-#{uuid_v4}@example.com"
+      User.find(user._key).start_email_change(pending)
       again = post("/account/email", {"token": token})
       assert_eq(res_status(again), 200)
       assert_contains(res_body(again), "This link was used already")
-      assert_eq(res_status(get("/account/email?token=#{token}")), 200)
+      assert_contains(res_body(again), new_email)
+      assert_not(res_body(again).contains(pending))
+      preview = get("/account/email?token=#{token}")
+      assert_eq(res_status(preview), 200)
+      assert_contains(res_body(preview), new_email)
+      assert_eq(User.find(user._key).email_change_to, pending)
       assert_eq(User.find(user._key).email, new_email)
     end
 

@@ -431,7 +431,7 @@ class User < Model
     @save_changes(true)
     # The access tokens too (#539): the MCP clients and the apps connected
     # by OAuth would otherwise keep acting as the account, sessions or not.
-    @_revoke_access
+    @revoke_access
     # And the passkeys (#1258): one added from a stolen session would
     # outlive the reset that was meant to put its thief out.
     Passkey.forget_all(this)
@@ -440,7 +440,7 @@ class User < Model
   # Every access token of the account's deleted, and every authorization
   # code not yet exchanged for one (#539): a code issued before a reset
   # would otherwise become a token after it.
-  def _revoke_access
+  def revoke_access
     AccessToken.delete_all_of(this)
     OauthCode.where({"user_id": this._key}).delete_all
     true
@@ -467,7 +467,7 @@ class User < Model
     this.forget_email_change()
     this.forget_password_reset()
     @save_changes(true)
-    @_revoke_access
+    @revoke_access
   end
 
   # A reset link sent and not followed made useless (#539: not saved, the
@@ -533,23 +533,6 @@ class User < Model
   # link's token, until the link mailed to it is followed: only then does
   # the account change address. The old address is told when it is asked.
 
-  # Why the address cannot become `new_email`, or nil: the password (and,
-  # with two-step sign-in on, a code) must be right, the address one, not
-  # this account's, and not another account's.
-  def email_change_error(new_email, password, code)
-    address = new_email.to_s.trim.downcase
-    return SiteText.t("app.account.email_wrong_password") unless this.confirms_password?(password, !this.two_step?())
-    return SiteText.t("app.account.email_wrong_code") if this.two_step?() && !this.second_step_counted?(code)
-
-    this.passed_confirmation() if this.two_step?()
-
-    return SiteText.t("app.account.email_invalid") unless Regex.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", address)
-    return SiteText.t("app.account.email_same") if address == this.email
-    return SiteText.t("app.account.email_taken") unless User.find_by("email", address).nil?
-
-    nil
-  end
-
   # `new_email` kept aside until its link is followed: the link's token,
   # which only the mail to that address carries (its digest is kept).
   def start_email_change(new_email)
@@ -561,73 +544,12 @@ class User < Model
     token
   end
 
-  def email_change_expired?
-    return true if this.email_change_sent_at.nil?
-
-    DateTime.utc.to_unix - this.email_change_sent_at > EMAIL_CHANGE_TTL
-  end
-
   # The change under way dropped (not saved: the caller saves).
   def forget_email_change
     this.email_change_to = null
     this.email_change_digest = null
     this.email_change_sent_at = null
     true
-  end
-
-  # Whether `user` may ask for one more change of address now: each asked
-  # for counts, refused or not.
-  static def email_change_allowed?(user)
-    RateLimiter("email-change:#{user._key}", EMAIL_CHANGES_PER_HOUR, 3600).allowed()
-  end
-
-  # What the link with `token` is: {"user", "state"}, the state "ready",
-  # "expired", "done" (followed already: the user is the account it
-  # changed) or "unknown" (no user).
-  static def email_change_for(token)
-    if token.to_s.blank?
-      return {"user": nil, "state": "unknown"}
-    end
-
-    digest = Crypto.sha256(token.to_s)
-    user = User.find_by("email_change_digest", digest)
-    unless user.nil?
-      return {"user": user, "state": user.email_change_expired?() ? "expired" : "ready"}
-    end
-
-    done = User.find_by("email_changed_digest", digest)
-    unless done.nil?
-      return {"user": done, "state": "done"}
-    end
-
-    {"user": nil, "state": "unknown"}
-  end
-
-  # The change confirmed: the account takes the new address (confirmed, as
-  # the link proves it is theirs), the shares made to the old one move with
-  # it, every session, remembered browser and access token is signed out,
-  # and a reset link sent to the old address dies. The old
-  # address, or nil when the new one has meanwhile become another
-  # account's: the change is then dropped, and nothing else changes.
-  def finish_email_change
-    address = this.email_change_to
-    unless User.find_by("email", address).nil?
-      this.forget_email_change()
-      @save_changes
-      return nil
-    end
-
-    old = this.email
-    this.email = address
-    this.confirmed_at = DateTime.utc.to_unix
-    this.email_changed_digest = this.email_change_digest
-    this.forget_email_change()
-    this.forget_password_reset()
-    this.remember_token_digest = null
-    @save_changes(true)
-    @_revoke_access
-    ScoreShare.move_address(old, address, this)
-    old
   end
 
   # --- Remember me ------------------------------------------------------------
@@ -959,16 +881,9 @@ class User < Model
     @_read_lock_fields(User.find_by("_key", this._key))
   end
 
-  # What this copy changed since it was read, written alone, field by field
-  # (#685): the rest of the stored account stays as the database has it.
-  # `save` and `update` write the whole copy, every field it read included,
-  # and so put back whatever another request changed since — a password, the
-  # sessions' version, the lockout counts. With `new_sessions`, the
-  # stored sessions' version moves on by one in the same statement, from
-  # what is stored: from this copy's, two changes at once could leave it
-  # where one of them had already put it. No validation runs: the writes
-  # that go through here change no address (the change of address checks
-  # its own). This copy is then read again. True.
+  # Write changed fields only. When invalidating sessions, increment the
+  # stored version in the same statement so concurrent increments add up.
+  # Callers validate their changes before writing. Reload the resulting account.
   def save_changes(new_sessions = false)
     changed = this.changes
     patch = {}

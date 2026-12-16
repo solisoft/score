@@ -15,5 +15,6 @@ score_wasm = "engraver/eui_score_server.wasm"
 [contexts]
 Composition = []
 Collaboration = []
+Identity = []
 
 [slices]

@@ -271,26 +271,22 @@ class AppAccountController < AppBaseController
   # with two-step sign-in on): a link goes to it, a notice to the old one
   def change_email
     user = current_user()
-    unless User.email_change_allowed?(user)
-      wait = SiteText.t("app.account.email_changes_too_many", {"n": EMAIL_CHANGES_PER_HOUR})
-      return @_refuse(user, wait, 429)
+    result = Identity::ChangeEmail.request_change(
+      user,
+      params["email"].to_s,
+      params["password"],
+      params["code"],
+      client_ip(req)
+    )
+    unless result.state == "sent"
+      statuses = {
+        "limited": 429,
+        "invalid": 422,
+        "undelivered": 503
+      }
+      return @_refuse(user, result.error, statuses[result.state])
     end
 
-    error = user.email_change_error(params["email"], params["password"], params["code"])
-    return @_refuse(user, error, 422) unless error.nil?
-    unless User.account_email_allowed?(params["email"], client_ip(req))
-      return @_refuse(user, SiteText.t("app.account.emails_refused"), 429)
-    end
-
-    token = user.start_email_change(params["email"])
-    sent = MailDelivery.attempt("email change", fn() { AuthMailer.confirm_new_email(user, token) })
-    unless sent
-      user.forget_email_change()
-      user.save_changes
-      return @_refuse(user, SiteText.t("app.account.email_not_sent", {"email": params["email"].to_s.trim}), 503)
-    end
-
-    MailDelivery.attempt("email change notice", fn() { AuthMailer.email_change_requested(user) })
     flash("notice", SiteText.t(
       "app.account.email_link_sent",
       {"new_email": user.email_change_to, "email": user.email}
@@ -301,8 +297,7 @@ class AppAccountController < AppBaseController
   # POST /app/account/email/cancel — the change under way dropped: its link stops working
   def cancel_email_change
     user = current_user()
-    user.forget_email_change()
-    user.save_changes
+    Identity::ChangeEmail.cancel(user)
     flash("notice", SiteText.t("app.account.email_change_cancelled"))
     redirect(app_account_path())
   end

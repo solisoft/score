@@ -9,7 +9,7 @@ class EmailChangesController < Controller
 
   # GET /account/email?token=… — what the link will do, or why it cannot
   def show
-    found = User.email_change_for(params["token"])
+    found = Identity::ChangeEmail.lookup(params["token"])
     @_show(found["state"], found["user"])
   end
 
@@ -18,13 +18,10 @@ class EmailChangesController < Controller
     limiter = RateLimiter("email-change-confirm:#{client_ip(req)}", AUTH_ATTEMPTS_PER_IP, AUTH_IP_WINDOW_SECONDS)
     return @_show("busy", nil) unless limiter.allowed()
 
-    found = User.email_change_for(params["token"])
+    found = Identity::ChangeEmail.confirm(params["token"])
     user = found["user"]
-    return @_show(found["state"], user) unless found["state"] == "ready"
-
-    new_email = user.email_change_to
-    old = user.finish_email_change()
-    return @_show("taken", user, new_email) if old.nil?
+    new_email = found["address"]
+    return @_show(found["state"], user, new_email) unless found["state"] == "changed"
 
     # Every session of the account was signed out; this browser, if it is
     # theirs, stays signed in.
@@ -53,7 +50,7 @@ class EmailChangesController < Controller
     }
     @state = state
     @token = params["token"].to_s
-    @new_email = address ?? user&.email_change_to ?? user&.email
+    @new_email = state == "done" ? user.email : (address ?? user&.email_change_to)
     @stays_signed_in ||= false
     @title = SiteText.t(state == "changed" ? "email_change.title_changed" : "email_change.title")
     @description = SiteText.t("email_change.description")

@@ -673,8 +673,8 @@ describe("Account security (#539)") do
       assert_not(User.find(user._key).trusts_device?(before), "a new password")
       again = User.find(user._key).device_cookie
       moved = User.find(user._key)
-      moved.start_email_change("moved-#{uuid_v4}@example.com")
-      User.find(user._key).finish_email_change
+      token = moved.start_email_change("moved-#{uuid_v4}@example.com")
+      Identity::ChangeEmail.confirm(token)
       assert_not(User.find(user._key).trusts_device?(again), "a new address")
     end
 
