@@ -138,7 +138,7 @@ class UserNotification < Model
       )
       RETURN {"people": people, "hour": hour}
     }
-    raise("The change could not be told: #{found}") if found.is_a?("string")
+    throw "The change could not be told: #{found}" if found.is_a?("string")
 
     by_user = {}
     found[0]["hour"].each do |notification|

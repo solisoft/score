@@ -45,7 +45,9 @@ def shared_save_queries(people)
   assert_eq(res_json(second)["revision"], score.revision + 2)
   assert_no_n_plus_one(second)
   # Who may see it and this hour's notifications, read together: one query, not three.
-  assert_max_queries(second, 7)
+  # Seven queries, and four documents read or written by their key (the score,
+  # and its engraving kept), which Soli counts since 3.7.5.
+  assert_max_queries(second, 11)
   assert_eq(UserNotification.where({
     "score_id": score._key,
     "kind": "changed"

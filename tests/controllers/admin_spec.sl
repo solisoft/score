@@ -292,8 +292,9 @@ describe("The admin section") do
       assert_eq(assigns()["figures"]["accounts"], User.count)
       assert_eq(assigns()["figures"]["scores"], Score.where("doc.trashed_at == null").count)
       # The five counts in one round-trip, then the weeks and the newest; and
-      # the passkey that opened the session, still the admin's (#1258).
-      assert_max_queries(response, 6)
+      # the passkey that opened the session, still the admin's (#1258). The
+      # account read again by its key, once written, counts since Soli 3.7.5.
+      assert_max_queries(response, 7)
     end
 
     test("puts each sign-up in its week, the oldest first") do

@@ -27,8 +27,9 @@ def sheet_engraved(tag, source, name)
 end
 
 # Puts a <score-sheet> with `source` and `attrs` on the /embed page (its id probe-`name`), waits for its
-# score, and lays a 2 px marker, which clicks go through, over item `item`: `click("#mark-<name>")` then
-# clicks that note with the real mouse. Clicks heard go to window.heard_<name>.
+# score, and lays a 2 px marker, inside the element, over item `item`: `click("#mark-<name>")` then clicks
+# that note with the real mouse, and the sheet hears it from the marker. Clicks heard go to
+# window.heard_<name>. (Soli 3 refuses to click a marker that clicks go through: it reads as covered.)
 def sheet_with_note(source, name, attrs, item)
   visit("/embed")
   evaluate("(async () => { const v = JSON.parse(document.getElementById('embed-data').textContent).v;"
@@ -47,8 +48,8 @@ def sheet_with_note(source, name, attrs, item)
   + "     if (!was) el.removeAttribute('note-events');"
   + "     const mark = document.createElement('div'); mark.id = 'mark-' + el.id.slice(6);"
   + "     mark.style.cssText = `position:fixed;left:${x - 1}px;top:${y - 1}px;`"
-  + "       + 'width:2px;height:2px;pointer-events:none';"
-  + "     document.body.appendChild(mark); return 1; } }"
+  + "       + 'width:2px;height:2px';"
+  + "     el.appendChild(mark); return 1; } }"
   + " return 0; })()")
   wait_for("#mark-#{name}")
 end
@@ -90,13 +91,14 @@ describe("<score-sheet>'s notes, for a page that embeds it (#1104)") do
 
   test("a refused source has no notes to point at") do
     sheet_with_note("{ c'4 d' e' f' }", "gone", "el.setAttribute('note-events', '');", 0)
+    # Read first: the message drawn in the score's place takes the marker with it.
+    at_note = "document.getElementById('probe-gone').noteAt(...window.gone_at)"
+    evaluate("(() => { const r = document.getElementById('mark-gone').getBoundingClientRect();"
+    + " window.gone_at = [r.left + 1, r.top + 1]; return 1; })()")
+    assert_eq(evaluate("#{at_note}.item"), 0)
     evaluate("document.getElementById('probe-gone').source = \"{ c'4 \\\\nope }\"")
     sheet_wait("document.querySelector('#probe-gone > .eui-score-error')")
-    assert_eq(
-      evaluate("(() => { const r = document.getElementById('mark-gone').getBoundingClientRect();"
-      + " return document.getElementById('probe-gone').noteAt(r.left + 1, r.top + 1); })()"),
-      nil
-    )
+    assert_eq(evaluate(at_note), nil)
   end
 end
 

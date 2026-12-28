@@ -162,7 +162,8 @@ describe("The Content-Security-Policy, in a browser") do
     fill_in("#email", email)
     fill_in("#password", CSP_BROWSER_PASSWORD)
     evaluate("document.querySelector('form.auth-form button[type=\"submit\"]').click()")
-    wait_for("body")
+    # Signed in once /app has answered: a visit made before cancels the form.
+    wait_for("#new-score")
     visit("#{origin}/app/account#passkeys")
     wait_for("[data-passkeys-ready] [data-passkey-add]")
     evaluate("document.querySelector('#passkeys details').open = true")

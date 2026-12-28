@@ -48,13 +48,13 @@ permissions:
 env:
   # Pinned, so CI tests what the server runs. The eui_score_* builtins the
   # site engraves with are in every release since 2.26.0.
-  SOLI_VERSION: "3.7.3"
+  SOLI_VERSION: "3.11.0"
   # `soli test` resets its test databases on SoliDB before it starts.
-  SOLIDB_VERSION: "2.3.1"
+  SOLIDB_VERSION: "3.11.3"
   # SoliDB's releases publish no checksum: the tarball's SHA-256 is pinned
   # here, next to its version (bump both together). Soli's releases publish
   # a .sha256 beside each tarball, which fetch() checks instead.
-  SOLIDB_SHA256: "6116cdfe50db0898c410739169a21a4f169a32f00ba086273262f0ce7b081e00"
+  SOLIDB_SHA256: "4f3fc5bc1f5da3fd062d711c27e048d7ec46b58cb72cefba3e10ebdd3c1af6bf"
 
 jobs:
   verify:
